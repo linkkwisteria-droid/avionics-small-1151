@@ -45,10 +45,11 @@ Description: 採用 FreeRTOS 多任務架構的小火箭航電韌體，負責高
 #define MPU6050_BAND_HZ MPU6050_BAND_21_HZ      // 數位低通濾波器頻寬 21Hz
 
 // 艙體控制與指示燈、蜂鳴器腳位
-#define HATCH_BUZZER 17             // 蜂鳴器腳位（提供狀態音效提示）
-#define HATCH_LED_STATUS_PIN 16     // 狀態指示綠色 LED：依 FSM 狀態改變閃爍頻率
-#define HATCH_LED_LIFTOFF_PIN 4     // 離架指示紅色 LED：指示火箭是否脫離發射架
-#define HATCH_LIFTOFF_PIN 2         // 機械式離架偵測開關腳位 (Input Pullup)
+#define HATCH_BUZZER_SWITCH 0       //  是否使用蜂鳴器
+#define HATCH_BUZZER 14             // 蜂鳴器腳位（提供狀態音效提示）
+#define HATCH_LED_STATUS_PIN 4     // 狀態指示綠色 LED：依 FSM 狀態改變閃爍頻率
+#define HATCH_LED_LIFTOFF_PIN 16     // 離架指示紅色 LED：指示火箭是否脫離發射架
+#define HATCH_LIFTOFF_PIN 17         // 機械式離架偵測開關腳位 (Input Pullup)
 
 // 航電回收與點火機構 (Parachute Recovery)
 #define RECOVERY_IGNITER_PIN 13     // 電子點火開傘高電位觸發腳位（驅動 MOSFET）
@@ -145,7 +146,7 @@ void setup() {
   pinMode(HATCH_LED_STATUS_PIN, OUTPUT);
   pinMode(HATCH_LED_LIFTOFF_PIN, OUTPUT);
   pinMode(HATCH_BUZZER, OUTPUT);
-  pinMode(HATCH_LIFTOFF_PIN, INPUT_PULLUP); // 啟用內部上拉電阻（離架開關）
+  pinMode(HATCH_LIFTOFF_PIN, INPUT_PULLDOWN); // 啟用內部上拉電阻（離架開關）
   pinMode(RECOVERY_IGNITER_PIN, OUTPUT);
   digitalWrite(RECOVERY_IGNITER_PIN, LOW);   // 預設關閉點火訊號，確保安全
 
@@ -290,21 +291,21 @@ void TaskSensors(void *pvParameters) {
     switch (state) {
       case STANDBY:
         // 偵測發射點火起飛：當垂直加速度 Az 大於 15g 時進入上升期
-        if (data.az > 15) {
+        if (data.ay > 15) {
           state = ASCENT;
         }
         break;
       
       case ASCENT:
         // 偵測極點（Apogee）：當加速度轉為負值（自由落體或減速轉折）時判定進入下降段
-        if (data.az < 0) {
+        if (data.ay < 0) {
           state = DESCENT;
         }
         break;
       
       case DESCENT:
         // 偵測落地：當降落傘張開後垂直減速或衝擊力達到特定閾值
-        if (data.az < -9) {
+        if (data.ay > 15) {
           state = GROUND;
         }
         break;
@@ -463,10 +464,10 @@ void TaskIndicator(void *pvParameters) {
 
     // 執行閃爍動作
     digitalWrite(HATCH_LED_STATUS_PIN, HIGH);
-    digitalWrite(HATCH_BUZZER, HIGH);
+    if (HATCH_BUZZER_SWITCH == 1) digitalWrite(HATCH_BUZZER, HIGH);
     vTaskDelay(pdMS_TO_TICKS(delay_ms / 2));
     digitalWrite(HATCH_LED_STATUS_PIN, LOW);
-    digitalWrite(HATCH_BUZZER, LOW);
+    if (HATCH_BUZZER_SWITCH == 1) digitalWrite(HATCH_BUZZER, LOW);
     vTaskDelay(pdMS_TO_TICKS(delay_ms / 2));
 
     // 即時監控離架開關狀態並點亮對應的離架指示燈
