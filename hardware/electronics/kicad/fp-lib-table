@@ -1,0 +1,4 @@
+(fp_lib_table
+	(version 7)
+	(lib (name "avionics")(type "KiCad")(uri "${KIPRJMOD}/avionics.pretty")(options "")(descr "Project footprint library"))
+)

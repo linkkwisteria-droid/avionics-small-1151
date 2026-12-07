@@ -48,17 +48,17 @@ avionics-small-1151
 ```
 
 ## 2. System Overview
-系統方塊圖原始檔：[docs/diagrams/system-block-diagram.drawio](docs/diagrams/system-block-diagram.drawio)，可用 [draw.io](https://app.diagrams.net/) 開啟編輯。
+系統方塊圖原始檔：[docs/diagrams/system-block-diagram.drawio](docs/diagrams/system-block-diagram.drawio)，可用 [draw.io](https://app.diagrams.net/) 開啟編輯；預覽圖：[system-block-diagram.svg](docs/diagrams/system-block-diagram.svg)。
 
 ```mermaid
 flowchart LR
     subgraph PWR["Battery Module"]
-        BAT["2S LiPo<br/>BT1 + BT2"] --> U3["U3 5V 降壓模組"]
-        BAT -- "J6 7.4V" --> J1["J1 E-Match"]
-        J1 --> Q2["Q2 NMOS<br/>點火驅動"]
+        BAT["BT1 + BT2<br/>1S LiPo ×2（內建 PCM）"]
+        U3["U3 Mini560<br/>5V 降壓"]
+        BAT -- 2S --> U3
     end
     subgraph HATCH["HATCH BOARD"]
-        SW1["SW1 電源開關"]
+        SW1["SW1 電源開關<br/>（串在兩顆電芯之間）"]
         SW2["SW2 離架插銷<br/>（點火保險）"]
         D1["D1 離架 LED"]
         D2["D2 狀態 LED"]
@@ -69,16 +69,23 @@ flowchart LR
         U5["U5 MPU6050<br/>IMU"]
         U4["U4 MicroSD"]
         BZ1["BZ1 蜂鳴器"]
+        Q2["Q2 IRLB8721<br/>點火驅動"]
+        VS["R3/R6 電壓偵測"]
+        J1["J1 E-Match"]
     end
-    U3 -- "5V（J4/J5）" --> SW1 -- 5V --> U1
+    BAT -- "J5 ↔ J7" --- SW1
+    BAT -- "2S（J4 → J2）" --> VS
+    BAT -- "2S（J4 → J2）" --> J1
+    U3 -- "5V（J6 → J3）" --> U1
     U2 <-- I2C --> U1
     U5 <-- I2C --> U1
     U1 <-- SPI --> U4
-    U1 -- GPIO14 --> BZ1
-    U1 -- "GPIO13 RECOVERY" --> Q2
-    SW2 -- GPIO17 --> U1
-    U1 -- GPIO16 --> D1
-    U1 -- GPIO4 --> D2
+    U1 -- IO4 --> BZ1
+    U1 -- "IO32 RECOVERY" --> Q2 --> J1
+    VS -- IO34 --> U1
+    SW2 -- IO25 --> U1
+    U1 -- IO26 --> D1
+    U1 -- IO27 --> D2
 ```
 
 ## 3. Documents
