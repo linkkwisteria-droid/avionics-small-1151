@@ -264,11 +264,11 @@
   "libraries": {
     "pinned_footprint_libs": [],
     "pinned_symbol_libs": [
-      "schematic-lib"
+      "avionics"
     ]
   },
   "meta": {
-    "filename": "schematic.kicad_pro",
+    "filename": "avionics.kicad_pro",
     "version": 3
   },
   "net_settings": {
@@ -435,18 +435,18 @@
     "subpart_id_separator": 0,
     "top_level_sheets": [
       {
-        "filename": "schematic.kicad_sch",
-        "name": "schematic",
+        "filename": "avionics.kicad_sch",
+        "name": "avionics",
         "uuid": "cc8ce623-3db6-4083-a1a3-5b12c26c2894"
       }
     ],
-    "used_designators": "#PWR1-4,#PWR10-11,#PWR18-22,BT1-2,BZ1,J1-5,Q1,R1-2,R4-5,SW1,U3",
+    "used_designators": "#PWR1-4,#PWR10-11,#PWR18-22,BT1-2,BZ1,J1-6,Q1-2,R1-2,R4-5,SW1,U3",
     "variants": []
   },
   "sheets": [
     [
       "cc8ce623-3db6-4083-a1a3-5b12c26c2894",
-      "schematic"
+      "avionics"
     ]
   ],
   "text_variables": {},

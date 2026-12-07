@@ -1,0 +1,71 @@
+# Default: let git detect text files and store them with LF line endings
+* text=auto eol=lf
+
+# Windows-only scripts keep CRLF
+*.bat  text eol=crlf
+*.cmd  text eol=crlf
+*.ps1  text eol=crlf
+
+# ---------- Text source files ----------
+*.md         text
+*.ino        text
+*.c          text
+*.cpp        text
+*.h          text
+*.py         text
+*.json       text
+*.yml        text
+*.yaml       text
+*.csv        text
+*.drawio     text
+*.eng        text
+
+# KiCad (S-expression text, diffable)
+*.kicad_pro  text
+*.kicad_sch  text
+*.kicad_pcb  text
+*.kicad_sym  text
+*.kicad_mod  text
+*.kicad_dru  text
+sym-lib-table text
+fp-lib-table  text
+
+# ---------- Generated text exports ----------
+# Text, but machine-generated and huge: keep LF, skip diffs, collapse on GitHub
+*.svg  text -diff linguist-generated
+*.dxf  text -diff linguist-generated
+*.ps   text -diff linguist-generated
+
+# ---------- Binary files: no diff, no merge, no line-ending conversion ----------
+# SolidWorks
+*.SLDPRT binary
+*.sldprt binary
+*.SLDASM binary
+*.sldasm binary
+*.SLDDRW binary
+*.slddrw binary
+
+# 3D models / 3D printing
+*.step  binary
+*.STEP  binary
+*.stp   binary
+*.STP   binary
+*.wrl   binary
+*.stl   binary
+*.STL   binary
+*.3mf   binary
+
+# OpenRocket (.ork is a zip archive)
+*.ork   binary
+
+# Documents / images
+*.pdf   binary
+*.png   binary
+*.jpg   binary
+*.jpeg  binary
+*.gif   binary
+*.webp  binary
+
+# Archives / firmware images
+*.zip   binary
+*.bin   binary
