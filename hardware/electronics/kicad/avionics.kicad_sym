@@ -1590,7 +1590,7 @@
 		)
 		(embedded_fonts no)
 	)
-	(symbol "IRLB8721PBF"
+	(symbol "IRLU8721PBF"
 		(pin_names
 			(hide yes)
 		)
@@ -1610,7 +1610,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "IRLB8721PBF"
+		(property "Value" "IRLU8721PBF"
 			(at 5.08 0 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1621,7 +1621,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "avionics:TO-220-3_Vertical"
+		(property "Footprint" "avionics:TO-251-3_Vertical_P2.54mm"
 			(at 5.08 -1.905 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1634,7 +1634,7 @@
 				(justify left)
 			)
 		)
-		(property "Datasheet" "https://www.infineon.com/dgdl/irlb8721pbf.pdf?fileId=5546d462533600a40153566056732591"
+		(property "Datasheet" "https://www.mouser.com/datasheet/2/196/Infineon_IRLR8721_DataSheet_v01_01_EN-1228261.pdf"
 			(at 5.08 -3.81 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1646,7 +1646,7 @@
 				(justify left)
 			)
 		)
-		(property "Description" "N-MOSFET 30 V 62 A, logic level (Vgs(th) 1.35-2.35 V, Rds(on) 16 mOhm @ 4.5 V), TO-220, pin 1 = G, 2 = D, 3 = S"
+		(property "Description" "N-MOSFET 30 V 65 A, logic level (Vgs(th) 1.35-2.35 V, Rds(on) 11.8 mOhm @ 4.5 V), I-PAK (TO-251), pin 1 = G, 2 = D, 3 = S"
 			(at 0 0 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1668,7 +1668,7 @@
 				)
 			)
 		)
-		(property "ki_fp_filters" "TO?220*"
+		(property "ki_fp_filters" "TO?251*"
 			(at 0 0 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1679,7 +1679,7 @@
 				)
 			)
 		)
-		(symbol "IRLB8721PBF_0_1"
+		(symbol "IRLU8721PBF_0_1"
 			(polyline
 				(pts (xy 0.254 1.905) (xy 0.254 -1.905))
 				(stroke
@@ -1824,7 +1824,7 @@
 				)
 			)
 		)
-		(symbol "IRLB8721PBF_1_1"
+		(symbol "IRLU8721PBF_1_1"
 			(pin input line
 				(at -5.08 0 0)
 				(length 2.54)

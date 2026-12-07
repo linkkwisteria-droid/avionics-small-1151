@@ -69,7 +69,7 @@ flowchart LR
         U5["U5 MPU6050<br/>IMU"]
         U4["U4 MicroSD"]
         BZ1["BZ1 蜂鳴器"]
-        Q2["Q2 IRLB8721<br/>點火驅動"]
+        Q2["Q2 IRLU8721<br/>點火驅動"]
         VS["R3/R6 電壓偵測"]
         J1["J1 E-Match"]
     end

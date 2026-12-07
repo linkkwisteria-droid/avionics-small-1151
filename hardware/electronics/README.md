@@ -85,7 +85,7 @@ HATCH 與主板之間以飛線連接 `HATCH_LIFTOFF`、`HATCH_LED_LIFTOFF`、`HA
 | Micro SD Card | U4 | MicroSD_Module | 飛行資料記錄，SPI，5V 供電 |
 | Micro SD Card | R8 | 10k | `SPI_CS` 上拉，開機時 SD 卡不被選取 |
 | Buzzer | BZ1 | Buzzer_Active | 主動式蜂鳴器，GPIO 直接驅動 |
-| Recovery Driver | Q2 | IRLB8721 | TO-220 邏輯準位 N-MOS，低側點火開關，源極接 GND |
+| Recovery Driver | Q2 | IRLU8721 | I-PAK（TO-251）邏輯準位 N-MOS，低側點火開關，源極接 GND |
 | Recovery Driver | R7 | 100 | 閘極串聯電阻 |
 | Recovery Driver | R5 | 10k | 閘極下拉電阻 |
 | Recovery Driver | J1 | PIN_2_M | e-match 接頭，腳 1 接 +BATT、腳 2 接 Q2 汲極 |
@@ -123,7 +123,7 @@ HATCH 與主板之間以飛線連接 `HATCH_LIFTOFF`、`HATCH_LED_LIFTOFF`、`HA
 | `MicroSD_Card_Module` | U | `Module_MicroSD_SPI_Socket`（1 × 6 排母） | `PinSocket_1x06` |
 | `Mini560` | U | `Module_Mini560`（不進 PCB） | `Module_Mini560`（自製簡化） |
 | `Battery_Cell_PCM` | BT | `Battery_LiPo_304040_Leads`（不進 PCB） | `Battery_LiPo_304040`（自製簡化） |
-| `IRLB8721PBF` | Q | `TO-220-3_Vertical`（1 = G、2 = D、3 = S） | KiCad 標準 |
+| `IRLU8721PBF` | Q | `TO-251-3_Vertical_P2.54mm`（1 = G、2 = D、3 = S；腳距由 2.29 改為 2.54 mm，腳需稍微扳開） | KiCad 標準 |
 | `Liftoff_Pin` | SW | `PinHeader_1x03_P2.54mm_Vertical` | KiCad 標準 |
 | `SW_SPST` | SW | `SW_Slide-03_Wuerth-WS-SLTV_10x2.5x6.4_P2.54mm`（暫定） | 自製簡化 |
 | `R` | R | `R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal` | KiCad 標準 |
