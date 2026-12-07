@@ -5,7 +5,7 @@
 
 **Notes**
 - 使用 KiCad 10.0 編輯，舊版 KiCad 無法開啟。
-- 目前僅有原理圖；洞洞板接線圖（`avionics.kicad_pcb`）、專案 footprint 庫、元件 3D 模型與 datasheet 將陸續加入，見 [5. Planned](#5-planned)。
+- 目前有原理圖與元件規格書（[datasheets](datasheets/README.md)）；洞洞板接線圖（`avionics.kicad_pcb`）、專案 footprint 庫與元件 3D 模型將陸續加入，見 [5. Planned](#5-planned)。
 - 原理圖使用的所有符號（含電源符號）皆存放於專案符號庫 `avionics.kicad_sym`，不依賴任何外部或全域符號庫；新增符號時請一併存入此庫。
 - 修改原理圖後，須重新匯出 PDF / SVG / DXF / PS 至 `exports/`，確保與原始檔一致。
 - 回收點火為 **Active-High**：`RECOVERY` 為 HIGH 時 Q2 導通，電池經 J6 直接驅動 e-match。
@@ -37,6 +37,7 @@ electronics
 │  ├─avionics.svg
 │  ├─avionics.dxf
 │  └─avionics.ps
+├─datasheets                    # 元件原廠規格書，見 datasheets/README.md
 └─README.md
 ```
 
@@ -102,8 +103,7 @@ electronics
 | `MicroSD_Card_Module` | U | MicroSD 卡模組，腳位 1–6：GND、VCC、MISO、MOSI、SCK、CS |
 | `DC-DC_Module` | U | DC-DC 模組，腳位 1–4：IN+、IN−、OUT+、OUT− |
 | `Pull_Pin` | SW | 離架插銷，腳位 1=GND、2=SIG、3=GND |
-| `Conn_01x02` | J | 通用雙腳位接頭（+、−） |
-| `Conn_01x02_JST-SM` | J | JST SM 雙腳位線對線接頭 |
+| `Conn_2P_Polarized` | J | 所有雙腳位接頭共用（電池、e-match、JST、XT30 等），腳位 1=+、2=−；外形同電阻，本體內以直線標示正負號，實際型號寫在 Value |
 | `R`、`LED`、`Buzzer`、`Battery_Cell`、`SW_SPST` | — | 取自 KiCad 標準庫 |
 | `+3.3V`、`+5V`、`GND` | #PWR | 電源符號 |
 
@@ -116,11 +116,9 @@ electronics
 | `kicad/avionics.kicad_pcb` | 洞洞板接線圖（2.54 mm 格點） |
 | `kicad/avionics.pretty/` | 專案 footprint 庫 |
 | `kicad/3dmodels/` | 元件 3D 模型（STEP），KiCad 與 SolidWorks 干涉檢查共用 |
-| `datasheets/` | 元件規格書，命名 `型號_廠商.pdf` |
 
 ## 6. Known Issues
 - **Q2 閘極缺下拉電阻**：J6 接上後 e-match 即接電池，閘極浮接（SW1 未開、J5 拔下、ESP32 開機中）時可能誤點火。須加 100k 閘極下拉與約 100 Ω 串聯電阻。
 - **Q2 型號未定**：須選用邏輯準位 MOSFET（Vgs = 2.5V 時有 Rds(on) 規格，例如 AO3400、IRLML6344）。
 - **Q2 符號取自全域庫** `Simulation_SPICE:NMOS`，須改存入 `avionics.kicad_sym`。
-- **接地參考**：ESP32 GND 僅經 U3 內部 IN− / OUT− 連到電池負極，須確認降壓模組為共地型。
 - **ERC**：剩 3 個 `power_pin_not_driven`，補上 PWR_FLAG 即可。
