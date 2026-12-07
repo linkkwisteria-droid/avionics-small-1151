@@ -3,12 +3,12 @@
 	(generator "pcbnew")
 	(generator_version "10.0")
 	(layer "F.Cu")
-	(descr "MicroSD SPI module (6-pin, AMS1117 + 74LVC125) on a 1x06 female header (only the socket is on the board). Header order GND VCC MISO MOSI SCK CS. Module outline ~42 x 24 mm on F.Fab: measure the real board.")
+	(descr "MicroSD SPI module (6-pin, AMS1117 + 74LVC125) on a 1x06 female header (only the socket is on the board). Header order GND VCC MISO MOSI SCK CS. Module outline ~42 x 24 mm on F.Fab: measure the real board. Mounted on the back of the main board and plugged in face-down (components toward the board), so the module body lies on the other side of the header row (-X). Flip to B.Cu in the PCB editor.")
 	(tags "microSD TF SPI module socket female header")
 	(property "Reference" "REF**"
-		(at 19.5 -7.15 0)
+		(at -19.5 -7.15 0)
 		(layer "F.SilkS")
-		(uuid "47675a2b-d910-4b45-8f04-40c6094a49c7")
+		(uuid "9e7cd68f-e26e-4a35-89c7-f679120405e0")
 		(effects
 			(font
 				(size 1 1)
@@ -17,9 +17,9 @@
 		)
 	)
 	(property "Value" "Module_MicroSD_SPI_Socket"
-		(at 19.5 19.85 0)
+		(at -19.5 19.85 0)
 		(layer "F.Fab")
-		(uuid "813ca0a1-8d1a-4b8e-80e0-cdbd9937f4d4")
+		(uuid "f5572937-a9cc-4720-96af-0ca80d440c3e")
 		(effects
 			(font
 				(size 1 1)
@@ -37,7 +37,7 @@
 			(type solid)
 		)
 		(layer "F.SilkS")
-		(uuid "7a181c77-7a0d-44aa-871f-18e8409be380")
+		(uuid "e539c57e-d73c-4d21-bfc2-406071ad4571")
 	)
 	(fp_line
 		(start 1.33 -1.33)
@@ -47,7 +47,7 @@
 			(type solid)
 		)
 		(layer "F.SilkS")
-		(uuid "2bd019d9-b38c-4372-9c37-c61e0a007c7d")
+		(uuid "8a7f2bb5-af5f-490e-8efe-cd1d2b37b387")
 	)
 	(fp_line
 		(start 1.33 14.03)
@@ -57,7 +57,7 @@
 			(type solid)
 		)
 		(layer "F.SilkS")
-		(uuid "eb909b0c-931c-4697-b78a-ae9e44e7fb62")
+		(uuid "6e9657d1-dad9-46f1-b9f5-80121cb33cd1")
 	)
 	(fp_line
 		(start -1.33 14.03)
@@ -67,7 +67,7 @@
 			(type solid)
 		)
 		(layer "F.SilkS")
-		(uuid "a5917815-a266-45e9-8b3e-118a86996e67")
+		(uuid "d6f7e117-18ff-45b0-a7ae-31e68275017c")
 	)
 	(fp_line
 		(start -1.77 -1.77)
@@ -77,7 +77,7 @@
 			(type solid)
 		)
 		(layer "F.CrtYd")
-		(uuid "d00c4130-df73-4bd2-8277-b71fabca2bed")
+		(uuid "78d96824-2b89-4ff5-ad94-f51d7afb393e")
 	)
 	(fp_line
 		(start 1.77 -1.77)
@@ -87,7 +87,7 @@
 			(type solid)
 		)
 		(layer "F.CrtYd")
-		(uuid "c66b7d8b-3896-4fb2-b16f-6163307c84b1")
+		(uuid "e07be584-10c8-4778-98ed-b75eab319e29")
 	)
 	(fp_line
 		(start 1.77 14.47)
@@ -97,7 +97,7 @@
 			(type solid)
 		)
 		(layer "F.CrtYd")
-		(uuid "615ae39e-8003-47bb-ad5f-d820fe27c518")
+		(uuid "74a337a4-7585-4fe6-b060-8b43cfb7ab7e")
 	)
 	(fp_line
 		(start -1.77 14.47)
@@ -107,7 +107,7 @@
 			(type solid)
 		)
 		(layer "F.CrtYd")
-		(uuid "041ce5d3-b4cc-47f2-a2a3-b1beb6eb6aa1")
+		(uuid "0869867d-d373-438a-82a2-3f9e675a6869")
 	)
 	(pad "1" thru_hole rect
 		(at 0 0)
@@ -115,7 +115,7 @@
 		(drill 1)
 		(layers "*.Cu" "*.Mask")
 		(remove_unused_layers no)
-		(uuid "c4f15791-1049-4921-8638-760811fabe7b")
+		(uuid "d383efaf-249d-4949-ac25-05731b98f073")
 	)
 	(pad "2" thru_hole circle
 		(at 0 2.54)
@@ -123,7 +123,7 @@
 		(drill 1)
 		(layers "*.Cu" "*.Mask")
 		(remove_unused_layers no)
-		(uuid "eafd8e30-469f-44cd-ac83-c6943eed42df")
+		(uuid "71156908-524b-4a64-a4eb-66f4263cdad5")
 	)
 	(pad "3" thru_hole circle
 		(at 0 5.08)
@@ -131,7 +131,7 @@
 		(drill 1)
 		(layers "*.Cu" "*.Mask")
 		(remove_unused_layers no)
-		(uuid "da3436e8-7006-46b8-adc6-f02fb903e797")
+		(uuid "039ff743-e900-467b-922f-13ca24809253")
 	)
 	(pad "4" thru_hole circle
 		(at 0 7.62)
@@ -139,7 +139,7 @@
 		(drill 1)
 		(layers "*.Cu" "*.Mask")
 		(remove_unused_layers no)
-		(uuid "77154fe8-5937-472a-b8b8-8346ef86a9e0")
+		(uuid "4e3d4429-73e6-4883-a0f4-a3f807070943")
 	)
 	(pad "5" thru_hole circle
 		(at 0 10.16)
@@ -147,7 +147,7 @@
 		(drill 1)
 		(layers "*.Cu" "*.Mask")
 		(remove_unused_layers no)
-		(uuid "2c0f68cc-7812-4632-8747-dbbdffd69238")
+		(uuid "3ed39428-c5fb-4fab-a094-ac0111c150fa")
 	)
 	(pad "6" thru_hole circle
 		(at 0 12.7)
@@ -155,92 +155,92 @@
 		(drill 1)
 		(layers "*.Cu" "*.Mask")
 		(remove_unused_layers no)
-		(uuid "bee56f25-e307-4b47-a7ec-dee10f856c05")
+		(uuid "aa590b00-3a8c-4c3b-9eac-dc8ce8628aed")
 	)
 	(fp_line
-		(start -1.5 -5.65)
-		(end 40.5 -5.65)
+		(start -40.5 -5.65)
+		(end 1.5 -5.65)
 		(stroke
 			(width 0.1)
 			(type solid)
 		)
 		(layer "F.Fab")
-		(uuid "742e3378-3fe9-4f65-8875-b92c1db9efba")
+		(uuid "efea57ef-58c2-4182-b133-2189ff23df13")
 	)
 	(fp_line
-		(start 40.5 -5.65)
-		(end 40.5 18.35)
+		(start 1.5 -5.65)
+		(end 1.5 18.35)
 		(stroke
 			(width 0.1)
 			(type solid)
 		)
 		(layer "F.Fab")
-		(uuid "5aeba88e-ed0b-433e-a1ca-7fcc82959858")
+		(uuid "4d856477-84fb-4fb0-883f-c303c6430d3e")
 	)
 	(fp_line
-		(start 40.5 18.35)
-		(end -1.5 18.35)
+		(start 1.5 18.35)
+		(end -40.5 18.35)
 		(stroke
 			(width 0.1)
 			(type solid)
 		)
 		(layer "F.Fab")
-		(uuid "607916bd-9070-40eb-bbc5-386182fe6e49")
+		(uuid "5d012c45-d740-4ac1-96d3-a81661a4b319")
 	)
 	(fp_line
-		(start -1.5 18.35)
-		(end -1.5 -5.65)
+		(start -40.5 18.35)
+		(end -40.5 -5.65)
 		(stroke
 			(width 0.1)
 			(type solid)
 		)
 		(layer "F.Fab")
-		(uuid "3790120c-6747-4e80-9d77-f6e2074dfa5c")
+		(uuid "878c6d03-580a-4b38-ab30-954905508737")
 	)
 	(fp_line
-		(start 24 -1)
-		(end 38 -1)
+		(start -38 -1)
+		(end -24 -1)
 		(stroke
 			(width 0.1)
 			(type solid)
 		)
 		(layer "F.Fab")
-		(uuid "bcba4ef4-11db-4e90-9e14-7e0d394efb6c")
+		(uuid "bb37b664-7cb0-4db7-bf9d-6adcd0ab8b66")
 	)
 	(fp_line
-		(start 38 -1)
-		(end 38 13.7)
+		(start -24 -1)
+		(end -24 13.7)
 		(stroke
 			(width 0.1)
 			(type solid)
 		)
 		(layer "F.Fab")
-		(uuid "482a9041-9125-46e0-a561-9c1187955b7a")
+		(uuid "e7558917-cd76-40fa-946d-9b24b42f7dd5")
 	)
 	(fp_line
-		(start 38 13.7)
-		(end 24 13.7)
+		(start -24 13.7)
+		(end -38 13.7)
 		(stroke
 			(width 0.1)
 			(type solid)
 		)
 		(layer "F.Fab")
-		(uuid "6945eb06-f842-4185-8257-9a74883d75b1")
+		(uuid "02f60311-d362-454d-895b-475b44291b59")
 	)
 	(fp_line
-		(start 24 13.7)
-		(end 24 -1)
+		(start -38 13.7)
+		(end -38 -1)
 		(stroke
 			(width 0.1)
 			(type solid)
 		)
 		(layer "F.Fab")
-		(uuid "dc8e8778-9f3e-4e6a-9850-434a29b9f7bc")
+		(uuid "36864072-a56c-4a44-9d53-bd7ecadb454e")
 	)
-	(fp_text user "microSD"
-		(at 31 6.35 0)
+	(fp_text user "microSD (face-down)"
+		(at -31 6.35 0)
 		(layer "F.Fab")
-		(uuid "5d1532e6-8243-4e2b-90bf-087115d02c9e")
+		(uuid "98acea2d-0b10-4450-9b24-7a49ad7a1f38")
 		(effects
 			(font
 				(size 0.8 0.8)
@@ -249,9 +249,9 @@
 		)
 	)
 	(fp_text user "${REFERENCE}"
-		(at 19.5 6.35 0)
+		(at -19.5 6.35 0)
 		(layer "F.Fab")
-		(uuid "88626b29-cc9d-445a-aa55-a854386df671")
+		(uuid "797594a5-04e2-4127-ae3d-9489d11040e4")
 		(effects
 			(font
 				(size 1 1)
