@@ -1,0 +1,17 @@
+# KiCad
+*-backups/
+*.bak
+*.kicad_prl
+*.lck
+~*.lck
+fp-info-cache
+\#auto_saved_files\#
+_autosave-*
+
+# SolidWorks
+~$*
+
+# OS
+Thumbs.db
+desktop.ini
+.DS_Store
