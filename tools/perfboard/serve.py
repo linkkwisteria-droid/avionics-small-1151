@@ -10,7 +10,7 @@ KiCad (kicad-cli / KiCad's Python):
     POST /api/save {path, text}      write a .perfboard.json
     POST /api/import {schematic}     kicad-cli netlist -> components/nets/footprints
     POST /api/footprint {lib_id, schematic}
-    POST /api/export3d {doc, out, format, holes}
+    POST /api/export3d {doc, out, format, holes, keep_pcb, pcb_out}
     GET  /api/help                   HELP.md
 All paths are relative to the repository root and may not leave it.
 """
@@ -135,6 +135,17 @@ def api_footprint(body):
     return info
 
 
+def keep_pcb_path(given, out, project):
+    """Where to keep the generated board: given path, else next to the KiCad project."""
+    if given:
+        p = repo_path(given)
+    else:
+        p = os.path.join(project, "perfboard_" + os.path.splitext(os.path.basename(out))[0] + ".kicad_pcb")
+    if not p.lower().endswith(".kicad_pcb"):
+        raise ApiError("保留的板子檔名要以 .kicad_pcb 結尾")
+    return p
+
+
 def api_export3d(body):
     need_kicad()
     fmt = body.get("format", "step")
@@ -161,9 +172,16 @@ def api_export3d(body):
         if r.returncode != 0 or not os.path.isfile(pcb):
             raise ApiError("產生暫存 kicad_pcb 失敗：\n" + "\n".join(log))
         if body.get("keep_pcb"):
-            keep = os.path.splitext(out)[0] + ".kicad_pcb"
-            with open(pcb, "rb") as a, open(keep, "wb") as b:
-                b.write(a.read())
+            keep = keep_pcb_path(body.get("pcb_out"), out, project)
+            os.makedirs(os.path.dirname(keep), exist_ok=True)
+            with open(pcb, encoding="utf-8") as a:
+                text = a.read()
+            # 3D model paths were made absolute for kicad-cli; in the kept copy point the
+            # ones inside its own folder back to ${KIPRJMOD} so the file works on any machine
+            here = os.path.dirname(keep).replace("\\", "/").rstrip("/") + "/"
+            text = text.replace('"' + here, '"${KIPRJMOD}/')
+            with open(keep, "w", encoding="utf-8", newline="\n") as b:
+                b.write(text)
             log.append("已保留 " + rel(keep))
         sub = "vrml" if fmt in ("vrml", "wrl") else fmt
         cmd = [KICAD["cli"], "pcb", "export", sub, "-f", "-o", out]

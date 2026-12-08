@@ -167,9 +167,14 @@ input[type=number] { width: 5em; }
 .row { display: flex; align-items: center; gap: 6px; margin: 4px 0; }
 .row input[type=range] { flex: 1; min-width: 0; }
 .wide { width: 100%; margin-top: 4px; }
-.layer { display: grid; grid-template-columns: .9em 1fr; gap: 2px 6px; align-items: center; margin-bottom: 6px; }
+.layer { display: grid; grid-template-columns: .9em 1fr auto; gap: 2px 6px; align-items: center; margin-bottom: 6px; }
+.layer .nm { cursor: pointer; }
+.layer.active .nm { color: var(--accent); font-weight: 600; }
+.layer .act { display: flex; align-items: center; gap: 2px; color: var(--dim); font-size: .85em; cursor: pointer; }
+.layer.active .act { color: var(--accent); }
+.layer .act input { margin: 0; }
 .layer .sw { width: .9em; height: .9em; border-radius: 2px; }
-.seg { grid-column: 2; display: flex; }
+.seg { grid-column: 2 / 4; display: flex; }
 .seg button { flex: 1; padding: 1px 0; border-radius: 0; font-size: .85em; }
 .seg button:first-child { border-radius: 3px 0 0 3px; }
 .seg button:last-child { border-radius: 0 3px 3px 0; }

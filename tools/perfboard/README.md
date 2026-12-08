@@ -24,7 +24,7 @@ python tools/perfboard/serve.py
 | `web/` | 介面（純 HTML/JS，不用編譯）。`doc.js` 資料模型和連線計算、`view.js` 畫圖、`main.js` 介面和操作、`dialogs.js` 各種對話框、`prefs.js` 偏好設定（主題、字體大小、圖層顏色，存在瀏覽器的 localStorage） |
 | `HELP.md` | 使用說明 |
 
-設計檔建議放在 `hardware/electronics/perfboard/*.perfboard.json`，3D 輸出放 `hardware/electronics/exports/`。
+設計檔建議放在 `hardware/electronics/perfboard/*.perfboard.json`，3D 輸出放 `hardware/electronics/exports/`（只放 STEP 等 3D 檔）；匯出時勾「保留 .kicad_pcb」的話，板子檔預設存到 KiCad 專案資料夾 `hardware/electronics/kicad/perfboard_<名稱>.kicad_pcb`，3D 模型路徑用 `${KIPRJMOD}`。
 
 ## 存檔格式（`.perfboard.json`，version 1）
 

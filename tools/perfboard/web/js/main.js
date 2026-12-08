@@ -112,7 +112,22 @@ const TOOL_NAMES = {
   F2: '佈線 正面 2 有皮線（下）', F3: '佈線 正面 3 有皮線（上）', B2: '佈線 背面 2 有皮線（下）', B3: '佈線 背面 3 有皮線（上）',
 };
 
+function selectWire(wi) {
+  const w = app.doc.wires[wi];
+  app.sel = { ref: null, wire: wi };
+  app.highlight = { nets: new Set(), anchors: [{ c: w.points[0][0], r: w.points[0][1], side: LAYER[w.layer].side }] };
+}
+
+// Which layer wins clicks and is drawn on top. Picking a wire/solder tool switches to its layer.
+export function setActive(id) {
+  app.doc.view.active = id;
+  renderLayers();
+  renderHud();
+  redraw();
+}
+
 export function setTool(t) {
+  if (LAYER[t] && app.doc.view.active !== t) setActive(t);
   if (app.draft && app.draft.type !== 'place') app.draft = null;
   if (t !== 'place' && app.draft && app.draft.type === 'place') app.draft = null;
   app.tool = t;
@@ -231,6 +246,14 @@ cv.addEventListener('pointerdown', e => {
   const t = app.tool;
 
   if (t === 'select') {
+    // a wire on the active layer wins over the component under it
+    const active = app.doc.view.active;
+    const first = LAYER[active] ? view.hitWire(px, py, active) : -1;
+    if (first >= 0) {
+      selectWire(first);
+      renderLists(); renderInfo(); redraw();
+      return;
+    }
     const pin = view.hitPin(px, py);
     const comp = pin ? pin.comp : view.hitComp(px, py);
     if (comp) {
@@ -240,11 +263,8 @@ cv.addEventListener('pointerdown', e => {
       mouse = { type: 'move', comp, start: hole, moved: false };
     } else {
       const wi = view.hitWire(px, py);
-      if (wi >= 0) {
-        const w = app.doc.wires[wi];
-        app.sel = { ref: null, wire: wi };
-        app.highlight = { nets: new Set(), anchors: [{ c: w.points[0][0], r: w.points[0][1], side: LAYER[w.layer].side }] };
-      } else {
+      if (wi >= 0) selectWire(wi);
+      else {
         app.sel = { ref: null, wire: -1 };
         app.highlight = { nets: new Set(), anchors: [] };
       }
@@ -613,8 +633,16 @@ function renderLayers() {
   box.innerHTML = '';
   for (const row of LAYER_ROWS()) {
     const el = document.createElement('div');
-    el.className = 'layer';
-    el.innerHTML = `<span class="sw" style="background:${row.color}"></span><span>${row.name}</span><div class="seg"></div>`;
+    const canActive = row.id !== 'board';
+    const isActive = app.doc.view.active === row.id;
+    el.className = 'layer' + (isActive ? ' active' : '');
+    el.innerHTML = `<span class="sw" style="background:${row.color}"></span><span class="nm">${row.name}</span>` +
+      (canActive ? `<label class="act" title="以這一層為主：點選時先選到這一層，並畫在最上面"><input type="radio" name="active-layer" ${isActive ? 'checked' : ''}>主</label>` : '<span></span>') +
+      '<div class="seg"></div>';
+    if (canActive) {
+      el.querySelector('.act input').addEventListener('change', () => setActive(row.id));
+      el.querySelector('.nm').addEventListener('click', () => setActive(row.id));
+    }
     const seg = el.querySelector('.seg');
     for (const lv of VIS_LEVELS) {
       const b = document.createElement('button');
@@ -697,7 +725,8 @@ function renderInfo() {
 }
 
 function renderHud() {
-  const parts = [TOOL_NAMES[app.tool] || app.tool];
+  const act = app.doc.view.active;
+  const parts = [TOOL_NAMES[app.tool] || app.tool, '主：' + (LAYER[act] ? LAYER[act].name : '元件')];
   if (app.hover) {
     parts.push(`(${app.hover[0]}, ${app.hover[1]})`);
     const pin = app.conn && app.conn.pins.find(p => p.c === app.hover[0] && p.r === app.hover[1]);

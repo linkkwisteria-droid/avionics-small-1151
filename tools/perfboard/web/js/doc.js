@@ -26,6 +26,7 @@ export const VIS_ALPHA = Object.fromEntries(VIS_LEVELS.map(v => [v.id, v.alpha])
 export function defaultView() {
   return {
     zoom: 1, pan: null, flip: false, ratsnest: true,
+    active: 'comp',   // layer that wins clicks and is drawn on top: 'comp' or F1..B3
     vis: { board: 'semi', F1: 'solid', F2: 'solid', F3: 'solid', B1: 'solid', B2: 'solid', B3: 'solid', comp: 'semi' },
   };
 }

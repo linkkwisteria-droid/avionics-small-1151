@@ -508,12 +508,16 @@ export function editComponent(orig, isNew = false) {
 
 export function export3d() {
   const base = app.path ? app.path.split('/').pop().replace('.perfboard.json', '') : 'perfboard';
+  // the kept .kicad_pcb goes into the KiCad project folder, next to the schematic
+  const sch = app.doc.source.schematic;
+  const pcbDefault = (sch ? sch.slice(0, sch.lastIndexOf('/') + 1) : 'hardware/electronics/kicad/') + `perfboard_${base}.kicad_pcb`;
   const body = h(`<div>
     <div class="form">
       <span>格式</span><select id="ex-f"><option value="step">STEP（.step，給 SolidWorks）</option><option value="glb">GLB（.glb）</option><option value="stl">STL（.stl）</option><option value="vrml">VRML（.wrl）</option></select>
       <span>輸出到</span><input id="ex-p" type="text" style="width:420px" value="hardware/electronics/exports/${esc(base)}.step">
       <span></span><label><input id="ex-h" type="checkbox" checked> 畫出洞洞板上的每個孔（孔很多時會比較慢）</label>
       <span></span><label><input id="ex-k" type="checkbox"> 同時保留產生的 .kicad_pcb（可以用 KiCad 打開檢查）</label>
+      <span>板子存到</span><input id="ex-kp" type="text" style="width:420px" value="${esc(pcbDefault)}" disabled>
     </div>
     <div class="hint" style="margin-top:6px">做法：把目前的佈局轉成一塊暫時的 KiCad 板子（元件用原本的封裝和 3D 模型，線和焊錫變成銅箔），再用 kicad-cli 匯出。</div>
     <pre class="log" style="display:none"></pre>
@@ -523,6 +527,7 @@ export function export3d() {
     const ext = { step: '.step', glb: '.glb', stl: '.stl', vrml: '.wrl' }[$('#ex-f').value];
     $('#ex-p').value = $('#ex-p').value.replace(/\.[a-z]+$/, ext);
   });
+  $('#ex-k').addEventListener('change', () => { $('#ex-kp').disabled = !$('#ex-k').checked; });
   const log = body.querySelector('pre');
   modal('匯出板子 3D 檔', body, [
     { label: '關閉' },
@@ -530,7 +535,7 @@ export function export3d() {
       log.style.display = 'block';
       log.textContent = '匯出中…（STEP 可能要幾十秒）';
       try {
-        const j = await api('/api/export3d', { doc: app.doc, out: $('#ex-p').value.trim(), format: $('#ex-f').value, holes: $('#ex-h').checked, keep_pcb: $('#ex-k').checked });
+        const j = await api('/api/export3d', { doc: app.doc, out: $('#ex-p').value.trim(), format: $('#ex-f').value, holes: $('#ex-h').checked, keep_pcb: $('#ex-k').checked, pcb_out: $('#ex-kp').value.trim() });
         log.textContent = '完成：' + j.path + '\n\n' + j.log.trim();
         app.toast('已匯出 ' + j.path);
       } catch (e) { log.textContent = '失敗：' + e.message; }

@@ -73,6 +73,8 @@ export class View {
     const order = v.flip
       ? ['F3', 'F2', 'F1', 'board', 'B1', 'B2', 'B3', 'comp']
       : ['B3', 'B2', 'B1', 'board', 'F1', 'F2', 'F3', 'comp'];
+    // the active wire layer is drawn last, on top of the component frames
+    if (LAYER[v.active]) { order.splice(order.indexOf(v.active), 1); order.push(v.active); }
     for (const item of order) {
       if (item === 'board') this.drawBoard();
       else if (item === 'comp') this.drawComponents(hl);
@@ -356,10 +358,11 @@ export class View {
     return best && best.c;
   }
 
-  hitWire(px, py) {
+  // only: limit the search to one layer id
+  hitWire(px, py, only = null) {
     const app = this.app, v = app.doc.view;
     const x = this.wx(px), y = this.wy(py);
-    const order = v.flip ? ['B3', 'B2', 'B1', 'F1', 'F2', 'F3'] : ['F3', 'F2', 'F1', 'B1', 'B2', 'B3'];
+    const order = only ? [only] : v.flip ? ['B3', 'B2', 'B1', 'F1', 'F2', 'F3'] : ['F3', 'F2', 'F1', 'B1', 'B2', 'B3'];
     for (const id of order) {
       if (VIS_ALPHA[v.vis[id]] <= 0) continue;
       const L = LAYER[id];

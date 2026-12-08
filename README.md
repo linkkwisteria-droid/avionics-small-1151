@@ -44,6 +44,8 @@ avionics-small-1151
 ├─firmware                      # ESP32 機上韌體，見 firmware/README.md
 ├─ground-station                # 地面站程式，見 ground-station/README.md
 ├─simulation                    # OpenRocket 模型與馬達檔，見 simulation/README.md
+├─tools                         # 開發輔助工具
+│  └─perfboard                  # 洞洞板佈線編輯器，見 tools/perfboard/README.md
 └─data                          # 飛行 / 測試 / 模擬數據 CSV，見 data/README.md
 ```
 
