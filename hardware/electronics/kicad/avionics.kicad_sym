@@ -659,7 +659,7 @@
 				)
 			)
 		)
-		(property "Footprint" "avionics:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal"
+		(property "Footprint" "avionics:R_Axial_DIN0204_L3.6mm_D1.6mm_P2.54mm_Vertical"
 			(at -1.778 0 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -681,7 +681,7 @@
 				)
 			)
 		)
-		(property "Description" "Resistor, THT axial 1/4 W (DIN0207), 10.16 mm lead spacing"
+		(property "Description" "Resistor, THT axial 1/4 W (DIN0204), 2.54 mm lead spacing, vertical"
 			(at 0 0 0)
 			(show_name no)
 			(do_not_autoplace no)
