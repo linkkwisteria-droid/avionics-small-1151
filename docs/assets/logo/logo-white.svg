@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <title>avionics-small-1151</title>
+  <g fill="#fff" stroke="#fff">
+    <!-- 外圈 -->
+    <circle cx="120" cy="120" r="108" fill="none" stroke-width="10"/>
+    <!-- 降落傘：回收 -->
+    <path d="M66 86 A54 40 0 0 1 174 86 Q147 78 120 86 Q93 78 66 86 Z" stroke="none"/>
+    <path d="M66 86 L120 118 M120 86 L120 118 M174 86 L120 118" fill="none" stroke-width="3"/>
+    <!-- 火箭 -->
+    <path d="M120 116 Q128 125 128 134 L128 158 L136 167 L136 171 L104 171 L104 167 L112 158 L112 134 Q112 125 120 116 Z" stroke="none"/>
+    <!-- 型號 -->
+    <text x="120" y="210" text-anchor="middle" font-family="Consolas, 'DejaVu Sans Mono', monospace" font-size="30" font-weight="700" letter-spacing="4" stroke="none">1151</text>
+  </g>
+</svg>
