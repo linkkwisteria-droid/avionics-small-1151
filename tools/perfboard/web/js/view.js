@@ -1,9 +1,9 @@
 // Canvas rendering and hit testing.
 import { LAYER, LAYERS, VIS_ALPHA, pinHoles, bodyRect, insideOutline, distToSeg, ratsnest } from './doc.js';
+import { PAL, rgba } from './prefs.js';
 
 export const BASE_PX = 22;               // pixels per hole pitch at zoom 1
-const WIDTH = { solder: 0.62, insulated: 0.3, bare: 0.16 };
-const HL = '#ffe066';
+const WIDTH = { solder: 0.62, insulated: 0.3 };
 
 export class View {
   constructor(canvas, app) {
@@ -66,7 +66,7 @@ export class View {
     const { ctx, app } = this;
     const d = app.doc, conn = app.conn, v = d.view;
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-    ctx.fillStyle = '#15171c';
+    ctx.fillStyle = PAL.canvas;
     ctx.fillRect(0, 0, this.w, this.h);
 
     const hl = app.highlightRoots();
@@ -95,9 +95,9 @@ export class View {
       ctx.beginPath();
       ol.forEach(([i, j], k) => { const x = this.sx(i - 0.5), y = this.sy(j - 0.5); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
       ctx.closePath();
-      ctx.fillStyle = `rgba(138, 110, 60, ${0.35 * a})`;
+      ctx.fillStyle = rgba(PAL.board, 0.35 * a, -0.3);
       ctx.fill();
-      ctx.strokeStyle = `rgba(240, 214, 120, ${Math.max(a, 0.35)})`;
+      ctx.strokeStyle = rgba(PAL.edge, Math.max(a, 0.35));
       ctx.lineWidth = 1.5;
       ctx.stroke();
     }
@@ -114,11 +114,11 @@ export class View {
       p.moveTo(x + ring, y); p.arc(x, y, ring, 0, Math.PI * 2);
       holes.moveTo(x + hole, y); holes.arc(x, y, hole, 0, Math.PI * 2);
     }
-    ctx.fillStyle = `rgba(201, 163, 106, ${a})`;
+    ctx.fillStyle = rgba(PAL.board, a);
     ctx.fill(inPath);
-    ctx.fillStyle = `rgba(201, 163, 106, ${a * 0.22})`;
+    ctx.fillStyle = rgba(PAL.board, a * 0.22);
     ctx.fill(outPath);
-    ctx.fillStyle = `rgba(16, 17, 21, ${Math.min(1, a * 1.5)})`;
+    ctx.fillStyle = rgba(PAL.canvas, Math.min(1, a * 1.5));
     ctx.fill(holes);
   }
 
@@ -149,7 +149,7 @@ export class View {
         path.moveTo(this.sx(c) + 0.01, this.sy(r));
       }
       if (lit || sel) {
-        ctx.strokeStyle = sel ? '#ffffff' : HL;
+        ctx.strokeStyle = sel ? PAL.sel : PAL.hl;
         ctx.lineWidth = width + Math.max(4, s * 0.16);
         ctx.stroke(path);
       }
@@ -200,16 +200,16 @@ export class View {
       if (fa > 0 || sel) {
         ctx.save();
         ctx.globalAlpha = sel ? 1 : fa;
-        ctx.fillStyle = c.back ? 'rgba(80,120,200,0.12)' : 'rgba(230,230,230,0.10)';
+        ctx.fillStyle = rgba(c.back ? PAL.compBack : PAL.comp, c.back ? 0.12 : 0.10);
         ctx.fillRect(X0, Y0, X1 - X0, Y1 - Y0);
-        ctx.strokeStyle = sel ? '#ffffff' : (st.clash || st.outside ? '#f2994a' : (c.back ? '#8fb2f0' : '#d0d4dc'));
+        ctx.strokeStyle = sel ? PAL.sel : (st.clash || st.outside ? PAL.warn : (c.back ? PAL.compBack : PAL.comp));
         ctx.lineWidth = sel ? 2 : 1.2;
         ctx.setLineDash(c.back ? [5, 4] : []);
         ctx.strokeRect(X0, Y0, X1 - X0, Y1 - Y0);
         ctx.setLineDash([]);
         const fs = Math.max(9, Math.min(s * 0.9, (X1 - X0) / Math.max(2, c.ref.length) * 1.4));
         ctx.font = `600 ${fs}px Segoe UI, sans-serif`;
-        ctx.fillStyle = '#f0f2f5';
+        ctx.fillStyle = PAL.text;
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillText(c.ref, (X0 + X1) / 2, (Y0 + Y1) / 2);
         ctx.restore();
@@ -223,19 +223,19 @@ export class View {
         const pin = ghost ? null : app.conn.pins.find(q => q.comp === c && q.num === p.num);
         const lit = pin && (hlNets.has(pin.net) || hl.has(pin.root));
         if (lit) {
-          ctx.fillStyle = HL;
+          ctx.fillStyle = PAL.hl;
           ctx.beginPath(); ctx.arc(x, y, pr + Math.max(3, s * 0.12), 0, Math.PI * 2); ctx.fill();
         }
-        ctx.fillStyle = c.back ? '#9fb8de' : '#e3c07a';
+        ctx.fillStyle = c.back ? PAL.padBack : PAL.pad;
         ctx.beginPath();
         if (p.num === '1') ctx.rect(x - pr, y - pr, pr * 2, pr * 2);
         else ctx.arc(x, y, pr, 0, Math.PI * 2);
         ctx.fill();
-        ctx.fillStyle = '#101115';
+        ctx.fillStyle = PAL.canvas;
         ctx.beginPath(); ctx.arc(x, y, s * 0.12, 0, Math.PI * 2); ctx.fill();
         if (s >= 30) {
           ctx.font = `${Math.round(s * 0.3)}px Segoe UI, sans-serif`;
-          ctx.fillStyle = '#e8ebf0';
+          ctx.fillStyle = PAL.pinText;
           ctx.textAlign = 'left'; ctx.textBaseline = 'top';
           ctx.fillText(p.num, x + pr * 0.7, y + pr * 0.5);
         }
@@ -251,7 +251,7 @@ export class View {
     ctx.setLineDash([4, 4]);
     for (const l of lines) {
       const lit = app.highlight.nets.has(l.net);
-      ctx.strokeStyle = lit ? HL : 'rgba(230,230,230,0.55)';
+      ctx.strokeStyle = lit ? PAL.hl : PAL.ratsnest;
       ctx.lineWidth = lit ? 2 : 1;
       ctx.beginPath();
       ctx.moveTo(this.sx(l.a.c), this.sy(l.a.r));
@@ -265,7 +265,7 @@ export class View {
     if (!conn.shortRoots.size) return;
     const { ctx } = this;
     ctx.save();
-    ctx.strokeStyle = '#ff4040';
+    ctx.strokeStyle = PAL.short;
     ctx.lineWidth = 2.5;
     for (const p of conn.pins) {
       if (!conn.shortRoots.has(p.root)) continue;
@@ -296,17 +296,17 @@ export class View {
     } else if (dr.type === 'outline') {
       const pts = [...dr.points];
       if (app.hoverCorner && pts.length) pts.push(orthoNext(pts[pts.length - 1], app.hoverCorner));
-      ctx.strokeStyle = '#f0d678';
+      ctx.strokeStyle = PAL.edge;
       ctx.lineWidth = 2;
       ctx.setLineDash([6, 4]);
       ctx.beginPath();
       pts.forEach(([i, j], k) => { const x = this.sx(i - 0.5), y = this.sy(j - 0.5); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
       ctx.stroke();
       ctx.setLineDash([]);
-      ctx.fillStyle = '#f0d678';
+      ctx.fillStyle = PAL.edge;
       for (const [i, j] of dr.points) { ctx.beginPath(); ctx.arc(this.sx(i - 0.5), this.sy(j - 0.5), 4, 0, Math.PI * 2); ctx.fill(); }
     } else if (dr.type === 'box') {
-      ctx.strokeStyle = '#ffffff99'; ctx.setLineDash([4, 3]);
+      ctx.strokeStyle = PAL.sel; ctx.globalAlpha = 0.6; ctx.setLineDash([4, 3]);
       ctx.strokeRect(dr.x0, dr.y0, dr.x1 - dr.x0, dr.y1 - dr.y0);
     }
     ctx.restore();
@@ -317,7 +317,7 @@ export class View {
     if (app.tool === 'outline') {
       if (!app.hoverCorner) return;
       const [i, j] = app.hoverCorner;
-      ctx.strokeStyle = '#f0d678';
+      ctx.strokeStyle = PAL.edge;
       ctx.lineWidth = 1.5;
       ctx.beginPath(); ctx.arc(this.sx(i - 0.5), this.sy(j - 0.5), 6, 0, Math.PI * 2); ctx.stroke();
       return;
@@ -325,7 +325,7 @@ export class View {
     if (!app.hover || app.tool === 'select') return;
     const [c, r] = app.hover;
     const L = LAYER[app.tool];
-    ctx.strokeStyle = L ? L.color : '#ffffff';
+    ctx.strokeStyle = L ? L.color : PAL.sel;
     ctx.lineWidth = 2;
     ctx.beginPath(); ctx.arc(this.sx(c), this.sy(r), this.s * 0.45, 0, Math.PI * 2); ctx.stroke();
   }

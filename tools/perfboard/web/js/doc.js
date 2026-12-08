@@ -3,15 +3,15 @@
 export const FORMAT = 'perfboard';
 export const VERSION = 1;
 
-// Layer 1 = solder on the pads, 2 = insulated wire, 3 = bare wire.
+// Layer 1 = solder on the pads, 2 = insulated wire (lower), 3 = insulated wire (upper).
 // Front is red, back is blue; higher layers are lighter.
 export const LAYERS = [
   { id: 'F1', side: 0, level: 1, kind: 'solder', name: '正面 1 焊錫', color: '#d32f2f' },
-  { id: 'F2', side: 0, level: 2, kind: 'insulated', name: '正面 2 有皮線', color: '#ec6b6b' },
-  { id: 'F3', side: 0, level: 3, kind: 'bare', name: '正面 3 裸線', color: '#f6aaaa' },
+  { id: 'F2', side: 0, level: 2, kind: 'insulated', name: '正面 2 有皮線（下）', color: '#ec6b6b' },
+  { id: 'F3', side: 0, level: 3, kind: 'insulated', name: '正面 3 有皮線（上）', color: '#f6aaaa' },
   { id: 'B1', side: 1, level: 1, kind: 'solder', name: '背面 1 焊錫', color: '#1e5fd1' },
-  { id: 'B2', side: 1, level: 2, kind: 'insulated', name: '背面 2 有皮線', color: '#5a8fe8' },
-  { id: 'B3', side: 1, level: 3, kind: 'bare', name: '背面 3 裸線', color: '#a3c1f4' },
+  { id: 'B2', side: 1, level: 2, kind: 'insulated', name: '背面 2 有皮線（下）', color: '#5a8fe8' },
+  { id: 'B3', side: 1, level: 3, kind: 'insulated', name: '背面 3 有皮線（上）', color: '#a3c1f4' },
 ];
 export const LAYER = Object.fromEntries(LAYERS.map(l => [l.id, l]));
 

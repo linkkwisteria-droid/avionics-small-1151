@@ -16,7 +16,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import kicadlib  # noqa: E402
 
 PITCH = 2.54
-WIDTH = {1: 1.6, 2: 0.8, 3: 0.5}   # solder blob / insulated wire / bare wire, mm
+WIDTH = {1: 1.6, 2: 0.8, 3: 0.8}   # solder blob / insulated wire (lower) / insulated wire (upper), mm
 
 
 def mm(v):

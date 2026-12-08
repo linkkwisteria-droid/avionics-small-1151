@@ -2,12 +2,13 @@
 import { app } from './main.js';
 import { newDoc, serialize, xform } from './doc.js';
 import { markdown } from './md.js';
+import { prefs, savePrefs, COLOR_ROWS, THEME_NAMES, FONT_MIN, FONT_MAX, color, defaultColor } from './prefs.js';
 
 const PITCH = 2.54;
 const stack = [];
 
 export const isOpen = () => stack.length > 0;
-export function closeTop() { const m = stack.pop(); if (m) m.remove(); }
+export function closeTop() { const m = stack.pop(); if (m) { if (m.onCancel) m.onCancel(); m.remove(); } }
 
 function h(html) { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; }
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -27,7 +28,7 @@ function modal(title, bodyHtml, buttons = []) {
     foot.appendChild(el);
   }
   if (!buttons.length) foot.remove();
-  ov.addEventListener('mousedown', e => { if (e.target === ov) close(); });
+  ov.addEventListener('mousedown', e => { if (e.target === ov) { if (ov.onCancel) ov.onCancel(); close(); } });
   document.getElementById('modal-root').appendChild(ov);
   stack.push(ov);
   function close() { const i = stack.indexOf(ov); if (i >= 0) stack.splice(i, 1); ov.remove(); }
@@ -536,6 +537,66 @@ export function export3d() {
       return false;
     } },
   ]);
+}
+
+// ------------------------------------------------------------ preferences
+
+export function preferences() {
+  const before = JSON.stringify(prefs);
+  const div = h(`<div class="prefs">
+    <div class="form">
+      <span>主題</span>
+      <span>${Object.entries(THEME_NAMES).map(([k, n]) => `<label><input type="radio" name="pf-theme" value="${k}" ${prefs.theme === k ? 'checked' : ''}> ${n}</label>`).join('　')}</span>
+      <span>字體大小</span>
+      <span class="row" style="margin:0"><input id="pf-fs" type="range" min="${FONT_MIN}" max="${FONT_MAX}" step="1" value="${prefs.fontSize}"><span id="pf-fsv">${prefs.fontSize}px</span></span>
+    </div>
+    <h4>圖層顏色</h4>
+    <div class="colors"></div>
+    <p class="hint">改動會馬上套用；按「取消」還原。偏好設定存在這台電腦的瀏覽器裡，不會寫進板子檔案。</p>
+  </div>`);
+  const box = div.querySelector('.colors');
+  const apply = () => app.applyPrefs();
+
+  function renderColors() {
+    box.innerHTML = '';
+    for (const row of COLOR_ROWS) {
+      const custom = !!prefs.colors[row.id];
+      box.appendChild(h(`<span>${esc(row.name)}</span>`));
+      const inp = h(`<input type="color" value="${color(row.id)}">`);
+      inp.addEventListener('input', () => {
+        if (inp.value.toLowerCase() === defaultColor(row.id).toLowerCase()) delete prefs.colors[row.id];
+        else prefs.colors[row.id] = inp.value;
+        reset.disabled = !prefs.colors[row.id];
+        apply();
+      });
+      box.appendChild(inp);
+      const reset = h(`<button class="reset" title="恢復預設顏色" ${custom ? '' : 'disabled'}>預設</button>`);
+      reset.addEventListener('click', () => { delete prefs.colors[row.id]; apply(); renderColors(); });
+      box.appendChild(reset);
+    }
+  }
+  renderColors();
+
+  div.querySelectorAll('input[name=pf-theme]').forEach(r => r.addEventListener('change', () => {
+    prefs.theme = r.value; apply(); renderColors();
+  }));
+  const fs = div.querySelector('#pf-fs');
+  fs.addEventListener('input', () => {
+    prefs.fontSize = +fs.value;
+    div.querySelector('#pf-fsv').textContent = fs.value + 'px';
+    apply();
+  });
+
+  const restore = () => { Object.assign(prefs, JSON.parse(before)); apply(); };
+  const m = modal('偏好設定', div, [
+    { label: '全部恢復預設', run: () => {
+      prefs.theme = 'dark'; prefs.fontSize = 13; prefs.colors = {};
+      apply(); m.close(); savePrefs(); preferences();
+    } },
+    { label: '取消', run: () => { restore(); } },
+    { label: '確定', primary: true, run: () => { savePrefs(); } },
+  ]);
+  m.onCancel = restore;   // Esc or clicking outside = cancel
 }
 
 // ------------------------------------------------------------ help

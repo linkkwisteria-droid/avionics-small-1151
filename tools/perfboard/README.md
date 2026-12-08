@@ -21,7 +21,7 @@ python tools/perfboard/serve.py
 | `serve.py` | 本機伺服器：提供網頁，以及讀寫檔案、呼叫 kicad-cli 的 API。只開在 127.0.0.1，路徑限制在專案資料夾內 |
 | `kicadlib.py` | 找 KiCad、解析 s-expression、netlist、封裝和 fp-lib-table |
 | `export3d.py` | 用 KiCad 的 Python 把洞洞板轉成暫時的 `.kicad_pcb`，之後交給 `kicad-cli pcb export step/glb/...` |
-| `web/` | 介面（純 HTML/JS，不用編譯）。`doc.js` 資料模型和連線計算、`view.js` 畫圖、`main.js` 介面和操作、`dialogs.js` 各種對話框 |
+| `web/` | 介面（純 HTML/JS，不用編譯）。`doc.js` 資料模型和連線計算、`view.js` 畫圖、`main.js` 介面和操作、`dialogs.js` 各種對話框、`prefs.js` 偏好設定（主題、字體大小、圖層顏色，存在瀏覽器的 localStorage） |
 | `HELP.md` | 使用說明 |
 
 設計檔建議放在 `hardware/electronics/perfboard/*.perfboard.json`，3D 輸出放 `hardware/electronics/exports/`。
@@ -53,5 +53,5 @@ python tools/perfboard/serve.py
 - 座標單位都是「孔」，孔 `(c, r)` 的中心在 `(c × 2.54, r × 2.54)` mm。
 - `outline` 是角落座標，角落 `(i, j)` 在孔 `(i, j)` 左上方半格，所以每個孔都明確落在邊框內或外。
 - 元件腳位 `at` 相對元件原點；先依 `back` 左右鏡像，再順時針轉 `rot × 90°`。
-- `wires.layer`：`F1`/`B1` 焊錫（經過的孔全部相連），`F2`/`B2` 有皮線、`F3`/`B3` 裸線（只有兩端相連）。
+- `wires.layer`：`F1`/`B1` 焊錫（經過的孔全部相連），`F2`/`B2` 下層有皮線、`F3`/`B3` 上層有皮線（只有兩端相連）。
 - `nets` 是匯入當下原理圖 netlist 的快照，原理圖改了就重新匯入。

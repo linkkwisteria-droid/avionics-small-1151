@@ -4,6 +4,7 @@ import {
   holeLine, pinHoles,
 } from './doc.js';
 import { View, orthoNext } from './view.js';
+import { loadPrefs, applyPrefs, PAL } from './prefs.js';
 import * as dlg from './dialogs.js';
 
 const $ = s => document.querySelector(s);
@@ -108,7 +109,7 @@ app.loadDoc = loadDoc;
 const TOOL_NAMES = {
   select: '選取', outline: '繪製邊框', place: '放置元件',
   F1: '焊錫（正面）', B1: '焊錫（背面）',
-  F2: '佈線 正面 2 有皮線', F3: '佈線 正面 3 裸線', B2: '佈線 背面 2 有皮線', B3: '佈線 背面 3 裸線',
+  F2: '佈線 正面 2 有皮線（下）', F3: '佈線 正面 3 有皮線（上）', B2: '佈線 背面 2 有皮線（下）', B3: '佈線 背面 3 有皮線（上）',
 };
 
 export function setTool(t) {
@@ -438,6 +439,7 @@ const MENUS = () => [
     { sep: true },
     { label: '匯出板子 3D 檔…', run: dlg.export3d },
   ] },
+  { title: '偏好設定', run: dlg.preferences },
   { title: '使用教學', run: dlg.help },
 ];
 
@@ -600,16 +602,16 @@ $('#flipview').addEventListener('change', e => setFlip(e.target.checked));
 $('#ratsnest').addEventListener('change', e => { app.doc.view.ratsnest = e.target.checked; redraw(); });
 $('#fit').addEventListener('click', () => { view.fit(); syncViewControls(); redraw(); });
 
-const LAYER_ROWS = [
-  { id: 'board', name: '洞洞板', color: '#c9a36a' },
+const LAYER_ROWS = () => [
+  { id: 'board', name: '洞洞板', color: PAL.board },
   ...LAYERS.map(l => ({ id: l.id, name: l.name, color: l.color })),
-  { id: 'comp', name: '元件範圍框', color: '#d0d4dc' },
+  { id: 'comp', name: '元件範圍框', color: PAL.comp },
 ];
 
 function renderLayers() {
   const box = $('#layers');
   box.innerHTML = '';
-  for (const row of LAYER_ROWS) {
+  for (const row of LAYER_ROWS()) {
     const el = document.createElement('div');
     el.className = 'layer';
     el.innerHTML = `<span class="sw" style="background:${row.color}"></span><span>${row.name}</span><div class="seg"></div>`;
@@ -626,39 +628,50 @@ function renderLayers() {
   }
 }
 
-const TOOL_BUTTONS = [
-  { t: 'select', label: '選取', k: 'V' }, { t: 'outline', label: '邊框', k: 'O' },
-  { t: 'F1', label: '焊錫 正', k: '1' }, { t: 'B1', label: '焊錫 背', k: '4' },
-  { t: 'F2', label: '有皮線 正', k: '2' }, { t: 'B2', label: '有皮線 背', k: '5' },
-  { t: 'F3', label: '裸線 正', k: '3' }, { t: 'B3', label: '裸線 背', k: '6' },
+// Toolbar next to the menus: undo/redo, drawing tools, actions on the selection.
+const TOOLBAR = () => [
+  { act: 'undo', icon: '↶', label: '復原', k: 'Ctrl+Z', run: undo, ok: app.history.undo.length > 0 },
+  { act: 'redo', icon: '↷', label: '重作', k: 'Ctrl+Y', run: redo, ok: app.history.redo.length > 0 },
+  { div: true },
+  { t: 'select', label: '選取', k: 'V' },
+  { t: 'outline', label: '邊框', k: 'O' },
+  { div: true },
+  { grp: '正面' },
+  { t: 'F1', label: '焊錫', k: '1' }, { t: 'F2', label: '線 2', k: '2' }, { t: 'F3', label: '線 3', k: '3' },
+  { grp: '背面' },
+  { t: 'B1', label: '焊錫', k: '4' }, { t: 'B2', label: '線 2', k: '5' }, { t: 'B3', label: '線 3', k: '6' },
+  { div: true },
+  { act: 'rotate', label: '旋轉', k: 'R', run: rotateSelection, ok: !!app.sel.ref || (app.draft && app.draft.type === 'place') },
+  { act: 'delete', label: '刪除', k: 'Del', run: deleteSelection, ok: !!app.sel.ref || app.sel.wire >= 0 },
+  { act: 'edit', label: '編輯元件', k: 'E', run: () => { const c = app.comp(app.sel.ref); c ? dlg.editComponent(c) : dlg.pickComponent(); }, ok: true },
+  { act: 'clear', label: '清除邊框', k: '', run: () => app.change(d => { d.outline = []; }), ok: app.doc.outline.length > 0 },
 ];
 
 function renderTools() {
-  const box = $('#tools');
+  const box = $('#toolbar');
+  const scroll = box.scrollLeft;
   box.innerHTML = '';
-  for (const b of TOOL_BUTTONS) {
+  for (const b of TOOLBAR()) {
+    if (b.div) { box.appendChild(Object.assign(document.createElement('span'), { className: 'div' })); continue; }
+    if (b.grp) { box.appendChild(Object.assign(document.createElement('span'), { className: 'grp', textContent: b.grp })); continue; }
     const el = document.createElement('button');
-    if (app.tool === b.t) el.classList.add('on');
-    const color = LAYER[b.t] ? LAYER[b.t].color : null;
-    el.innerHTML = (color ? `<span class="sw" style="background:${color}"></span>` : '') + `${b.label}<span class="k">${b.k}</span>`;
-    el.addEventListener('click', () => setTool(b.t));
+    if (b.t) {
+      if (app.tool === b.t) el.classList.add('on');
+      const L = LAYER[b.t];
+      el.innerHTML = (L ? `<span class="sw" style="background:${L.color}"></span>` : '') + b.label;
+      el.title = `${TOOL_NAMES[b.t]}（${b.k}）`;
+      el.dataset.tool = b.t;
+      el.addEventListener('click', () => setTool(b.t));
+    } else {
+      el.disabled = !b.ok;
+      el.innerHTML = (b.icon ? `<span class="ico">${b.icon}</span>` : '') + b.label;
+      el.title = b.label + (b.k ? `（${b.k}）` : '');
+      el.dataset.act = b.act;
+      el.addEventListener('click', b.run);
+    }
     box.appendChild(el);
   }
-  const acts = [
-    { label: '復原', k: 'Ctrl+Z', run: undo, ok: app.history.undo.length > 0 },
-    { label: '重作', k: 'Ctrl+Y', run: redo, ok: app.history.redo.length > 0 },
-    { label: '旋轉', k: 'R', run: rotateSelection, ok: !!app.sel.ref || (app.draft && app.draft.type === 'place') },
-    { label: '刪除', k: 'Del', run: deleteSelection, ok: !!app.sel.ref || app.sel.wire >= 0 },
-    { label: '編輯元件', k: 'E', run: () => { const c = app.comp(app.sel.ref); c ? dlg.editComponent(c) : dlg.pickComponent(); }, ok: true },
-    { label: '清除邊框', k: '', run: () => app.change(d => { d.outline = []; }), ok: app.doc.outline.length > 0 },
-  ];
-  for (const a of acts) {
-    const el = document.createElement('button');
-    el.disabled = !a.ok;
-    el.innerHTML = `${a.label}<span class="k">${a.k}</span>`;
-    el.addEventListener('click', a.run);
-    box.appendChild(el);
-  }
+  box.scrollLeft = scroll;
 }
 
 function renderInfo() {
@@ -699,12 +712,22 @@ function renderHud() {
 
 function renderTitle() {
   const name = app.path ? app.path.split('/').pop() : '未命名';
-  $('#docname').innerHTML = (app.dirty ? '<span class="dirty">● </span>' : '') + (app.path || '未命名（尚未儲存）');
+  $('#docname').innerHTML = (app.dirty ? '<span class="dirty">● </span>' : '') + (app.path ? name : '未命名（尚未儲存）');
+  $('#docname').title = app.path || '';
   document.title = (app.dirty ? '● ' : '') + name + ' — 洞洞板編輯器';
 }
 
 // ------------------------------------------------------------ boot
 
+// Re-apply theme, font size and colours, then redraw everything that shows them.
+app.applyPrefs = () => {
+  applyPrefs();
+  renderMenus();
+  renderLayers();
+  app.refresh();
+};
+
+loadPrefs();
 new ResizeObserver(() => { view.resize(); redraw(); }).observe($('#work'));
 view.resize();
 renderMenus();
