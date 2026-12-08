@@ -25,7 +25,7 @@ simulation                      # 規劃中
 ├─openrocket
 │  └─rocket.ork                 # OpenRocket 火箭模型
 ├─motors
-│  └─<馬達型號>.eng              # 馬達推力曲線
+│  └─UNO-12_R.eng               # 馬達推力曲線
 └─README.md
 ```
 
