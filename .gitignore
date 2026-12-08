@@ -19,3 +19,6 @@ desktop.ini
 # Python
 __pycache__/
 *.pyc
+
+# Local experiments (not committed)
+bay_claude/
