@@ -35,6 +35,7 @@ electronics
 ├─kicad                         # KiCad 專案
 │  ├─avionics.kicad_pro         # 專案檔，從此開啟
 │  ├─avionics.kicad_sch         # 原理圖
+│  ├─avionics.kicad_pcb         # PCB（洞洞板元件擺放與 3D 檢視）
 │  ├─avionics.kicad_sym         # 專案符號庫
 │  ├─avionics.pretty            # 專案 footprint 庫（2.54 mm 洞洞板格點）
 │  ├─3dmodels                   # 元件 3D 模型（STEP），以 ${KIPRJMOD}/3dmodels 引用
@@ -45,6 +46,12 @@ electronics
 │  ├─avionics.svg
 │  ├─avionics.dxf
 │  └─avionics.ps
+├─perfboard                     # 洞洞板佈線規劃，用 tools/perfboard 編輯
+│  ├─main.perfboard.json        # MAIN BOARD（已匯入元件與網路，尚未擺放）
+│  └─hatch.perfboard.json       # HATCH BOARD（同上）
+├─claude_perfboard              # Claude 自己擺放與佈線的版本，僅供參考，見 claude_perfboard/README.md
+│  ├─main.perfboard.json
+│  └─hatch.perfboard.json
 ├─datasheets                    # 元件原廠規格書，見 datasheets/README.md
 └─README.md
 ```
@@ -126,7 +133,7 @@ HATCH 與主板之間以飛線連接 `HATCH_LIFTOFF`、`HATCH_LED_LIFTOFF`、`HA
 | `IRLU8721PBF` | Q | `TO-251-3_Vertical_P2.54mm`（1 = G、2 = D、3 = S；腳距由 2.29 改為 2.54 mm，腳需稍微扳開） | KiCad 標準 |
 | `Liftoff_Pin` | SW | `PinHeader_1x03_P2.54mm_Vertical` | KiCad 標準 |
 | `SW_SPST` | SW | `SW_Slide-03_Wuerth-WS-SLTV_10x2.5x6.4_P2.54mm`（暫定） | 自製簡化 |
-| `R` | R | `R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal` | KiCad 標準 |
+| `R` | R | `R_Axial_DIN0204_L3.6mm_D1.6mm_P2.54mm_Vertical` | KiCad 標準 |
 | `C` | C | `C_Disc_D5.0mm_W2.5mm_P5.08mm` | KiCad 標準 |
 | `C_Polarized` | C | `CP_Radial_D5.0mm_P2.54mm` | KiCad 標準 |
 | `LED` | D | `LED_D5.0mm` | KiCad 標準 |
