@@ -167,11 +167,15 @@ export function boardSettings() {
       <span>工作區高（格）</span><input id="bs-r" type="number" value="${b.rows}" min="5" max="300">
       <span>雙面鍍通孔</span><label><input id="bs-p" type="checkbox" ${b.plated ? 'checked' : ''}> 正面和背面的焊盤在同一個孔是相通的</label>
       <span></span><span class="hint">不勾：單面板／孔沒有鍍銅，正面和背面只有插了元件腳的孔才相通。</span>
+      <span>板厚（mm）</span><input id="bs-t" type="number" value="${b.thickness_mm ?? 1.6}" min="0.2" max="5" step="0.1">
+      <span></span><span class="hint">只影響匯出的 3D 檔。</span>
     </div>`, [
     { label: '取消' },
     { label: '確定', primary: true, run: body => {
       const cols = +body.querySelector('#bs-c').value, rows = +body.querySelector('#bs-r').value, plated = body.querySelector('#bs-p').checked;
-      app.change(d => { d.board.cols = cols; d.board.rows = rows; d.board.plated = plated; });
+      const t = +body.querySelector('#bs-t').value;
+      if (!(t >= 0.2 && t <= 5)) { app.toast('板厚要在 0.2 到 5 mm 之間', true); return false; }
+      app.change(d => { d.board.cols = cols; d.board.rows = rows; d.board.plated = plated; d.board.thickness_mm = t; });
     } },
   ]);
 }

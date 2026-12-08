@@ -83,7 +83,7 @@ python tools/perfboard/serve.py
 
 ## 匯出 3D
 
-**工具 → 匯出板子 3D 檔**。工具會把目前的佈局轉成一塊暫時的 KiCad 板子（元件用原本的封裝和 3D 模型，線和焊錫變成銅箔），再用 kicad-cli 匯出 STEP、GLB、STL 或 VRML。孔很多的時候 STEP 會花比較久。
+**工具 → 匯出板子 3D 檔**。工具會把目前的佈局轉成一塊暫時的 KiCad 板子（元件用原本的封裝和 3D 模型，線和焊錫變成銅箔），再用 kicad-cli 匯出 STEP、GLB、STL 或 VRML。孔很多的時候 STEP 會花比較久。板厚照「編輯 → 板子設定 → 板厚」，預設 1.6 mm。
 
 勾「同時保留產生的 .kicad_pcb」的話，這塊暫時的板子會存到 KiCad 專案資料夾（預設 `hardware/electronics/kicad/perfboard_<名稱>.kicad_pcb`），可以用 KiCad 的 PCB 編輯器打開檢查。3D 檔本身還是存到上面填的位置。
 

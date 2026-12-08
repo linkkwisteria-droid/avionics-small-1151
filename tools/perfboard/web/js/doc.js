@@ -34,7 +34,7 @@ export function defaultView() {
 export function newDoc(cols = 50, rows = 36) {
   return {
     format: FORMAT, version: VERSION,
-    board: { cols, rows, pitch_mm: 2.54, plated: true },
+    board: { cols, rows, pitch_mm: 2.54, plated: true, thickness_mm: 1.6 },
     outline: [],
     source: { schematic: null },
     components: [],

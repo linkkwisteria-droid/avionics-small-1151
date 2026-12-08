@@ -32,7 +32,7 @@ python tools/perfboard/serve.py
 {
   "format": "perfboard",
   "version": 1,
-  "board": { "cols": 50, "rows": 36, "pitch_mm": 2.54, "plated": true },
+  "board": { "cols": 50, "rows": 36, "pitch_mm": 2.54, "plated": true, "thickness_mm": 1.6 },
   "outline": [[5, 3], [30, 3], [30, 30], [5, 30]],
   "source": { "schematic": "hardware/electronics/kicad/avionics.kicad_sch" },
   "components": [

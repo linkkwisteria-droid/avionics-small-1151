@@ -120,6 +120,9 @@ def main():
 
     board = pcbnew.NewBoard(out)
     board.SetCopperLayerCount(2)
+    thick = float((doc.get("board") or {}).get("thickness_mm") or 1.6)
+    board.GetDesignSettings().SetBoardThickness(pcbnew.FromMM(thick))
+    print("board thickness %.2f mm" % thick)
 
     occupied = set()
     for comp in doc.get("components", []):
