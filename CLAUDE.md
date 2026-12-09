@@ -14,7 +14,10 @@
 - **設計有變就同步更新 `docs/design/`**；尚未定案的事項寫進 `docs/design/07-open-questions.md`。
 - 程式碼越小越好、不重複：相同功能只寫一次（例如 SD、serial、WiFi 共用同一個 record 編碼器；參數一律走查表）。
 - 原始數據（SD 卡 `.bin`、`data/raw/`、`data/openrocket/`）永不修改；處理結果另存。
-- 安全：`RECOVERY`（IO32）只能在 `APOGEE`、雙保險都成立時輸出；HIL 時永遠鎖定。動到點火相關程式碼時要特別說明。
+- 安全：`RECOVERY`（IO32）只有以下兩種情況可以輸出，其餘一律 LOW。動到點火相關程式碼（`pyro.h`、`fsm.h`）時要特別說明。
+  - **飛行點火**：只在 `APOGEE`、每次飛行只決定一次；實體離架插銷已拔出且 `RECOVERY_ENABLE` 開啟（雙保險）才輸出，否則只記錄 `RECOVERY_WOULD_FIRE`。HIL 時不另外鎖定，條件相同：離架只靠注入的加速度判斷，點火仍看**實體**插銷，桌上 HIL 插著插銷就不會點火。
+  - **測試點火**：只在 `STANDBY`；指揮組權限＋確認碼＋實體離架插銷已拔出；不需要 `RECOVERY_ENABLE`。
+  - 輸出時間一律為 `PYRO_FIRE_MS`，由硬體計時器拉回 LOW。
 
 ## 資料夾
 | 路徑 | 內容 |
@@ -24,7 +27,7 @@
 | `firmware/` 其他 | 教學韌體（由人撰寫） |
 | `ground-station/mission-control-center/` | MCC（Python + HTML） |
 | `ground-station/data-center/` | Data Center（Python + HTML） |
-| `tools/` | 硬體設計工具（perfboard 等），與飛行數據無關 |
+| `tools/` | 給使用者開發用的工具（perfboard 等）；地面站功能放 `ground-station/` |
 | `data/` | raw / flight / test / sim / openrocket |
 | `bay_claude/` | 本機實驗，不 commit、不處理 |
 

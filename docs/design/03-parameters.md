@@ -16,10 +16,14 @@
 | `level` | 修改權限：1 觀測員 / 2 操作員 / 3 指揮組 | `2` |
 | `lock` | `ARMED` 後是否鎖定 | `true` |
 | `storage` | `nvs`（斷電保留）/ `ram`（每次開機回預設） | `nvs` |
+| `confirm` | 修改時需要確認碼（`REQUEST_CONFIRM` 的 `for_cmd` = `SET_PARAM`） | `RECOVERY_ENABLE` |
+| `cal` | 校準參數；仍等於預設值時 `STATUS.flags.CAL_DEFAULT = 1`，ARM 確認頁提醒 | `ACC_OFS_X` |
 | `widget` | GUI 控制元件：`slider` / `knob` / `switch` / `input` | `slider` |
 
+- 群組（`safety` `flight` `filter` `log` `link` `cal` `sys`）由 `protocol.yaml` 的 `param_groups` 依編號範圍定義，終端機 `param list <群組>` 使用。
+
 - **數值**：機上儲存、傳輸、邏輯盡量使用 int16 原始值；氣壓（Pa，最大約 110000）與高度（cm）用 int32。MCC 負責「使用者單位 ⇄ 原始整數」換算。
-- **GUI 元件規則**：連續值用滑桿；4–10 段用旋鈕；2–3 段用按鈕或開關。
+- **GUI 元件**：參數視窗以表格列出，數值用輸入框（依型別限制範圍）、enum 用下拉選單、bool 用勾選框；修改後走同一個確認視窗（05 §9）。
 
 - **格式**：每個參數的值範圍確定後，選用最小的型別（能用 `u8` 就不用 `u16`），bool 參數打包成 bit。
 - **程式碼不重複**：所有參數走同一套「查表」程式（設定、讀取、範圍檢查、權限檢查、ARMED 鎖定、序列化），由 `protocol.yaml` 產生的表格驅動，不為每個參數各寫一段。
@@ -33,6 +37,8 @@
 | MCC 參數檔 | 可匯出 / 匯入（JSON），保存驗證過的設定組合 |
 
 - 時間戳只寫 SD，不寫 NVS。
+- NVS 格式：`[version u16][(id u8, value i32) × N]`，只存 `store: nvs` 的參數；讀回時編號不存在或超出範圍的項目略過並送 `NVS_INVALID`。
+- `PARAM_DEFAULT` 執行前，目前參數另存一份（NVS `plast`）；`PARAM_LAST` 載入這一份。每次修改都立即寫入 NVS，所以「上次的參數」就是目前參數，只有在恢復預設之後才有差別。
 - 開機流程：讀 NVS 的檔名與參數 → 開啟 SD 上的任務檔 → 讀任務檔尾端的時間戳 → 繼續任務。沒有檔名就套用 NVS 的參數並在 `IDLE` 等待；NVS 沒有參數就用韌體預設值。SD 卡讀不到時送出錯誤。
 
 ### 2.1 建立任務時的參數來源
@@ -52,10 +58,12 @@
 | 飛行邏輯 | 發射加速度門檻、頂點偵測參數、點火延遲、備援計時器、落地判斷 | 2 | 鎖定 |
 | 機上濾波 | 氣壓 / 加速度濾波係數、融合權重 | 2 | 鎖定 |
 | 取樣與記錄 | 各狀態取樣率、SD flush 間隔、是否記錄數據、環形緩衝長度 | 2 | 鎖定 |
-| 通訊 | WiFi 開關、發送頻率、最大連線數、AP 密碼 | 2 / 3 | 鎖定 |
+| 通訊 | 發送頻率、最大連線數（WiFi 常開，沒有開關；AP 密碼在 `config.h`） | 2 | 鎖定 |
 | 校準 | IMU 方向、加速度偏移、分壓電阻、ADC 修正、QNH | 2 | 鎖定 |
 | 系統 | 蜂鳴器開關、休眠 | 2 / 3 | 鎖定 |
 | MCC 端 | 地面站濾波、主題、字型、顏色、版面 | 1 | **可修改**（不送到航電） |
+
+已刪除的參數編號列在 `protocol.yaml` 的 `retired`（目前：80 `WIFI_ENABLE`，v3 刪除），產生器會拒絕重複使用；NVS 裡留著的舊編號開機時略過並回報 `NVS_INVALID`。
 
 **ARMED 後仍可操作的項目**：NO-GO、DISARM、結束任務，以及所有 MCC 端設定。其餘一律鎖定，避免飛行中數據前後不一。
 
@@ -65,7 +73,7 @@
 - 一律附上相關參數的表格，讓指揮組做最終確認。
 - ARM 確認頁另外列出飛行邏輯參數，以及所有「仍等於預設值」的校準參數與客製邏輯，以不同顏色提醒；並提示 ARMED 後無法再改。
 
-**鎖定時的 GUI**：被鎖定的區塊下方裝飾開關會蓋上護蓋；點進區塊只能查看，不能修改。
+**鎖定時的 GUI**：被鎖定的區塊，桌面按鍵上的綠線變成黃色；點進區塊只能查看，不能修改。
 
 ## 4. 校準
 所有校準都**不強制**，建議在 ARM 前完成：IMU（陀螺儀零點、加速度計六面）與 ADC。沒做的話，ARM 確認頁會提醒。
@@ -93,7 +101,11 @@ ESP32 的 ADC 不夠準：每顆晶片有偏移，而且讀值不是完全線性
 
 ## 5. 編譯時設定（不是參數）
 以下寫在 `config.h` 最上方，改了必須重新編譯燒錄，不開放地面站修改：
-- 腳位定義（依 [hardware/electronics](../../hardware/electronics/README.md#3-pin-assignment)）
-- Serial baud：**921600**
-- I2C 位址（BMP280 `0x76`、MPU6050 `0x68`）
-- 協定版本號
+- 腳位定義與極性（依 [hardware/electronics](../../hardware/electronics/README.md#3-pin-assignment)）
+- I2C 位址（BMP280 `0x76`、MPU6050 `0x68`）、I2C 400 kHz、SD SPI 20 MHz
+- WiFi SSID 前綴、AP 密碼、頻道、發射功率；CPU 頻率
+- 緩衝區大小（SD、WiFi、發射前環形緩衝）與各種逾時
+
+以下定義在 `protocol.yaml`（地面站換算也需要），不在 `config.h`：
+- Serial baud：**921600**、協定版本號
+- 感測器設定（`sensors`）：MPU6050 ±16 g、±2000 °/s、DLPF 94 Hz；BMP280 壓力 ×2、溫度 ×1、IIR 關閉、normal mode 約 125 Hz。依據見 [04-protocol.md §3.1](04-protocol.md#31-感測器設定)。

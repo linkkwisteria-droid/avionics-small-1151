@@ -1,6 +1,6 @@
 # 04 Protocol & Data Format
 
-> 狀態：草案。正式版本由 `protocol.yaml` 產生，並有版本號；**韌體與地面站修改格式時必須同時更新版本號**。
+> 狀態：草案。正式版本由 `protocol.yaml` 產生，並有版本號（目前 v2）；**韌體與地面站修改格式時必須同時更新版本號**。完整欄位表見產生出來的 [firmware/avionics/protocol.md](../../firmware/avionics/protocol.md)。
 
 ## 1. 原則
 - **全部 binary**，SD 卡、serial、WiFi 使用**同一種 record 格式**，地面站只需一套解析器。
@@ -19,18 +19,20 @@
 CRC16 = CRC-16/CCITT-FALSE，計算範圍 TYPE..PAYLOAD
 ```
 - 斷電造成的半筆資料可由 CRC 偵測，解析器往後找下一個 `SYNC` 繼續。
-- 每筆 payload 開頭都是 `t`：任務時間 u32（ms，最長約 49 天）。
+- 每筆 payload 開頭都是 `t`：任務時間 u32（ms，最長約 49 天）。地面送上來的 record（`CMD`、`HEARTBEAT`、`HIL_*`）也有 `t`，填地面時間，航電忽略。
+- `LEN` 為 u8，payload（含 `t`）最長 255 bytes；`CMD` 的 args 最長 240 bytes。
 
 ## 3. Record 類型（初稿）
-> 正式欄位以 [firmware/avionics/protocol.yaml](../../firmware/avionics/protocol.yaml) 為準；下表為摘要。參數編號為 u8。另有 `PARAM_DUMP`（0x03，參數快照）與 `TLM`（0x14，WiFi 合併遙測）。
+> 正式欄位以 [firmware/avionics/protocol.yaml](../../firmware/avionics/protocol.yaml) 為準；下表為摘要。參數編號為 u8。另有 `PARAM_DUMP`（0x03，參數快照，每筆最多 50 個）與 `TLM`（0x14，WiFi 合併遙測）。
 
 | Type | Name | Payload（不含 `t`） | 頻率 |
 | :-: | :--- | :--- | :--- |
-| `0x01` | `HEADER` | 格式版本 u16、任務 ID、建立時間（Unix ms u64）、目的 u8、任務名稱 / 地點（UTF-8，長度前綴）、指揮組與操作員名單（UTF-8）、參數快照 | 建立任務、開檔時 |
+| `0x01` | `HEADER` | 格式版本 u16、建立時間（Unix ms u64）、時區 i16（分鐘）、目的 u8、權限管理 bool、感測器設定（`acc_fs_g`、`gyro_fs_dps`、`imu_dlpf_cfg`、BMP280 `ctrl_meas` / `config` 暫存器值） | 建立任務時，檔案第一筆 |
+| `0x04` | `HEADER_TEXT` | 種類 u8（任務名稱 / 地點 / 指揮組 / 操作員）、職位 u8、文字 str8（UTF-8） | 每項一筆，由 `MISSION_INFO` 指令產生 |
 | `0x02` | `PARAM` | 參數 id u8、舊值 i32、新值 i32、操作員 id u8 | 每次修改 |
 | `0x10` | `SENSOR` | ax ay az gx gy gz：i16 × 6（MPU6050 原始值）；氣壓 u32（Pa × 256，Bosch Q24.8）；溫度 i16（0.01 °C） | 記錄率 = min(IMU 取樣率, 氣壓取樣率) |
 | `0x12` | `POWER` | 電池電壓 u16（mV） | 低頻 |
-| `0x13` | `STATUS` | 狀態 u8、旗標 u8（離架插銷、LED1、LED2、RECOVERY 腳、RECOVERY_ENABLE、記錄中…） | 狀態改變時＋定期心跳 |
+| `0x13` | `STATUS` | 狀態 u8、mode u8、旗標 u16（離架插銷、LED1、LED2、RECOVERY 腳、RECOVERY_ENABLE、記錄中、NO-GO、SD / IMU / 氣壓正常、未校準、已決定點火；bit10、bit13 保留不用） | 狀態或旗標改變時＋1 Hz 心跳 |
 | `0x20` | `EVENT` | 事件代號 u8、值 i32 | 事件發生時 |
 | `0x21` | `TIME_SYNC` | 電腦時間（Unix ms u64） | 每次 MCC 連線、建立 / 結束任務 |
 
@@ -41,11 +43,22 @@ CRC16 = CRC-16/CCITT-FALSE，計算範圍 TYPE..PAYLOAD
 | `0x81` | `HEARTBEAT` | MCC → 航電 | MCC 連線判定 |
 | `0x82` | `ACK` / `NAK` | 航電 → MCC | 指令結果與錯誤碼 |
 | `0x83` | `HIL_IMU` | MCC → 航電 | HIL 注入的 IMU 原始值，依 IMU 取樣率 |
-| `0x84` | `HIL_BARO` | MCC → 航電 | HIL 注入的氣壓、溫度、離架插銷，依氣壓取樣率 |
-| `0x85` | `FILE_CHUNK` | 航電 → MCC | WiFi 下載 SD 檔案 |
+| `0x84` | `HIL_BARO` | MCC → 航電 | HIL 注入的氣壓、溫度，依氣壓取樣率（v3 起不注入離架插銷） |
+| `0x85` | `FILE_CHUNK` | 航電 → MCC | `FILE_GET` 的檔案分段（最多 240 B，長度 0 = 結束）；WiFi 也可直接用 HTTP 下載 |
 
 - `SENSOR` 每筆 = 1+1+1+(4+12+4+2)+2 = 27 B；50 Hz 約 1.35 kB/s，一小時約 4.9 MB。
 - 高於記錄率的樣本只在機上給狀態判斷使用，不寫入 SD。
+
+### 3.1 感測器設定
+定義在 `protocol.yaml` 的 `sensors`，韌體以此設定暫存器、地面站以此換算；實際值另寫入 `HEADER`。
+
+| 感測器 | 設定 | 理由（datasheet） |
+| :--- | :--- | :--- |
+| MPU6050 加速度 | ±16 g（2048 LSB/g） | `LAUNCH_ACC_MG` 上限 16000 mg；小型馬達起飛加速度可達 10 g 以上 |
+| MPU6050 陀螺儀 | ±2000 °/s（16.4 LSB/(°/s)） | 滾轉與翻滾不飽和；初始零點 ±20 °/s ≈ ±328 LSB，`GYRO_BIAS_*` 範圍 ±511 足夠 |
+| MPU6050 DLPF | `DLPF_CFG = 2`：加速度 94 Hz、陀螺儀 98 Hz、延遲約 3 ms，內部 1 kHz | 飛行取樣率 200 Hz 時接近 Nyquist，抗混疊；延遲對發射判定可忽略 |
+| BMP280 | normal mode、壓力 ×2、溫度 ×1、IIR 關閉、待機 0.5 ms | Table 7「Drop detection」建議；ODR 約 125 Hz（最差 108 Hz）＞氣壓取樣率上限 100 Hz；RMS 雜訊 2.6 Pa（約 22 cm）。IIR 關閉讓原始數據不經晶片濾波，濾波交給 `BARO_FILTER_ALPHA` |
+| BMP280 輸出 | Bosch 官方 int64 補償公式 → Q24.8 Pa；溫度 0.01 °C | 原始整數，不用 float |
 - LED 狀態在 `STATUS` 旗標裡，只在改變時送，幾乎不占頻寬，因此 MCC 的大指示燈可以與實體 LED 同步。
 
 ## 4. SD 卡檔案
@@ -81,7 +94,10 @@ CRC16 = CRC-16/CCITT-FALSE，計算範圍 TYPE..PAYLOAD
 | 9 | `GROUND_ZERO` | 地面氣壓基準 |
 | 10 | `GYRO_BIAS` | 軸與零點值（打包） |
 | 11 | `LOG_DROPPED` | 遺失筆數 |
-| 12 | `MISSION_START` / 13 `MISSION_END` | — |
+| 12 | `MISSION_START` / 13 `MISSION_END` | — / 結束檢查 bit mask |
+| 14–17 | `BACKUP_TIMER`、`HIL_START`、`HIL_STOP`、`MCC_CLAIM` | 見 protocol.yaml |
+| 18 | `FLIGHT_RESUMED` | 非預期重開機後恢復的狀態（02 §9） |
+| 19 | `APOGEE_ALT` | 最高高度 cm（相對地面） |
 
 ## 7. 錯誤碼（u16）
 ```text
@@ -108,32 +124,41 @@ CRC16 = CRC-16/CCITT-FALSE，計算範圍 TYPE..PAYLOAD
   - WiFi 上第一個宣告自己是 MCC 並通過驗證的連線取得 MCC 身分；之後再宣告的裝置一律當作 viewer。
   - MCC 程式偵測到 serial 時，WiFi 保持連線但忽略所有收到的封包、也不從 WiFi 送指令；serial 斷開後恢復使用 WiFi。
 - **MCC 意外關閉**：任務狀態全部在 ESP32 與 SD 卡上。MCC 重新啟動並連線後，航電先送 `HEADER`、完整參數與 `STATUS`，MCC 據此恢復畫面；斷線期間的數據仍在 SD 卡，可事後經 WiFi 下載。
-- **WiFi**：WebSocket binary frame，一個 frame 可包含多筆 record。
+- **WiFi**：WebSocket（port 81）binary frame，一個 frame 可包含多筆 record；HTTP（port 80）提供觀眾網頁 `/`、檔案清單 `/files`、下載 `/files/<檔名>`（只在地面狀態）。
+- WiFi 連線預設是觀眾，只能送 `HELLO`；第一個送 `HELLO` 的連線成為 MCC，之後才能送其他指令。MCC 斷線或 10 s 沒有資料就釋放 MCC 身分。
+- MCC 每秒送 `HEARTBEAT`；3 s 沒收到 serial 的 record 視為 serial 斷線（`LINK_CHANGE`）。
 - 傳輸量不足時的優先順序：`ACK` / `PARAM` > `STATUS` / `EVENT` > 感測器數據（降頻）。
 - 重新連線時：航電先送 `HEADER` 與完整參數，再開始送數據。
 - **權限驗證在航電端**：危險指令必須帶指揮組憑證與確認碼；操作員指令帶操作員 id。
+  - 任務開啟權限管理時：指揮組指令需 `operator = 0xFF` 且密碼雜湊相符；操作員指令需 id 在名單內（1..N）或指揮組。
+  - 密碼雜湊 = 密碼 UTF-8 字串的 CRC32（與 zlib / Python `zlib.crc32` 相同），由 MCC 計算；空密碼為 0。
+  - 沒有任務、或任務關閉權限管理時：不檢查密碼與操作員，但確認碼照常需要。
+  - 建立任務：`MISSION_NEW`（時間、時區、目的、權限開關、參數來源；新密碼放在 `CMD.password`）→ 逐項 `MISSION_INFO`（任務名稱、地點、指揮組、操作員）。分開送是因為名單可能超過一筆 record 的 255 bytes。
 - **確認碼**：航電以 `esp_random()` 產生 6 位數，30 s 有效、只能用一次，用來防止誤觸（真正的身分驗證是指揮組密碼）。
 
 ## 9. 遙測內容
 ### 9.1 Serial
-- 送出所有寫入 SD 的 record（內容與 SD 相同），外加 `ACK`。
+- 送出所有寫入 SD 的 record（內容與 SD 相同），外加 `ACK`。例外：`ARMED` 時進環形緩衝的樣本不送 serial，只送降頻寫入 SD 的那些（`ARMED_LOG_HZ`）。
+- `IDLE` / `STANDBY` 未開 `LOG_ENABLE` 時，`SENSOR` 仍以地面記錄率（預設 10 Hz）送 serial，但不寫 SD。
+- serial 不等待：TX 緩衝區滿時丟棄並記錄 `SERIAL_TX_DROP`，不影響飛行迴圈。
 - 不降頻：serial 頻寬足夠（921600 baud ≈ 90 kB/s，飛行最高約 6 kB/s）。
 
 ### 9.2 WiFi
-WiFi 只送合併封包 `TLM`（31 B），加上 `STATUS` / `EVENT` / `PARAM` / `ACK`。`TLM` 只保留最新值，來不及送就丟掉舊的。
+WiFi 只送合併封包 `TLM`（32 B），加上 `STATUS` / `EVENT` / `PARAM` / `ACK`。`TLM` 只保留最新值，來不及送就丟掉舊的。`TLM` **每個狀態都送**，與是否記錄（`LOG_ENABLE`）無關，只有頻率依狀態改變；條件是 `WIFI_ENABLE` 開啟且至少一個 WebSocket 連線。
 
 | 狀態 | `TLM` | `STATUS` | `EVENT` / `PARAM` | 說明 |
 | :--- | :--- | :--- | :--- | :--- |
-| `IDLE` | 不送（沒有取樣） | 1 Hz | 立即 | 只等建立任務 |
-| `STANDBY` | `TLM_HZ_GROUND`（預設 10 Hz）；未記錄時不送 | 改變時＋1 Hz | 立即 | 設定、校準、測試點火 |
+| `IDLE` | `TLM_HZ_GROUND`（預設 10 Hz） | 1 Hz | 立即 | 等建立任務；仍有取樣，可看姿態與感測器 |
+| `STANDBY` | `TLM_HZ_GROUND`（預設 10 Hz） | 改變時＋1 Hz | 立即 | 設定、校準、測試點火 |
 | `ARMED` | `TLM_HZ_ARMED`（預設 5 Hz） | 改變時＋1 Hz | 立即 | |
 | `BOOST`→`DESCENT` | `TLM_HZ_FLIGHT`（預設 2 Hz） | 改變時 | 立即 | 收得到就收，斷線不重送 |
 | `LANDED` / `RECOVERED` | 1 Hz | 1 Hz | 立即 | 方便找箭；電量也在 `TLM` 內 |
-| `COMPLETE` | 不送 | 1 Hz | 立即 | |
+| `COMPLETE` | 1 Hz（已停止取樣，數值為最後一筆） | 1 Hz | 立即 | 約 3 s 後回到 `IDLE` |
 
 - 送出優先順序：`ACK` > `EVENT` / `STATUS` / `PARAM` > `TLM`。
 - 沒有任何 WiFi 連線時不送封包。
 - **觀眾**收到 `TLM`、`STATUS`、`EVENT`（含 NO-GO 狀態：`STATUS.flags.NOGO_LATCHED`）；不收 `ACK` 與 `PARAM`。
+- `NOGO_LATCHED`：`ARMED` 時收到 `NOGO` 設定（`DISARM` 不設定），保持到下一次進入 `ARMED` 才清除；重開機也清除（02 §3）。
 - **重新連線**：`HEADER` → `PARAM_DUMP` → `STATUS` → 之後才開始送 `TLM`。
 
 ### 9.3 頻寬估算（4 個連線）
@@ -142,4 +167,4 @@ WiFi 只送合併封包 `TLM`（31 B），加上 `STATUS` / `EVENT` / `PARAM` / 
 | `STANDBY` 10 Hz | 約 350 B | 約 1.4 kB/s |
 | 飛行 2 Hz | 約 80 B | 約 0.3 kB/s |
 
-遠低於 WiFi 能力；耗電主要來自「AP 開著」，而不是傳輸量。
+遠低於 WiFi 能力；耗電主要來自「AP 開著」，而不是傳輸量。AP 開機就啟動、一直開著（只在休眠前關閉），沒有開關參數（v3 刪除 `WIFI_ENABLE`）。
