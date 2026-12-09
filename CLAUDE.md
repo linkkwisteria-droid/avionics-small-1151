@@ -16,7 +16,7 @@
 - 原始數據（SD 卡 `.bin`、`data/raw/`、`data/openrocket/`）永不修改；處理結果另存。
 - 安全：`RECOVERY`（IO32）只有以下兩種情況可以輸出，其餘一律 LOW。動到點火相關程式碼（`pyro.h`、`fsm.h`）時要特別說明。
   - **飛行點火**：只在 `APOGEE`、每次飛行只決定一次；實體離架插銷已拔出且 `RECOVERY_ENABLE` 開啟（雙保險）才輸出，否則只記錄 `RECOVERY_WOULD_FIRE`。HIL 時不另外鎖定，條件相同：離架只靠注入的加速度判斷，點火仍看**實體**插銷，桌上 HIL 插著插銷就不會點火。
-  - **測試點火**：只在 `STANDBY`；指揮組權限＋確認碼＋實體離架插銷已拔出；不需要 `RECOVERY_ENABLE`。
+  - **測試點火**：只在 `STANDBY`；任務密碼（有任務時）＋確認碼＋實體離架插銷已拔出；不需要 `RECOVERY_ENABLE`。
   - 輸出時間一律為 `PYRO_FIRE_MS`，由硬體計時器拉回 LOW。
 
 ## 資料夾

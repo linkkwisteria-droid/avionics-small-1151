@@ -68,7 +68,7 @@ data
  MPU6050 ─I2C┴─►│        │                                    ▲
  (HIL: serial)  │        └─► FSM / pyro         同一種 record 格式
                 │        └─► link task ─┬─ serial ──► MCC (Python) ─WS─► MCC HTML
-                │                       └─ WiFi AP ─┬► MCC（控制，需權限）
+                │                       └─ WiFi AP ─┬► MCC（控制；危險指令需密碼）
                 │                                   └► Viewer（瀏覽器，只收）
                 └────────────────────────────────┘
  SD .bin ─► Data Center（轉檔 / 任務化）─► data/ ─► MCC MER（回放）

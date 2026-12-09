@@ -71,7 +71,7 @@ firmware
 | :--- | :-: | :-: | :--- |
 | `flightTask`（`fsm.h`） | 1 | 5 | 依 IMU 取樣率執行：讀感測器、估計高度與速度、狀態機、點火時機、決定哪些數據寫 SD；受看門狗監控 |
 | `loggerTask`（`logger.h`） | 1 | 2 | 把 record 湊滿 512 B 寫入 SD，依狀態 flush；`BOOST` 時補寫發射前數據；結束任務時檢查 CRC |
-| `linkTask`（`link.h`） | 0 | 3 | serial 與 WiFi 收發、指令（權限、確認碼、狀態檢查）、TLM、檔案下載、LED 與蜂鳴器 |
+| `linkTask`（`link.h`） | 0 | 3 | serial 與 WiFi 收發、指令（密碼、確認碼、狀態檢查）、TLM、檔案下載、LED 與蜂鳴器 |
 
 - 所有輸出都經過 `core.h` 的 `emit()`：同一個編碼器，依 `protocol.yaml` 的 `log` / `wifi` 分送到 SD、serial、WiFi。
 - 狀態只由 `flightTask` 改變；指令透過 `requestState()` 提出要求。

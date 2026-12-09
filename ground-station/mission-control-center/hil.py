@@ -95,7 +95,7 @@ class Hil:
         self.i, self.flight_at, self.running, self.seen_hil = 0, None, True, False
         self._changed("pad")
         threading.Thread(target=self._sender, daemon=True).start()
-        r = await self.mcc.command("HIL_START", None, auth.get("operator", 0), auth.get("password", ""), auth.get("confirm", 0))
+        r = await self.mcc.command("HIL_START", None, auth.get("password", ""), auth.get("confirm", 0))
         if r["result"] != "OK":
             self.running = False
             self._changed("idle")

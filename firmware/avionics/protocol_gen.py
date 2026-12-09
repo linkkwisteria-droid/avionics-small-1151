@@ -189,30 +189,28 @@ def gen_c(p):
     L.append("enum : uint8_t { " + ", ".join(f"P_{x['name']}" for x in p["params"]) + ", PARAM_COUNT };")
     L.append("#define PF_LOCK 0x01     // ARMED 後鎖定")
     L.append("#define PF_NVS 0x02      // 存 NVS")
-    L.append("#define PF_CONFIRM 0x04  // 修改需確認碼")
+    L.append("#define PF_CONFIRM 0x04  // 危險參數：密碼＋確認碼")
     L.append("#define PF_CAL 0x08      // 校準參數")
-    L.append("struct ParamDef { uint8_t id; uint8_t level; uint8_t flags; int32_t min; int32_t max; int32_t def; };")
+    L.append("struct ParamDef { uint8_t id; uint8_t flags; int32_t min; int32_t max; int32_t def; };")
     L.append("static const ParamDef PARAM_DEFS[PARAM_COUNT] = {")
     for x in p["params"]:
         fl = [f for f, on in (("PF_LOCK", x.get("lock")), ("PF_NVS", x.get("store") == "nvs"),
                                ("PF_CONFIRM", x.get("confirm")), ("PF_CAL", x.get("cal"))) if on] or ["0"]
-        L.append(f"  {{{x['id']}, {x['level']}, {'|'.join(fl)}, {x['min']}, {x['max']}, {x['default']}}},  // {x['name']}")
+        L.append(f"  {{{x['id']}, {'|'.join(fl)}, {x['min']}, {x['max']}, {x['default']}}},  // {x['name']}")
     L.append("};")
     L.append("")
 
     L.append("// ---- 指令 ----")
     L.append("enum : uint8_t { " + ", ".join(f"CMD_{c['name']} = 0x{c['id']:02X}" for c in p["commands"]) + " };")
-    L.append("#define CF_CONFIRM 0x01      // 需要確認碼")
-    L.append("#define CF_PARAM_LEVEL 0x02  // 權限依參數")
-    L.append("struct CmdDef { uint8_t id; uint8_t level; uint8_t flags; uint16_t states; };  // states：bit = 狀態 id")
+    L.append("#define CF_CONFIRM 0x01  // 危險指令：密碼＋確認碼")
+    L.append("struct CmdDef { uint8_t id; uint8_t flags; uint16_t states; };  // states：bit = 狀態 id")
     L.append(f"#define CMD_COUNT {len(p['commands'])}")
     L.append("static const CmdDef CMD_DEFS[CMD_COUNT] = {")
     st = {v["name"]: v["id"] for v in p["enums"]["state"]["values"]}
     for c in p["commands"]:
         mask = sum(1 << st[s] for s in c["states"]) if c.get("states") else 0xFFFF
-        lvl = 0 if c["level"] == "param" else c["level"]
-        fl = [f for f, on in (("CF_CONFIRM", c.get("confirm")), ("CF_PARAM_LEVEL", c["level"] == "param")) if on] or ["0"]
-        L.append(f"  {{CMD_{c['name']}, {lvl}, {'|'.join(fl)}, 0x{mask:04X}}},")
+        fl = ["CF_CONFIRM"] if c.get("confirm") else ["0"]
+        L.append(f"  {{CMD_{c['name']}, {'|'.join(fl)}, 0x{mask:04X}}},")
     L.append("};")
     for c in p["commands"]:
         for kind, items in (("Args", c.get("args")), ("Reply", c.get("reply"))):
@@ -271,13 +269,13 @@ def gen_md(p):
         rows = []
         for x in (x for x in p["params"] if x["group"] == g["name"]):
             flags = "、".join(n for n, on in (("鎖定", x.get("lock")), ("NVS", x.get("store") == "nvs"),
-                                              ("確認碼", x.get("confirm")), ("校準", x.get("cal"))) if on)
+                                              ("密碼＋確認碼", x.get("confirm")), ("校準", x.get("cal"))) if on)
             rows.append([x["id"], f"`{x['name']}`", x["zh"], x["type"], x.get("scale", 1), x.get("unit", ""),
-                         f"{x['min']}–{x['max']}", x["default"], x["level"], flags, x.get("note", "")])
-        L += [md_table(["ID", "Name", "中文", "Type", "Scale", "Unit", "Range", "Default", "Level", "Flags", "Note"], rows), ""]
+                         f"{x['min']}–{x['max']}", x["default"], flags, x.get("note", "")])
+        L += [md_table(["ID", "Name", "中文", "Type", "Scale", "Unit", "Range", "Default", "Flags", "Note"], rows), ""]
     L += ["## 4. Commands", ""]
-    L.append(md_table(["ID", "Name", "中文", "Level", "確認碼", "States", "Args", "Reply", "Note"],
-                      [[f"`0x{c['id']:02X}`", f"`{c['name']}`", c["zh"], c["level"], "✓" if c.get("confirm") else "",
+    L.append(md_table(["ID", "Name", "中文", "密碼＋確認碼", "States", "Args", "Reply", "Note"],
+                      [[f"`0x{c['id']:02X}`", f"`{c['name']}`", c["zh"], "✓" if c.get("confirm") else "",
                         "、".join(c.get("states", [])) or "全部",
                         "、".join(f"`{k}` {v}" for k, v in (kv(a) for a in c.get("args", []))),
                         "、".join(f"`{k}` {v}" for k, v in (kv(a) for a in c.get("reply", []))),

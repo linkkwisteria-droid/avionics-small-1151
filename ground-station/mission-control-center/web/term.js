@@ -77,63 +77,63 @@ function parseValue(p, text) {   // → 原始整數；錯誤時丟出說明
   if (p.min != null && (raw < p.min || raw > p.max)) throw `超出範圍 ${fmtParam(p, p.min)}–${fmtParam(p, p.max)}`;
   return raw;
 }
-const hintFor = (p) => `${p.name}  ${p.type}  ${p.min != null ? `${fmtParam(p, p.min)}–${fmtParam(p, p.max)}` : ""}  目前 ${fmtParam(p, S.params[p.id])}  預設 ${fmtParam(p, p.default)}  權限 ${p.level}${p.confirm ? "＋確認碼" : ""}`;
+const hintFor = (p) => `${p.name}  ${p.type}  ${p.min != null ? `${fmtParam(p, p.min)}–${fmtParam(p, p.max)}` : ""}  目前 ${fmtParam(p, S.params[p.id])}  預設 ${fmtParam(p, p.default)}  ${p.confirm ? "  🔑 密碼＋確認碼" : ""}`;
 
 // ---------------------------------------------------------------------------
-// 指令表：cmd = 對應的 protocol 指令（用來顯示權限與狀態限制）
+// 指令表：cmd = 對應的 protocol 指令（用來顯示是否需要密碼與狀態限制）；pw = 雖是 SET_PARAM 但需要密碼
 // ---------------------------------------------------------------------------
 const say = (cls, t) => termLog(cls, t);
 const COMMANDS = [
-  { c: "help", a: "[指令]", h: "列出指令或單一指令的說明", lv: 1, run: (x) => help(x) },
-  { c: "status", h: "狀態、連線、電池、感測器、任務時間", lv: 1, run: status },
-  { c: "param list", a: "[群組]", h: "列出參數；群組：safety flight filter log link cal sys", lv: 1, run: (g) => paramList(g) },
-  { c: "param get", a: "<參數>", h: "顯示單一參數", lv: 1, run: (q) => { const p = findParam(q); p ? say("ok", hintFor(p)) : say("err", `找不到參數「${q}」`); } },
-  { c: "param set", a: "<參數> <值>", h: "修改參數（開啟確認視窗）", lv: 2, cmd: "SET_PARAM", run: paramSet },
-  { c: "param default", h: "全部恢復預設值", lv: 3, cmd: "PARAM_DEFAULT", run: () => doCommand("PARAM_DEFAULT", "恢復預設參數") },
-  { c: "param last", h: "載入上次的參數（NVS）", lv: 2, cmd: "PARAM_LAST", run: () => doCommand("PARAM_LAST", "載入上次參數") },
-  { c: "param refresh", h: "向航電重新讀取全部參數（畫面與航電不同步時用）", lv: 1, cmd: "GET_ALL", run: () => paramRefresh() },
-  { c: "param diff", h: "列出與預設值不同的參數；黃色 = 未校準", lv: 1, run: paramDiff },
-  { c: "mission new", h: "開啟建立任務精靈", lv: 1, cmd: "MISSION_NEW", run: () => missionNewDialog() },
-  { c: "mission info", h: "任務名稱、目的、地點、名單、任務時間", lv: 1, run: () => missionRows().forEach(([k, v]) => say("ok", `${k}：${v}`)) },
-  { c: "mission end", h: "結束任務", lv: 3, cmd: "MISSION_END", run: () => doCommand("MISSION_END", "結束任務") },
-  { c: "time sync", h: "送出電腦時間", lv: 1, cmd: "TIME_SYNC", run: () => run("時間同步", "TIME_SYNC", { unix_ms: Date.now() }, {}) },
-  { c: "arm", h: "進入待射", lv: 3, cmd: "ARM", run: () => doCommand("ARM", "進入待射 ARM", undefined, safetyTable()) },
-  { c: "disarm", h: "解除待射", lv: 3, cmd: "DISARM", run: () => doCommand("DISARM", "解除待射 DISARM") },
-  { c: "nogo", h: "中止（同 Space）", lv: 1, cmd: "NOGO", run: nogo },
-  { c: "recovery on", h: "回收致能 = param set RECOVERY_ENABLE on", lv: 3, cmd: "SET_PARAM", run: () => setParams([{ p: PN.RECOVERY_ENABLE, v: 1 }]) },
-  { c: "recovery off", h: "關閉回收致能", lv: 3, cmd: "SET_PARAM", run: () => setParams([{ p: PN.RECOVERY_ENABLE, v: 0 }]) },
-  { c: "fire test", h: "測試點火（只在 STANDBY，離架插銷必須已拔出）", lv: 3, cmd: "TEST_FIRE", run: fireTest },
-  { c: "log on", h: "開始記錄 = param set LOG_ENABLE on", lv: 2, cmd: "SET_PARAM", run: () => setParams([{ p: PN.LOG_ENABLE, v: 1 }]) },
-  { c: "log off", h: "停止記錄", lv: 2, cmd: "SET_PARAM", run: () => setParams([{ p: PN.LOG_ENABLE, v: 0 }]) },
-  { c: "file list", h: "SD 卡任務檔清單", lv: 2, cmd: "FILE_LIST", run: fileList },
-  { c: "file get", a: "<檔名>", h: "下載 SD 卡檔案到 data/raw/（中斷後再下一次會續傳）", lv: 2, cmd: "FILE_GET", run: (n) => fileGet(n) },
-  { c: "file stop", h: "停止下載", lv: 1, cmd: "FILE_STOP", run: () => api({ k: "download", op: "stop" }).then((r) => say(r.result === "OK" ? "ok" : "err", `停止下載：${r.result}`)) },
-  { c: "cal gyro", h: "陀螺儀零點校正（須靜止）", lv: 2, cmd: "CAL_GYRO", run: () => calGyro() },
-  { c: "cal acc", h: "加速度計六面校準精靈", lv: 2, cmd: "CAL_ACC_SAMPLE", run: () => accWizard() },
-  { c: "cal vbat", h: "電池電壓校準精靈（需要三用電表）", lv: 2, cmd: "CAL_VBAT_SAMPLE", run: () => vbatWizard() },
-  { c: "sleep", h: "一般休眠", lv: 2, cmd: "SLEEP", run: () => doCommand("SLEEP", "休眠") },
-  { c: "sleep timed", a: "<秒>", h: "定時休眠", lv: 3, cmd: "SLEEP_TIMED", run: (s) => +s > 0 ? doCommand("SLEEP_TIMED", `定時休眠 ${+s} s`, { seconds: +s }) : say("err", "請輸入秒數") },
-  { c: "hil load", a: "[檔名]", h: "載入 data/sim/ 的模擬數據；不加檔名 = 列出檔案", lv: 2, run: hilLoadCmd },
-  { c: "hil start", h: "開始 HIL（GO：權限＋確認碼＋倒數）", lv: 3, cmd: "HIL_START", run: () => hilGo() },
-  { c: "hil stop", h: "停止 HIL", lv: 1, run: hilStop },
-  { c: "hil status", h: "HIL 數據與播放狀態", lv: 1, run: () => { const h = S.hil ?? {}; say("ok", `${h.file ?? "未載入"}  ${HIL_PHASE[h.phase] ?? ""}  ${h.t_s ?? "—"} / ${h.duration_s ?? "—"} s  氣壓 ${h.baro_hz} Hz`); } },
-  { c: "reboot", h: "重新開機", lv: 3, cmd: "REBOOT", run: () => doCommand("REBOOT", "重新開機") },
-  { c: "link serial", a: "<port>", h: "連線 serial，例如 COM5；假航電 socket://127.0.0.1:7000", lv: 1, run: (p) => api({ k: "serial", port: p }).then((r) => say(r.result === "OK" ? "ok" : "err", r.zh)) },
-  { c: "link wifi", a: "[位址]", h: "連線 ESP32 熱點（預設 192.168.4.1）", lv: 1, run: (h) => api({ k: "wifi", host: h || "192.168.4.1" }).then((r) => say("ok", r.zh)) },
-  { c: "link off", h: "中斷所有連線", lv: 1, run: async () => { await api({ k: "serial", port: null }); await api({ k: "wifi", host: null }); say("ok", "已中斷"); } },
-  { c: "clear", h: "清除畫面", lv: 1, run: () => out().replaceChildren() },
-  { c: "show", a: "<severity>", h: "只顯示某嚴重度以上：info advisory caution warning", lv: 1, run: (s) => { const i = SEV.indexOf(s.toUpperCase()); i < 0 ? say("err", "info / advisory / caution / warning") : (TERM.minSev = i, say("ok", `顯示 ${SEV[i]} 以上`)); } },
-  { c: "raw on", h: "同時顯示每筆 record 的內容", lv: 1, run: () => { TERM.raw = true; say("ok", "raw on"); } },
-  { c: "raw off", h: "", lv: 1, run: () => { TERM.raw = false; say("ok", "raw off"); } },
+  { c: "help", a: "[指令]", h: "列出指令或單一指令的說明", run: (x) => help(x) },
+  { c: "status", h: "狀態、連線、電池、感測器、任務時間", run: status },
+  { c: "param list", a: "[群組]", h: "列出參數；群組：safety flight filter log link cal sys", run: (g) => paramList(g) },
+  { c: "param get", a: "<參數>", h: "顯示單一參數", run: (q) => { const p = findParam(q); p ? say("ok", hintFor(p)) : say("err", `找不到參數「${q}」`); } },
+  { c: "param set", a: "<參數> <值>", h: "修改參數（開啟確認視窗）", cmd: "SET_PARAM", run: paramSet },
+  { c: "param default", h: "全部恢復預設值", cmd: "PARAM_DEFAULT", run: () => doCommand("PARAM_DEFAULT", "恢復預設參數") },
+  { c: "param last", h: "載入上次的參數（NVS）", cmd: "PARAM_LAST", run: () => doCommand("PARAM_LAST", "載入上次參數") },
+  { c: "param refresh", h: "向航電重新讀取全部參數（畫面與航電不同步時用）", cmd: "GET_ALL", run: () => paramRefresh() },
+  { c: "param diff", h: "列出與預設值不同的參數；黃色 = 未校準", run: paramDiff },
+  { c: "mission new", h: "開啟建立任務精靈", cmd: "MISSION_NEW", run: () => missionNewDialog() },
+  { c: "mission info", h: "任務名稱、目的、地點、負責人、任務時間", run: () => missionRows().forEach(([k, v]) => say("ok", `${k}：${v}`)) },
+  { c: "mission end", h: "結束任務", cmd: "MISSION_END", run: () => doCommand("MISSION_END", "結束任務") },
+  { c: "time sync", h: "送出電腦時間", cmd: "TIME_SYNC", run: () => run("時間同步", "TIME_SYNC", { unix_ms: Date.now() }, {}) },
+  { c: "arm", h: "進入待射", cmd: "ARM", run: () => doCommand("ARM", "進入待射 ARM", undefined, safetyTable()) },
+  { c: "disarm", h: "解除待射", cmd: "DISARM", run: () => doCommand("DISARM", "解除待射 DISARM") },
+  { c: "nogo", h: "中止（同 Space）", cmd: "NOGO", run: nogo },
+  { c: "recovery on", h: "回收致能 = param set RECOVERY_ENABLE on", pw: true, cmd: "SET_PARAM", run: () => setParams([{ p: PN.RECOVERY_ENABLE, v: 1 }]) },
+  { c: "recovery off", h: "關閉回收致能", pw: true, cmd: "SET_PARAM", run: () => setParams([{ p: PN.RECOVERY_ENABLE, v: 0 }]) },
+  { c: "fire test", h: "測試點火（只在 STANDBY，離架插銷必須已拔出）", cmd: "TEST_FIRE", run: fireTest },
+  { c: "log on", h: "開始記錄 = param set LOG_ENABLE on", cmd: "SET_PARAM", run: () => setParams([{ p: PN.LOG_ENABLE, v: 1 }]) },
+  { c: "log off", h: "停止記錄", cmd: "SET_PARAM", run: () => setParams([{ p: PN.LOG_ENABLE, v: 0 }]) },
+  { c: "file list", h: "SD 卡任務檔清單", cmd: "FILE_LIST", run: fileList },
+  { c: "file get", a: "<檔名>", h: "下載 SD 卡檔案到 data/raw/（中斷後再下一次會續傳）", cmd: "FILE_GET", run: (n) => fileGet(n) },
+  { c: "file stop", h: "停止下載", cmd: "FILE_STOP", run: () => api({ k: "download", op: "stop" }).then((r) => say(r.result === "OK" ? "ok" : "err", `停止下載：${r.result}`)) },
+  { c: "cal gyro", h: "陀螺儀零點校正（須靜止）", cmd: "CAL_GYRO", run: () => calGyro() },
+  { c: "cal acc", h: "加速度計六面校準精靈", cmd: "CAL_ACC_SAMPLE", run: () => accWizard() },
+  { c: "cal vbat", h: "電池電壓校準精靈（需要三用電表）", cmd: "CAL_VBAT_SAMPLE", run: () => vbatWizard() },
+  { c: "sleep", h: "一般休眠", cmd: "SLEEP", run: () => doCommand("SLEEP", "休眠") },
+  { c: "sleep timed", a: "<秒>", h: "定時休眠", cmd: "SLEEP_TIMED", run: (s) => +s > 0 ? doCommand("SLEEP_TIMED", `定時休眠 ${+s} s`, { seconds: +s }) : say("err", "請輸入秒數") },
+  { c: "hil load", a: "[檔名]", h: "載入 data/sim/ 的模擬數據；不加檔名 = 列出檔案", run: hilLoadCmd },
+  { c: "hil start", h: "開始 HIL（GO：密碼＋確認碼＋倒數）", cmd: "HIL_START", run: () => hilGo() },
+  { c: "hil stop", h: "停止 HIL", run: hilStop },
+  { c: "hil status", h: "HIL 數據與播放狀態", run: () => { const h = S.hil ?? {}; say("ok", `${h.file ?? "未載入"}  ${HIL_PHASE[h.phase] ?? ""}  ${h.t_s ?? "—"} / ${h.duration_s ?? "—"} s  氣壓 ${h.baro_hz} Hz`); } },
+  { c: "reboot", h: "重新開機", cmd: "REBOOT", run: () => doCommand("REBOOT", "重新開機") },
+  { c: "link serial", a: "<port>", h: "連線 serial，例如 COM5；假航電 socket://127.0.0.1:7000", run: (p) => api({ k: "serial", port: p }).then((r) => say(r.result === "OK" ? "ok" : "err", r.zh)) },
+  { c: "link wifi", a: "[位址]", h: "連線 ESP32 熱點（預設 192.168.4.1）", run: (h) => api({ k: "wifi", host: h || "192.168.4.1" }).then((r) => say("ok", r.zh)) },
+  { c: "link off", h: "中斷所有連線", run: async () => { await api({ k: "serial", port: null }); await api({ k: "wifi", host: null }); say("ok", "已中斷"); } },
+  { c: "clear", h: "清除畫面", run: () => out().replaceChildren() },
+  { c: "show", a: "<severity>", h: "只顯示某嚴重度以上：info advisory caution warning", run: (s) => { const i = SEV.indexOf(s.toUpperCase()); i < 0 ? say("err", "info / advisory / caution / warning") : (TERM.minSev = i, say("ok", `顯示 ${SEV[i]} 以上`)); } },
+  { c: "raw on", h: "同時顯示每筆 record 的內容", run: () => { TERM.raw = true; say("ok", "raw on"); } },
+  { c: "raw off", h: "", run: () => { TERM.raw = false; say("ok", "raw off"); } },
 ];
-const LV_ICON = { 1: "👁", 2: "🔧", 3: "★" };
+const icon = (d) => d.pw || CMD[d.cmd]?.confirm ? "🔑" : "　";   // 🔑 = 危險指令，需要密碼＋確認碼
 const unavailable = (d) => d.cmd && !allowed(d.cmd) ? `${stateName(stateId())} 不可用` : "";
 
 function help(x) {
   const list = x ? COMMANDS.filter((d) => d.c.startsWith(x)) : COMMANDS;
   if (!list.length) return say("err", `沒有「${x}」這個指令`);
-  for (const d of list) say("ok", `${LV_ICON[d.lv]} ${(d.c + (d.a ? " " + d.a : "")).padEnd(26)} ${d.h}`);
-  if (!x) say("ok", "👁 觀測員　🔧 操作員　★ 指揮組；參數可用英文名、編號或中文");
+  for (const d of list) say("ok", `${icon(d)} ${(d.c + (d.a ? " " + d.a : "")).padEnd(26)} ${d.h}`);
+  if (!x) say("ok", "🔑 = 需要密碼＋確認碼（有任務時）；參數可用英文名、編號或中文");
 }
 function status() {
   const u = S.sensor;
@@ -173,9 +173,7 @@ async function hilLoadCmd(name) {
   for (const f of fs) say("ok", `${f === r.hil.file ? "▶" : " "} ${f}`);
 }
 async function fileList() {
-  const auth = await authorize({ title: "SD 卡檔案清單", level: 2 });
-  if (!auth) return;
-  const r = await run("檔案清單", "FILE_LIST", { start: 0 }, auth);
+  const r = await run("檔案清單", "FILE_LIST", { start: 0 }, {});
   if (r.result === "OK") for (const e of r.reply.entries ?? []) say("ok", `${e.name.padEnd(24)} ${(e.size / 1024).toFixed(1)} kB`);
   if (r.result === "OK") say("ok", "下載：file get <檔名>，或「數據設定」→ SD 卡");
 }
@@ -213,7 +211,7 @@ function suggest() {
   } else if (v.trim() && !p) {
     const s = v.trimStart();
     TERM.cands = COMMANDS.filter((d) => d.c.startsWith(s) || d.h.includes(s)).slice(0, 8)
-      .map((d) => ({ text: d.c + (d.a ? " " : ""), label: `${LV_ICON[d.lv]} ${d.c} ${d.a ?? ""}`, note: unavailable(d) || d.h, off: !!unavailable(d) }));
+      .map((d) => ({ text: d.c + (d.a ? " " : ""), label: `${icon(d)} ${d.c} ${d.a ?? ""}`, note: unavailable(d) || d.h, off: !!unavailable(d) }));
   }
   TERM.sel = Math.min(TERM.sel, Math.max(0, TERM.cands.length - 1));
   box.replaceChildren(...TERM.cands.map((c, i) => el("div", { class: (i === TERM.sel ? "sel " : "") + (c.off ? "off" : ""), onmousedown: (e) => { e.preventDefault(); complete(i); } },

@@ -3,7 +3,7 @@
 // 規則（同 CLAUDE.md）：
 //   飛行點火：只在 APOGEE、只決定一次；實體插銷已拔出 且 RECOVERY_ENABLE 才輸出，
 //             HIL 也一樣看實體插銷（桌上插著插銷就不會點火）。任一不滿足只寫 RECOVERY_WOULD_FIRE。
-//   測試點火：只在 STANDBY；指揮組＋確認碼（link.h 檢查）＋實體插銷已拔出；不需 RECOVERY_ENABLE。
+//   測試點火：只在 STANDBY；任務密碼＋確認碼（link.h 檢查）＋實體插銷已拔出；不需 RECOVERY_ENABLE。
 //   輸出時間到由 esp_timer 硬體計時拉回 LOW，不依賴飛行迴圈。
 #pragma once
 #include <esp_timer.h>

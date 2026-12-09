@@ -34,18 +34,16 @@ function dlStatus() {
 }
 const sdTools = () => toolBox("SD 卡", toolBtn("檔案清單與下載…", fileDialog, "FILE_LIST"), dlStatus());
 async function fileDialog() {
-  const auth = await authorize({ title: "SD 卡檔案", level: CMD.FILE_LIST.level });
-  if (!auth) return;
   const entries = [];
   for (let total = 1; entries.length < total;) {   // 一個回覆放不下時分頁讀
-    const r = await cmd("FILE_LIST", { start: entries.length }, auth);
+    const r = await cmd("FILE_LIST", { start: entries.length });
     if (r.result !== "OK") return termLog("err", `檔案清單：${r.result} ${r.zh}`);
     total = r.reply.total;
     if (!r.reply.entries?.length) break;
     entries.push(...r.reply.entries);
   }
   const m = msgBox();
-  const get = async (name) => { const r = await api({ k: "download", name, ...auth }); setMsg(m, r.result === "OK" ? `開始下載 ${name}` : `${r.result}：${r.zh}`, r.result === "OK"); };
+  const get = async (name) => { const r = await api({ k: "download", name }); setMsg(m, r.result === "OK" ? `開始下載 ${name}` : `${r.result}：${r.zh}`, r.result === "OK"); };
   const build = () => el("div", {},
     entries.length ? el("table", {}, el("tr", {}, el("th", {}, "檔案"), el("th", {}, "大小"), el("th", {})),
       entries.map((e) => el("tr", {}, el("td", { class: "en" }, e.name), el("td", {}, kb(e.size)),
@@ -57,9 +55,7 @@ async function fileDialog() {
     el("div", { class: "actions" }, el("button", { onclick: () => closeModal() }, "關閉")));
 }
 async function fileGet(name) {
-  const auth = await authorize({ title: `下載 ${name}`, level: CMD.FILE_GET.level });
-  if (!auth) return;
-  const r = await api({ k: "download", name, ...auth });
+  const r = await api({ k: "download", name });
   termLog(r.result === "OK" ? "ok" : "err", `下載 ${name}：${r.result === "OK" ? `OK，${kb(r.reply.size)} → data/raw/` : `${r.result} ${r.zh}`}`);
 }
 
@@ -82,7 +78,7 @@ async function calGyro() {
 
 // 加速度計六面校準：每面朝上靜止取 1 s 原始平均 → 每軸 偏移 = (正 + 負) / 2、比例 = 2 g / (正 − 負)
 async function accWizard() {
-  const auth = await authorize({ title: "加速度計六面校準", level: CMD.CAL_ACC_SAMPLE.level,
+  const auth = await authorize({ title: "加速度計六面校準",
     body: [el("div", { class: "msg" }, "依序把 IMU 的六個方向各朝上放平、靜止，每面取樣 1 秒；全部完成後計算偏移與比例並寫入參數。")] });
   if (!auth) return;
   const lsb = PR.sensors.imu.acc_lsb_per_g, got = {}, m = msgBox(), result = el("div");
@@ -129,7 +125,7 @@ async function accWizard() {
 // 電池電壓校準：輸入三用電表量到的電池電壓並取樣。1 點只修正比例；2 點（不同電壓，最好用可調電源）同時修正比例與偏移。
 // 航電：vbat = (pin × GAIN / 10000 + OFS) × (R_TOP + R_BOTTOM) / R_BOTTOM（sensors.h vbatFromPin）
 async function vbatWizard() {
-  const auth = await authorize({ title: "電池電壓校準", level: CMD.CAL_VBAT_SAMPLE.level,
+  const auth = await authorize({ title: "電池電壓校準",
     body: [el("div", { class: "msg" }, `先確認分壓電阻值已實測填入：R_TOP ${fmtParam(PN.VBAT_R_TOP, pv("VBAT_R_TOP"))}、R_BOTTOM ${fmtParam(PN.VBAT_R_BOTTOM, pv("VBAT_R_BOTTOM"))}`)] });
   if (!auth) return;
   const rt = pv("VBAT_R_TOP"), rb = pv("VBAT_R_BOTTOM"), pts = [], m = msgBox(), list = el("div"), result = el("div");

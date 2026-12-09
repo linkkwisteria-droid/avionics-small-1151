@@ -7,7 +7,7 @@
 | :-: | :--- | :--- | :--- |
 | 0 | `IDLE` | 閒置 | 沒有任務；只等待建立任務（有線或無線皆可） |
 | 1 | `STANDBY` | 待發 | 有任務，等待上架；可設定參數、校準、測試點火 |
-| 2 | `ARMED` | 待射 | 由指揮組解鎖；隨時可發射，參數全部鎖定 |
+| 2 | `ARMED` | 待射 | ARM（密碼＋確認碼）解鎖；隨時可發射，參數全部鎖定 |
 | 3 | `BOOST` | 動力飛行 | 馬達推進中 |
 | 4 | `COAST` | 慣性爬升 | 推進結束，仍在上升 |
 | 5 | `APOGEE` | 頂點 | 到達最高點，**唯一允許點火的狀態**；確認真的開始下降才離開 |
@@ -29,12 +29,12 @@
 ```
 
 ## 3. 轉換規則
-| From → To | 條件 | 權限 |
+| From → To | 條件 | 密碼＋確認碼 |
 | :--- | :--- | :--- |
-| `IDLE` → `STANDBY` | 建立任務（有線或無線） | 依任務設定 |
-| `STANDBY` → `ARMED` | ARM 指令；ARM 按鈕＋確認視窗（含參數表最終確認、未校準提醒）。航電另檢查：任務檔已開啟；實測模式下 IMU 與氣壓計正常 | 指揮組 |
-| `ARMED` → `STANDBY` | NO-GO（任何人、立即生效、不跳視窗）或 DISARM 指令 | 任何人 / 指揮組 |
-| `ARMED`..`RECOVERED` → `STANDBY` | HIL 中送 `HIL_STOP`（整段都是模擬，可回溯） | 任何人 |
+| `IDLE` → `STANDBY` | 建立任務（有線或無線；設定負責人與密碼） | — |
+| `STANDBY` → `ARMED` | ARM 指令；ARM 按鈕＋確認視窗（含參數表最終確認、未校準提醒）。航電另檢查：任務檔已開啟；實測模式下 IMU 與氣壓計正常 | 需要 |
+| `ARMED` → `STANDBY` | NO-GO（立即生效、不跳視窗）或 DISARM 指令（確認視窗） | 不需要 |
+| `ARMED`..`RECOVERED` → `STANDBY` | HIL 中送 `HIL_STOP`（整段都是模擬，可回溯） | 不需要 |
 | `ARMED` → `BOOST` | **只看軸向加速度**：超過門檻並持續 N ms | 自動 |
 | `BOOST` → `COAST` | 軸向加速度低於門檻並持續 N ms | 自動 |
 | `COAST` → `APOGEE` | 氣壓高度由升轉降（濾波後），或備援計時器到（§4.1） | 自動 |
@@ -42,7 +42,7 @@
 | `DESCENT_FREEFALL` ⇄ `DESCENT_CHUTE` | 依下降速率區間 | 自動 |
 | `DESCENT_*` → `LANDED` | 高度穩定＋加速度 ≈ 1 g，持續 N s | 自動 |
 | `LANDED` → `RECOVERED` | 偵測到被拿起（加速度 / 姿態變化） | 自動 |
-| 任何任務狀態 → `COMPLETE` | 結束任務指令（有線或無線；用於組裝後出問題、需要不拆箭重啟任務） | 指揮組 |
+| 任何任務狀態 → `COMPLETE` | 結束任務指令（有線或無線；用於組裝後出問題、需要不拆箭重啟任務） | 需要 |
 | `COMPLETE` → `IDLE` | 結束檢查完成後數秒 | 自動 |
 
 **NO-GO 鎖定**（`STATUS.flags.NOGO_LATCHED`，實作：`fsm.h`）：`ARMED` 時收到 `NOGO` 才設定（`DISARM` 不設定，兩者都回 `STANDBY`，`EVENT NOGO` 的值區分來源）；之後一直保持，經過 `STANDBY`、結束任務、新任務都不清除，直到**下一次進入 `ARMED`** 才清除。不存 NVS / RTC，重開機也會清除。MCC 的 NO-GO 按鈕與觀眾網頁依此顯示「已按下 NO-GO」。
@@ -57,7 +57,7 @@
 | 狀態 | 只在 `APOGEE`，進入後延遲 `PYRO_DELAY_MS` | 只在 `STANDBY` |
 | 實體保險 | 離架插銷已拔出 | 離架插銷已拔出（否則回 `SAFETY`） |
 | 軟體保險 | `RECOVERY_ENABLE` 開啟 | 不需要 |
-| 權限 | 自動 | 指揮組＋確認碼，有線或無線皆可 |
+| 操作 | 自動 | 任務密碼＋確認碼，有線或無線皆可 |
 | HIL | 不另外鎖定，條件相同（**實體**插銷＋`RECOVERY_ENABLE`）；HIL 不注入插銷 | 同左（實體插銷） |
 | 次數 | 每次飛行只決定一次（`PYRO_DONE`），重開機後也不重試 | 每次指令一次 |
 | 結果 | 輸出 → `RECOVERY_FIRE`；任一保險不滿足 → 只寫 `RECOVERY_WOULD_FIRE`（bit0 實體插銷、bit1 `RECOVERY_ENABLE`；bit2 已刪除） | `TEST_FIRE` |
@@ -102,7 +102,7 @@
 ## 7. 休眠
 - 只允許在 `IDLE`、`STANDBY`。
 - 一般休眠：deep sleep，定時醒來數秒，嘗試與 MCC 連線（serial 與 WiFi），沒有回應就繼續睡，期間不發送封包。
-- 定時休眠：睡到時間到才醒，中途不檢查；需指揮組權限。
+- 定時休眠：睡到時間到才醒，中途不檢查；需密碼＋確認碼。
 - 醒來等同重開機（RAM 清空），由 NVS 的任務檔名找回 SD 上的任務，寫入 `BOOT` 事件。
 - 一般休眠醒來後等待 `SLEEP_LISTEN_MS`（`config.h`，5 s），期間收到 `HELLO` 或 `HEARTBEAT` 就保持清醒，否則再睡 `SLEEP_WAKE_S`。
 

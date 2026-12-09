@@ -2,7 +2,7 @@
 #pragma once
 #include <stdint.h>
 
-#define PROTOCOL_VERSION 3
+#define PROTOCOL_VERSION 4
 #define PROTO_SYNC 0xA5
 #define PROTO_SERIAL_BAUD 921600
 
@@ -31,14 +31,10 @@ enum : uint8_t { MODE_LIVE = 0, MODE_HIL = 1 };
 #define MODE_COUNT 2
 enum : uint8_t { LINK_NONE = 0, LINK_SERIAL = 1, LINK_WIFI = 2 };
 #define LINK_COUNT 3
-enum : uint8_t { LEVEL_OBSERVER = 1, LEVEL_OPERATOR = 2, LEVEL_COMMAND = 3 };
-#define LEVEL_COUNT 4
-enum : uint8_t { ROLE_RSO = 0, ROLE_MD = 1, ROLE_FD = 2, ROLE_OFC = 3, ROLE_AUTH = 4 };
-#define ROLE_COUNT 5
 enum : uint8_t { PURPOSE_TEST = 0, PURPOSE_FLIGHT = 1, PURPOSE_SIM = 2, PURPOSE_OTHER = 3 };
 #define PURPOSE_COUNT 4
-enum : uint8_t { TF_MISSION_NAME = 0, TF_LOCATION = 1, TF_COMMANDER = 2, TF_OPERATOR = 3 };
-#define TF_COUNT 4
+enum : uint8_t { TF_MISSION_NAME = 0, TF_LOCATION = 1, TF_LEAD = 4 };
+#define TF_COUNT 5
 enum : uint8_t { PSRC_DEFAULT = 0, PSRC_CURRENT = 1 };
 #define PSRC_COUNT 2
 enum : uint8_t { AXIS_X_POS = 0, AXIS_X_NEG = 1, AXIS_Y_POS = 2, AXIS_Y_NEG = 3, AXIS_Z_POS = 4, AXIS_Z_NEG = 5 };
@@ -77,16 +73,16 @@ static inline uint8_t recFlags(uint8_t type) {
   }
 }
 // payload 結構（不含開頭的 t；可變長度欄位之後的部分需手動處理）
-struct __attribute__((packed)) RecHeader { uint16_t format_version; uint64_t mission_created; int16_t utc_offset_min; uint8_t purpose; uint8_t auth_enabled; uint8_t acc_fs_g; uint16_t gyro_fs_dps; uint8_t imu_dlpf_cfg; uint8_t baro_ctrl_meas; uint8_t baro_config; };
-struct __attribute__((packed)) RecHeaderText { uint8_t field; uint8_t role; };
-struct __attribute__((packed)) RecParam { uint8_t param_id; int32_t old; int32_t new_; uint8_t operator_; };
+struct __attribute__((packed)) RecHeader { uint16_t format_version; uint64_t mission_created; int16_t utc_offset_min; uint8_t purpose; uint8_t acc_fs_g; uint16_t gyro_fs_dps; uint8_t imu_dlpf_cfg; uint8_t baro_ctrl_meas; uint8_t baro_config; };
+struct __attribute__((packed)) RecHeaderText { uint8_t field; };
+struct __attribute__((packed)) RecParam { uint8_t param_id; int32_t old; int32_t new_; };
 struct __attribute__((packed)) RecSensor { int16_t ax; int16_t ay; int16_t az; int16_t gx; int16_t gy; int16_t gz; uint32_t pressure; int16_t temperature; };
 struct __attribute__((packed)) RecPower { uint16_t vbat; };
 struct __attribute__((packed)) RecStatus { uint8_t state; uint8_t mode; uint16_t flags; };
 struct __attribute__((packed)) RecTlm { int16_t ax; int16_t ay; int16_t az; int16_t gx; int16_t gy; int16_t gz; uint32_t pressure; int16_t temperature; uint16_t vbat; uint8_t state; uint16_t flags; };
 struct __attribute__((packed)) RecEvent { uint8_t code; int32_t value; };
 struct __attribute__((packed)) RecTimeSync { uint64_t unix_ms; };
-struct __attribute__((packed)) RecCmd { uint8_t seq; uint8_t cmd_id; uint8_t operator_; uint32_t password; uint32_t confirm; };
+struct __attribute__((packed)) RecCmd { uint8_t seq; uint8_t cmd_id; uint32_t password; uint32_t confirm; };
 struct __attribute__((packed)) RecHeartbeat { uint8_t link; };
 struct __attribute__((packed)) RecAck { uint8_t seq; uint8_t cmd_id; uint8_t result; };
 struct __attribute__((packed)) RecHilImu { int16_t ax; int16_t ay; int16_t az; int16_t gx; int16_t gy; int16_t gz; };
@@ -97,109 +93,108 @@ struct __attribute__((packed)) RecFileChunk { uint32_t offset; };
 enum : uint8_t { P_RECOVERY_ENABLE, P_PYRO_FIRE_MS, P_PYRO_DELAY_MS, P_BACKUP_TIMER_ENABLE, P_APOGEE_PREDICT_MS, P_BACKUP_DELAY_MS, P_LAUNCH_ACC_MG, P_LAUNCH_HOLD_MS, P_BURNOUT_ACC_MG, P_BURNOUT_HOLD_MS, P_APOGEE_LOCKOUT_MS, P_APOGEE_DROP_CM, P_APOGEE_HOLD_MS, P_DESCENT_CONFIRM_CM, P_CHUTE_SPEED_CMS, P_CHUTE_HYST_CMS, P_LANDED_ALT_CM, P_LANDED_ACC_TOL_MG, P_LANDED_HOLD_MS, P_RECOVERED_ACC_MG, P_STILL_ACC_TOL_MG, P_BARO_FILTER_ALPHA, P_ACC_FILTER_ALPHA, P_VEL_FUSION_ALPHA, P_LOG_ENABLE, P_IMU_HZ_GROUND, P_BARO_HZ_GROUND, P_IMU_HZ_ARMED, P_BARO_HZ_ARMED, P_IMU_HZ_FLIGHT, P_BARO_HZ_FLIGHT, P_ARMED_LOG_HZ, P_PRETRIGGER_MS, P_FLUSH_GROUND_S, P_FLUSH_FLIGHT_MS, P_WIFI_MAX_CLIENTS, P_TLM_HZ_GROUND, P_TLM_HZ_ARMED, P_TLM_HZ_FLIGHT, P_IMU_AXIS_UP, P_IMU_AXIS_FWD, P_ACC_OFS_X, P_ACC_OFS_Y, P_ACC_OFS_Z, P_ACC_GAIN_X, P_ACC_GAIN_Y, P_ACC_GAIN_Z, P_GYRO_BIAS_X, P_GYRO_BIAS_Y, P_GYRO_BIAS_Z, P_QNH, P_VBAT_R_TOP, P_VBAT_R_BOTTOM, P_VBAT_ADC_GAIN, P_VBAT_ADC_OFS, P_BUZZER_ENABLE, P_SLEEP_WAKE_S, P_VBAT_CAUTION_MV, P_VBAT_WARNING_MV, PARAM_COUNT };
 #define PF_LOCK 0x01     // ARMED 後鎖定
 #define PF_NVS 0x02      // 存 NVS
-#define PF_CONFIRM 0x04  // 修改需確認碼
+#define PF_CONFIRM 0x04  // 危險參數：密碼＋確認碼
 #define PF_CAL 0x08      // 校準參數
-struct ParamDef { uint8_t id; uint8_t level; uint8_t flags; int32_t min; int32_t max; int32_t def; };
+struct ParamDef { uint8_t id; uint8_t flags; int32_t min; int32_t max; int32_t def; };
 static const ParamDef PARAM_DEFS[PARAM_COUNT] = {
-  {1, 3, PF_LOCK|PF_NVS|PF_CONFIRM, 0, 1, 0},  // RECOVERY_ENABLE
-  {2, 2, PF_LOCK|PF_NVS, 100, 3000, 1000},  // PYRO_FIRE_MS
-  {3, 2, PF_LOCK|PF_NVS, 0, 5000, 0},  // PYRO_DELAY_MS
-  {4, 2, PF_LOCK|PF_NVS, 0, 1, 1},  // BACKUP_TIMER_ENABLE
-  {5, 2, PF_LOCK|PF_NVS, 1000, 60000, 8000},  // APOGEE_PREDICT_MS
-  {6, 2, PF_LOCK|PF_NVS, 0, 10000, 2000},  // BACKUP_DELAY_MS
-  {20, 2, PF_LOCK|PF_NVS, 1500, 16000, 3000},  // LAUNCH_ACC_MG
-  {21, 2, PF_LOCK|PF_NVS, 20, 1000, 100},  // LAUNCH_HOLD_MS
-  {22, 2, PF_LOCK|PF_NVS, -2000, 2000, 500},  // BURNOUT_ACC_MG
-  {23, 2, PF_LOCK|PF_NVS, 20, 1000, 100},  // BURNOUT_HOLD_MS
-  {24, 2, PF_LOCK|PF_NVS, 0, 30000, 1500},  // APOGEE_LOCKOUT_MS
-  {25, 2, PF_LOCK|PF_NVS, 10, 2000, 150},  // APOGEE_DROP_CM
-  {26, 2, PF_LOCK|PF_NVS, 0, 2000, 200},  // APOGEE_HOLD_MS
-  {27, 2, PF_LOCK|PF_NVS, 50, 5000, 300},  // DESCENT_CONFIRM_CM
-  {28, 2, PF_LOCK|PF_NVS, 100, 5000, 1500},  // CHUTE_SPEED_CMS
-  {29, 2, PF_LOCK|PF_NVS, 0, 1000, 200},  // CHUTE_HYST_CMS
-  {30, 2, PF_LOCK|PF_NVS, 20, 2000, 200},  // LANDED_ALT_CM
-  {31, 2, PF_LOCK|PF_NVS, 20, 1000, 150},  // LANDED_ACC_TOL_MG
-  {32, 2, PF_LOCK|PF_NVS, 500, 30000, 5000},  // LANDED_HOLD_MS
-  {33, 2, PF_LOCK|PF_NVS, 50, 2000, 300},  // RECOVERED_ACC_MG
-  {34, 2, PF_LOCK|PF_NVS, 5, 200, 30},  // STILL_ACC_TOL_MG
-  {50, 2, PF_LOCK|PF_NVS, 1, 255, 51},  // BARO_FILTER_ALPHA
-  {51, 2, PF_LOCK|PF_NVS, 1, 255, 128},  // ACC_FILTER_ALPHA
-  {52, 2, PF_LOCK|PF_NVS, 1, 255, 230},  // VEL_FUSION_ALPHA
-  {60, 2, PF_LOCK|PF_NVS, 0, 1, 0},  // LOG_ENABLE
-  {61, 2, PF_LOCK|PF_NVS, 1, 1000, 10},  // IMU_HZ_GROUND
-  {62, 2, PF_LOCK|PF_NVS, 1, 100, 10},  // BARO_HZ_GROUND
-  {63, 2, PF_LOCK|PF_NVS, 10, 1000, 100},  // IMU_HZ_ARMED
-  {64, 2, PF_LOCK|PF_NVS, 10, 100, 50},  // BARO_HZ_ARMED
-  {65, 2, PF_LOCK|PF_NVS, 50, 1000, 200},  // IMU_HZ_FLIGHT
-  {66, 2, PF_LOCK|PF_NVS, 10, 100, 50},  // BARO_HZ_FLIGHT
-  {67, 2, PF_LOCK|PF_NVS, 1, 50, 1},  // ARMED_LOG_HZ
-  {68, 2, PF_LOCK|PF_NVS, 0, 5000, 1000},  // PRETRIGGER_MS
-  {69, 2, PF_LOCK|PF_NVS, 5, 60, 20},  // FLUSH_GROUND_S
-  {70, 2, PF_LOCK|PF_NVS, 200, 5000, 1000},  // FLUSH_FLIGHT_MS
-  {81, 2, PF_LOCK|PF_NVS, 1, 8, 4},  // WIFI_MAX_CLIENTS
-  {82, 2, PF_LOCK|PF_NVS, 1, 20, 10},  // TLM_HZ_GROUND
-  {83, 2, PF_LOCK|PF_NVS, 1, 20, 5},  // TLM_HZ_ARMED
-  {84, 2, PF_LOCK|PF_NVS, 1, 10, 2},  // TLM_HZ_FLIGHT
-  {90, 2, PF_LOCK|PF_NVS, 0, 5, 2},  // IMU_AXIS_UP
-  {91, 2, PF_LOCK|PF_NVS, 0, 5, 0},  // IMU_AXIS_FWD
-  {92, 2, PF_LOCK|PF_NVS|PF_CAL, -2000, 2000, 0},  // ACC_OFS_X
-  {93, 2, PF_LOCK|PF_NVS|PF_CAL, -2000, 2000, 0},  // ACC_OFS_Y
-  {94, 2, PF_LOCK|PF_NVS|PF_CAL, -2000, 2000, 0},  // ACC_OFS_Z
-  {95, 2, PF_LOCK|PF_NVS|PF_CAL, 9000, 11000, 10000},  // ACC_GAIN_X
-  {96, 2, PF_LOCK|PF_NVS|PF_CAL, 9000, 11000, 10000},  // ACC_GAIN_Y
-  {97, 2, PF_LOCK|PF_NVS|PF_CAL, 9000, 11000, 10000},  // ACC_GAIN_Z
-  {98, 2, PF_LOCK, -511, 511, 0},  // GYRO_BIAS_X
-  {99, 2, PF_LOCK, -511, 511, 0},  // GYRO_BIAS_Y
-  {100, 2, PF_LOCK, -511, 511, 0},  // GYRO_BIAS_Z
-  {101, 2, PF_LOCK|PF_NVS, 9000, 11000, 10132},  // QNH
-  {102, 2, PF_LOCK|PF_NVS|PF_CAL, 100, 65000, 10000},  // VBAT_R_TOP
-  {103, 2, PF_LOCK|PF_NVS|PF_CAL, 100, 65000, 4700},  // VBAT_R_BOTTOM
-  {104, 2, PF_LOCK|PF_NVS|PF_CAL, 9000, 11000, 10000},  // VBAT_ADC_GAIN
-  {105, 2, PF_LOCK|PF_NVS|PF_CAL, -500, 500, 0},  // VBAT_ADC_OFS
-  {120, 2, PF_LOCK|PF_NVS, 0, 1, 1},  // BUZZER_ENABLE
-  {121, 2, PF_LOCK|PF_NVS, 2, 3600, 10},  // SLEEP_WAKE_S
-  {122, 2, PF_LOCK|PF_NVS, 6000, 8400, 7000},  // VBAT_CAUTION_MV
-  {123, 2, PF_LOCK|PF_NVS, 6000, 8400, 6600},  // VBAT_WARNING_MV
+  {1, PF_LOCK|PF_NVS|PF_CONFIRM, 0, 1, 0},  // RECOVERY_ENABLE
+  {2, PF_LOCK|PF_NVS, 100, 3000, 1000},  // PYRO_FIRE_MS
+  {3, PF_LOCK|PF_NVS, 0, 5000, 0},  // PYRO_DELAY_MS
+  {4, PF_LOCK|PF_NVS, 0, 1, 1},  // BACKUP_TIMER_ENABLE
+  {5, PF_LOCK|PF_NVS, 1000, 60000, 8000},  // APOGEE_PREDICT_MS
+  {6, PF_LOCK|PF_NVS, 0, 10000, 2000},  // BACKUP_DELAY_MS
+  {20, PF_LOCK|PF_NVS, 1500, 16000, 3000},  // LAUNCH_ACC_MG
+  {21, PF_LOCK|PF_NVS, 20, 1000, 100},  // LAUNCH_HOLD_MS
+  {22, PF_LOCK|PF_NVS, -2000, 2000, 500},  // BURNOUT_ACC_MG
+  {23, PF_LOCK|PF_NVS, 20, 1000, 100},  // BURNOUT_HOLD_MS
+  {24, PF_LOCK|PF_NVS, 0, 30000, 1500},  // APOGEE_LOCKOUT_MS
+  {25, PF_LOCK|PF_NVS, 10, 2000, 150},  // APOGEE_DROP_CM
+  {26, PF_LOCK|PF_NVS, 0, 2000, 200},  // APOGEE_HOLD_MS
+  {27, PF_LOCK|PF_NVS, 50, 5000, 300},  // DESCENT_CONFIRM_CM
+  {28, PF_LOCK|PF_NVS, 100, 5000, 1500},  // CHUTE_SPEED_CMS
+  {29, PF_LOCK|PF_NVS, 0, 1000, 200},  // CHUTE_HYST_CMS
+  {30, PF_LOCK|PF_NVS, 20, 2000, 200},  // LANDED_ALT_CM
+  {31, PF_LOCK|PF_NVS, 20, 1000, 150},  // LANDED_ACC_TOL_MG
+  {32, PF_LOCK|PF_NVS, 500, 30000, 5000},  // LANDED_HOLD_MS
+  {33, PF_LOCK|PF_NVS, 50, 2000, 300},  // RECOVERED_ACC_MG
+  {34, PF_LOCK|PF_NVS, 5, 200, 30},  // STILL_ACC_TOL_MG
+  {50, PF_LOCK|PF_NVS, 1, 255, 51},  // BARO_FILTER_ALPHA
+  {51, PF_LOCK|PF_NVS, 1, 255, 128},  // ACC_FILTER_ALPHA
+  {52, PF_LOCK|PF_NVS, 1, 255, 230},  // VEL_FUSION_ALPHA
+  {60, PF_LOCK|PF_NVS, 0, 1, 0},  // LOG_ENABLE
+  {61, PF_LOCK|PF_NVS, 1, 1000, 10},  // IMU_HZ_GROUND
+  {62, PF_LOCK|PF_NVS, 1, 100, 10},  // BARO_HZ_GROUND
+  {63, PF_LOCK|PF_NVS, 10, 1000, 100},  // IMU_HZ_ARMED
+  {64, PF_LOCK|PF_NVS, 10, 100, 50},  // BARO_HZ_ARMED
+  {65, PF_LOCK|PF_NVS, 50, 1000, 200},  // IMU_HZ_FLIGHT
+  {66, PF_LOCK|PF_NVS, 10, 100, 50},  // BARO_HZ_FLIGHT
+  {67, PF_LOCK|PF_NVS, 1, 50, 1},  // ARMED_LOG_HZ
+  {68, PF_LOCK|PF_NVS, 0, 5000, 1000},  // PRETRIGGER_MS
+  {69, PF_LOCK|PF_NVS, 5, 60, 20},  // FLUSH_GROUND_S
+  {70, PF_LOCK|PF_NVS, 200, 5000, 1000},  // FLUSH_FLIGHT_MS
+  {81, PF_LOCK|PF_NVS, 1, 8, 4},  // WIFI_MAX_CLIENTS
+  {82, PF_LOCK|PF_NVS, 1, 20, 10},  // TLM_HZ_GROUND
+  {83, PF_LOCK|PF_NVS, 1, 20, 5},  // TLM_HZ_ARMED
+  {84, PF_LOCK|PF_NVS, 1, 10, 2},  // TLM_HZ_FLIGHT
+  {90, PF_LOCK|PF_NVS, 0, 5, 2},  // IMU_AXIS_UP
+  {91, PF_LOCK|PF_NVS, 0, 5, 0},  // IMU_AXIS_FWD
+  {92, PF_LOCK|PF_NVS|PF_CAL, -2000, 2000, 0},  // ACC_OFS_X
+  {93, PF_LOCK|PF_NVS|PF_CAL, -2000, 2000, 0},  // ACC_OFS_Y
+  {94, PF_LOCK|PF_NVS|PF_CAL, -2000, 2000, 0},  // ACC_OFS_Z
+  {95, PF_LOCK|PF_NVS|PF_CAL, 9000, 11000, 10000},  // ACC_GAIN_X
+  {96, PF_LOCK|PF_NVS|PF_CAL, 9000, 11000, 10000},  // ACC_GAIN_Y
+  {97, PF_LOCK|PF_NVS|PF_CAL, 9000, 11000, 10000},  // ACC_GAIN_Z
+  {98, PF_LOCK, -511, 511, 0},  // GYRO_BIAS_X
+  {99, PF_LOCK, -511, 511, 0},  // GYRO_BIAS_Y
+  {100, PF_LOCK, -511, 511, 0},  // GYRO_BIAS_Z
+  {101, PF_LOCK|PF_NVS, 9000, 11000, 10132},  // QNH
+  {102, PF_LOCK|PF_NVS|PF_CAL, 100, 65000, 10000},  // VBAT_R_TOP
+  {103, PF_LOCK|PF_NVS|PF_CAL, 100, 65000, 4700},  // VBAT_R_BOTTOM
+  {104, PF_LOCK|PF_NVS|PF_CAL, 9000, 11000, 10000},  // VBAT_ADC_GAIN
+  {105, PF_LOCK|PF_NVS|PF_CAL, -500, 500, 0},  // VBAT_ADC_OFS
+  {120, PF_LOCK|PF_NVS, 0, 1, 1},  // BUZZER_ENABLE
+  {121, PF_LOCK|PF_NVS, 2, 3600, 10},  // SLEEP_WAKE_S
+  {122, PF_LOCK|PF_NVS, 6000, 8400, 7000},  // VBAT_CAUTION_MV
+  {123, PF_LOCK|PF_NVS, 6000, 8400, 6600},  // VBAT_WARNING_MV
 };
 
 // ---- 指令 ----
 enum : uint8_t { CMD_HELLO = 0x01, CMD_GET_ALL = 0x02, CMD_SET_PARAM = 0x03, CMD_PARAM_DEFAULT = 0x04, CMD_PARAM_LAST = 0x05, CMD_MISSION_NEW = 0x10, CMD_MISSION_INFO = 0x13, CMD_MISSION_END = 0x11, CMD_TIME_SYNC = 0x12, CMD_ARM = 0x20, CMD_DISARM = 0x21, CMD_NOGO = 0x22, CMD_TEST_FIRE = 0x23, CMD_REQUEST_CONFIRM = 0x24, CMD_FILE_LIST = 0x30, CMD_FILE_GET = 0x31, CMD_FILE_STOP = 0x32, CMD_SLEEP = 0x40, CMD_SLEEP_TIMED = 0x41, CMD_REBOOT = 0x42, CMD_CAL_GYRO = 0x50, CMD_CAL_ACC_SAMPLE = 0x51, CMD_CAL_VBAT_SAMPLE = 0x52, CMD_HIL_START = 0x60, CMD_HIL_STOP = 0x61 };
-#define CF_CONFIRM 0x01      // 需要確認碼
-#define CF_PARAM_LEVEL 0x02  // 權限依參數
-struct CmdDef { uint8_t id; uint8_t level; uint8_t flags; uint16_t states; };  // states：bit = 狀態 id
+#define CF_CONFIRM 0x01  // 危險指令：密碼＋確認碼
+struct CmdDef { uint8_t id; uint8_t flags; uint16_t states; };  // states：bit = 狀態 id
 #define CMD_COUNT 25
 static const CmdDef CMD_DEFS[CMD_COUNT] = {
-  {CMD_HELLO, 1, 0, 0xFFFF},
-  {CMD_GET_ALL, 1, 0, 0xFFFF},
-  {CMD_SET_PARAM, 0, CF_PARAM_LEVEL, 0xFFFF},
-  {CMD_PARAM_DEFAULT, 3, CF_CONFIRM, 0x0003},
-  {CMD_PARAM_LAST, 2, 0, 0x0003},
-  {CMD_MISSION_NEW, 1, 0, 0x0001},
-  {CMD_MISSION_INFO, 3, 0, 0x0003},
-  {CMD_MISSION_END, 3, CF_CONFIRM, 0x03FE},
-  {CMD_TIME_SYNC, 1, 0, 0xFFFF},
-  {CMD_ARM, 3, CF_CONFIRM, 0x0002},
-  {CMD_DISARM, 3, 0, 0x0004},
-  {CMD_NOGO, 1, 0, 0x0004},
-  {CMD_TEST_FIRE, 3, CF_CONFIRM, 0x0002},
-  {CMD_REQUEST_CONFIRM, 1, 0, 0xFFFF},
-  {CMD_FILE_LIST, 2, 0, 0x0703},
-  {CMD_FILE_GET, 2, 0, 0x0703},
-  {CMD_FILE_STOP, 1, 0, 0xFFFF},
-  {CMD_SLEEP, 2, 0, 0x0003},
-  {CMD_SLEEP_TIMED, 3, CF_CONFIRM, 0x0003},
-  {CMD_REBOOT, 3, CF_CONFIRM, 0x0703},
-  {CMD_CAL_GYRO, 2, 0, 0x0003},
-  {CMD_CAL_ACC_SAMPLE, 2, 0, 0x0003},
-  {CMD_CAL_VBAT_SAMPLE, 2, 0, 0x0003},
-  {CMD_HIL_START, 3, CF_CONFIRM, 0x0002},
-  {CMD_HIL_STOP, 1, 0, 0xFFFF},
+  {CMD_HELLO, 0, 0xFFFF},
+  {CMD_GET_ALL, 0, 0xFFFF},
+  {CMD_SET_PARAM, 0, 0xFFFF},
+  {CMD_PARAM_DEFAULT, CF_CONFIRM, 0x0003},
+  {CMD_PARAM_LAST, 0, 0x0003},
+  {CMD_MISSION_NEW, 0, 0x0001},
+  {CMD_MISSION_INFO, 0, 0x0003},
+  {CMD_MISSION_END, CF_CONFIRM, 0x03FE},
+  {CMD_TIME_SYNC, 0, 0xFFFF},
+  {CMD_ARM, CF_CONFIRM, 0x0002},
+  {CMD_DISARM, 0, 0x0004},
+  {CMD_NOGO, 0, 0x0004},
+  {CMD_TEST_FIRE, CF_CONFIRM, 0x0002},
+  {CMD_REQUEST_CONFIRM, 0, 0xFFFF},
+  {CMD_FILE_LIST, 0, 0x0703},
+  {CMD_FILE_GET, 0, 0x0703},
+  {CMD_FILE_STOP, 0, 0xFFFF},
+  {CMD_SLEEP, 0, 0x0003},
+  {CMD_SLEEP_TIMED, CF_CONFIRM, 0x0003},
+  {CMD_REBOOT, CF_CONFIRM, 0x0703},
+  {CMD_CAL_GYRO, 0, 0x0003},
+  {CMD_CAL_ACC_SAMPLE, 0, 0x0003},
+  {CMD_CAL_VBAT_SAMPLE, 0, 0x0003},
+  {CMD_HIL_START, CF_CONFIRM, 0x0002},
+  {CMD_HIL_STOP, 0, 0xFFFF},
 };
 struct __attribute__((packed)) ArgsHello { uint16_t protocol_version; };
 struct __attribute__((packed)) ReplyHello { uint8_t is_mcc; };
 struct __attribute__((packed)) ArgsSetParam { uint8_t param_id; int32_t value; };
-struct __attribute__((packed)) ArgsMissionNew { uint64_t unix_ms; int16_t utc_offset_min; uint8_t purpose; uint8_t auth_enabled; uint8_t param_source; };
-struct __attribute__((packed)) ArgsMissionInfo { uint8_t field; uint8_t role; };
+struct __attribute__((packed)) ArgsMissionNew { uint64_t unix_ms; int16_t utc_offset_min; uint8_t purpose; uint8_t param_source; };
+struct __attribute__((packed)) ArgsMissionInfo { uint8_t field; };
 struct __attribute__((packed)) ArgsTimeSync { uint64_t unix_ms; };
 struct __attribute__((packed)) ArgsRequestConfirm { uint8_t for_cmd; };
 struct __attribute__((packed)) ReplyRequestConfirm { uint32_t code; };

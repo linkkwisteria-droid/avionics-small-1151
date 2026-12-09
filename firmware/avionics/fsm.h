@@ -268,8 +268,8 @@ int32_t packBias(const int16_t* b) {
   return (b[0] & 0x3FF) | (int32_t)(b[1] & 0x3FF) << 10 | (int32_t)(b[2] & 0x3FF) << 20;
 }
 
-void setGyroBias(const int16_t* b, uint8_t op) {
-  for (uint8_t i = 0; i < 3; i++) paramSet(P_GYRO_BIAS_X + i, constrain(b[i], -511, 511), op);
+void setGyroBias(const int16_t* b) {
+  for (uint8_t i = 0; i < 3; i++) paramSet(P_GYRO_BIAS_X + i, constrain(b[i], -511, 511));
   int16_t v[3] = {(int16_t)PV(GYRO_BIAS_X), (int16_t)PV(GYRO_BIAS_Y), (int16_t)PV(GYRO_BIAS_Z)};
   event(EV_GYRO_BIAS, packBias(v));
 }
@@ -287,13 +287,13 @@ void stillStep(const Sample& s, uint32_t now) {   // IDLE..ARMED 靜止 STILL_TI
     b[i] = constrain(g_stillWin.avg(i), -511, 511);
     if (abs(b[i] - g_param[P_GYRO_BIAS_X + i]) >= 2) changed = true;
   }
-  if (changed && g_state != STATE_ARMED) setGyroBias(b, 0);   // ARMED 參數已鎖定，只用於判斷靜止
+  if (changed && g_state != STATE_ARMED) setGyroBias(b);   // ARMED 參數已鎖定，只用於判斷靜止
   g_stillWin.reset(now);
 }
 
 struct {
   volatile uint8_t cmd;   // CMD_CAL_GYRO / CMD_CAL_ACC_SAMPLE；0 = 沒有工作
-  uint8_t link, seq, op;
+  uint8_t link, seq;
   Window w;
   volatile bool done;
   uint8_t result;
@@ -308,7 +308,7 @@ void calStep(const Sample& s, uint32_t now) {
   for (uint8_t i = 0; i < 3; i++) g_cal.out[i] = g_cal.w.avg(i);
   g_cal.result = g_cal.w.moved ? RES_NOT_STILL : RES_OK;
   if (g_cal.w.moved) raiseError(E_NOT_STILL);
-  else if (g_cal.cmd == CMD_CAL_GYRO) setGyroBias(g_cal.out, g_cal.op);
+  else if (g_cal.cmd == CMD_CAL_GYRO) setGyroBias(g_cal.out);
   g_cal.done = true;
 }
 

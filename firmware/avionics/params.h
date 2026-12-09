@@ -29,14 +29,14 @@ void paramDefaults() {
   for (int i = 0; i < PARAM_COUNT; i++) g_param[i] = PARAM_DEFS[i].def;
 }
 
-// 修改單一參數並寫一筆 PARAM record；不檢查權限與鎖定（由 link.h 負責）
-uint8_t paramSet(int i, int32_t v, uint8_t op) {
+// 修改單一參數並寫一筆 PARAM record；不檢查密碼與鎖定（由 link.h 負責）
+uint8_t paramSet(int i, int32_t v) {
   if (i < 0) return RES_UNKNOWN;
   if (v < PARAM_DEFS[i].min || v > PARAM_DEFS[i].max) return RES_OUT_OF_RANGE;
   int32_t old = g_param[i];
   if (old == v) return RES_OK;
   g_param[i] = v;
-  RecParam r{PARAM_DEFS[i].id, old, v, op};
+  RecParam r{PARAM_DEFS[i].id, old, v};
   emit(REC_PARAM, &r, sizeof r);
   return RES_OK;
 }
@@ -56,8 +56,8 @@ void paramSave(const char* key) {
   g_nvs.putBytes(key, buf, n);
 }
 
-// 讀回 NVS；op = 0xFE 表示開機載入（不寫 PARAM record），否則逐一 paramSet
-bool paramLoad(const char* key, uint8_t op) {
+// 讀回 NVS；record = false 為開機載入（不寫 PARAM record），否則逐一 paramSet
+bool paramLoad(const char* key, bool record) {
   uint8_t buf[2 + PARAM_COUNT * 5];
   size_t n = g_nvs.getBytes(key, buf, sizeof buf);
   if (n < 2) return false;
@@ -67,8 +67,8 @@ bool paramLoad(const char* key, uint8_t op) {
     int32_t v;
     memcpy(&v, buf + k + 1, 4);
     if (i < 0 || !(PARAM_DEFS[i].flags & PF_NVS) || v < PARAM_DEFS[i].min || v > PARAM_DEFS[i].max) { ok = false; continue; }
-    if (op == 0xFE) g_param[i] = v;
-    else paramSet(i, v, op);
+    if (record) paramSet(i, v);
+    else g_param[i] = v;
   }
   return ok;
 }
@@ -91,5 +91,5 @@ void paramDump(uint8_t dest, uint8_t client = 0) {
 void paramsBoot() {
   paramDefaults();
   g_nvs.begin("avionics", false);
-  if (g_nvs.isKey(NVS_PARAMS) && !paramLoad(NVS_PARAMS, 0xFE)) raiseError(E_NVS_INVALID);
+  if (g_nvs.isKey(NVS_PARAMS) && !paramLoad(NVS_PARAMS, false)) raiseError(E_NVS_INVALID);
 }

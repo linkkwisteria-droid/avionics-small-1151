@@ -20,7 +20,6 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&l
 let PR, S = { params: {}, texts: [], link: { active: "NONE" } };
 const P = {}, PN = {}, CMD = {}, EN = {}, ENI = {};
 const LOCK_STATES = [2, 3, 4, 5, 6, 7, 8, 9];      // ARMED..RECOVERED（params.lock）
-const COMMANDER = 0xff;
 
 function indexProtocol() {
   for (const p of PR.params) { P[p.id] = p; PN[p.name] = p; }
@@ -34,9 +33,7 @@ const stateName = (id) => EN.state[id]?.name ?? "—";
 const pv = (name) => S.params[PN[name].id] ?? null;
 const locked = (p) => p.lock && LOCK_STATES.includes(stateId());
 const missionActive = () => !!S.header && stateId() != null && stateId() !== 0 && stateId() !== 10;
-const authOn = () => missionActive() && !!S.header.auth_enabled;
-const operators = () => S.texts.filter((t) => t.field === 3).map((t, i) => ({ id: i + 1, name: t.text }));
-const opName = (id) => id === COMMANDER ? "指揮組" : id === 0 ? "系統" : operators().find((o) => o.id === id)?.name ?? `#${id}`;
+const text = (name) => S.texts.find((t) => t.field === PR.enums.text_field.find((f) => f.name === name)?.id)?.text;   // 任務文字（LEAD …）
 const allowed = (cmd) => { const c = CMD[cmd]; return !c?.states || c.states.includes(stateName(stateId())); };
 
 function decimals(scale) { return !scale || scale >= 1 ? 0 : Math.min(4, Math.ceil(-Math.log10(scale))); }
@@ -83,7 +80,7 @@ function onItem(it) {
   }
   else if (r.type === "PARAM") {
     const p = P[r.param_id];
-    termLine(r.t, "INFO", "CONFIG", p?.name ?? r.param_id, `${p?.zh ?? ""} ${p ? fmtParam(p, r.old) : r.old} → ${p ? fmtParam(p, r.new) : r.new}（${opName(r.operator)}）`);
+    termLine(r.t, "INFO", "CONFIG", p?.name ?? r.param_id, `${p?.zh ?? ""} ${p ? fmtParam(p, r.old) : r.old} → ${p ? fmtParam(p, r.new) : r.new}`);
   } else if (r.type === "POWER") { S.vbat = r.vbat; renderGauges(); }
   else if (window.TERM?.raw) termRaw(r);
 }
@@ -274,9 +271,7 @@ function missionRows() {
     ["檔案", S.mission_file ?? (h ? new Date(Number(h.mission_created)).toLocaleString() : "—")],
     ["目的", h ? EN.purpose[h.purpose]?.zh : "—"],
     ["地點", loc ?? "—"],
-    ["權限管理", h ? (h.auth_enabled ? "開啟" : "關閉") : "—"],
-    ["指揮組", S.texts.filter((t) => t.field === 2).map((t) => `${t.text}（${EN.role[t.role]?.name}）`).join("、") || "—"],
-    ["操作員", operators().map((o) => o.name).join("、") || "—"],
+    ["負責人", text("LEAD") ?? "—"],
     ["協定", h && h.format_version !== PR.version ? `⚠ 任務 v${h.format_version} ≠ MCC v${PR.version}` : `v${PR.version}`],
   ];
 }
@@ -343,21 +338,16 @@ const closeModal = (v = null) => modalClose?.(v);
 const msgBox = () => el("div", { class: "msg" });
 function setMsg(m, text, good) { m.textContent = text; m.className = "msg " + (good ? "good" : "bad"); }
 
-// 權限步驟：選操作員 / 輸入指揮組密碼，再視需要索取並輸入確認碼。回傳 {operator, password, confirm} 或 null
-async function authorize({ title, level, confirmCmd, body = [] }) {
-  const needAuth = authOn() && level >= 2;
-  const sel = el("select", {}, level < 3 ? operators().map((o) => el("option", { value: o.id }, o.name)) : [],
-    el("option", { value: COMMANDER }, "指揮組（需密碼）"));
-  const pw = el("input", { type: "password", placeholder: "指揮組密碼", autocomplete: "off" });
-  const pwRow = [el("label", {}, "密碼"), pw];
-  const sync = () => pwRow.forEach((n) => n.style.display = +sel.value === COMMANDER ? "" : "none");
-  sel.onchange = sync;
+// 確認視窗。危險指令（protocol.yaml 的 confirm）：有任務時輸入任務密碼，再索取並輸入確認碼。回傳 {password, confirm} 或 null
+async function authorize({ title, confirmCmd, body = [] }) {
+  const needPw = !!confirmCmd && missionActive();
+  const pw = el("input", { type: "password", placeholder: "建立任務時設定的密碼", autocomplete: "off" });
   const m = msgBox(), ok = el("button", { class: "primary" }, "確認"), cancel = el("button", { onclick: () => closeModal(null) }, "取消");
-  const form = el("div", { class: "form" }, needAuth ? [el("label", {}, "操作員"), sel, ...pwRow] : [el("label", {}, "權限"), el("span", {}, missionActive() ? "此任務未開啟權限管理" : "沒有任務，不檢查權限")]);
+  const form = el("div", { class: "form" }, !confirmCmd ? [] : needPw ? [el("label", {}, "密碼"), pw] : [el("label", {}, "密碼"), el("span", {}, "沒有任務，只需確認碼")]);
   let code = null;
   ok.onclick = async () => {
-    const auth = needAuth ? { operator: +sel.value, password: +sel.value === COMMANDER ? pw.value : "" } : { operator: level >= 3 ? COMMANDER : 0, password: "" };
-    if (needAuth && auth.operator === COMMANDER && !pw.value) return setMsg(m, "請輸入指揮組密碼");
+    const auth = { password: needPw ? pw.value : "" };
+    if (needPw && !pw.value) return setMsg(m, "請輸入密碼");
     if (!confirmCmd) return closeModal(auth);
     if (code == null) {   // 第一次按：向航電索取確認碼（30 s、只能用一次）
       ok.disabled = true;
@@ -374,7 +364,7 @@ async function authorize({ title, level, confirmCmd, body = [] }) {
   };
   const codeIn = el("input", { inputmode: "numeric", maxlength: 6, size: 8, onkeydown: (e) => { if (e.key === "Enter") ok.onclick(); } });
   pw.onkeydown = (e) => { if (e.key === "Enter") ok.onclick(); };
-  setTimeout(() => sync(), 0);
+  if (needPw) setTimeout(() => pw.focus(), 0);
   return openModal(el("h2", {}, title), ...body, form, m, el("div", { class: "actions" }, cancel, ok));
 }
 
@@ -397,13 +387,13 @@ const inputRaw = (p, inp) => p.type === "bool" ? (inp.checked ? 1 : 0) : String(
 
 async function paramDialog(b) {
   const rows = [], m = msgBox();
-  const table = el("table", {}, el("tr", {}, ["參數", "中文", "值", "單位", "預設", "範圍", "權限"].map((h) => el("th", {}, h))));
+  const table = el("table", {}, el("tr", {}, ["參數", "中文", "值", "單位", "預設", "範圍", ""].map((h) => el("th", {}, h))));
   for (const g of b.groups) for (const p of groupParams(g)) {
     const raw = S.params[p.id], inp = paramInput(p, raw);
     const tr = el("tr", { class: p.cal && raw === p.default ? "caldef" : "", title: p.note ?? "" },
       el("td", { class: "en" }, p.name), el("td", {}, p.zh), el("td", {}, inp), el("td", {}, p.unit ?? ""),
       el("td", {}, fmtParam(p, p.default)), el("td", {}, p.min != null ? `${fmtParam({ ...p, unit: "" }, p.min)}–${fmtParam({ ...p, unit: "" }, p.max)}` : ""),
-      el("td", {}, `${p.level}${p.confirm ? " ＋確認碼" : ""}${locked(p) ? " 🔒" : ""}`));
+      el("td", {}, `${p.confirm ? "🔑" : ""}${locked(p) ? "🔒" : ""}`));
     inp.oninput = inp.onchange = () => tr.classList.toggle("changed", inputRaw(p, inp) !== raw);
     rows.push({ p, inp, raw }); table.append(tr);
   }
@@ -416,24 +406,14 @@ async function paramDialog(b) {
     closeModal();
     await setParams(changes);
   };
-  await openModal(el("h2", {}, `${b.zh} ${b.en}`), el("div", { class: "msg" }, "黃色名稱 = 仍為預設值的校準參數；🔒 = ARMED 後鎖定"), table, m, b.tools?.(), el("div", { class: "actions" }, cancel, ok));
+  await openModal(el("h2", {}, `${b.zh} ${b.en}`), el("div", { class: "msg" }, "黃色名稱 = 仍為預設值的校準參數；🔑 = 危險參數，需要密碼＋確認碼；🔒 = ARMED 後鎖定"), table, m, b.tools?.(), el("div", { class: "actions" }, cancel, ok));
 }
 
-// 修改參數：一次選人 / 密碼；需要確認碼的參數各自索取
+// 修改參數：一般參數直接送出（參數視窗已按過確認）；危險參數各自要密碼＋確認碼
 async function setParams(changes) {
-  const level = Math.max(...changes.map((c) => c.p.level));
-  const plain = changes.filter((c) => !c.p.confirm), conf = changes.filter((c) => c.p.confirm);
-  const list = el("table", {}, changes.map(({ p, v }) => el("tr", {}, el("td", { class: "en" }, p.name), el("td", {}, p.zh),
-    el("td", {}, `${fmtParam(p, S.params[p.id])} → ${fmtParam(p, v)}`))));
-  const auth = await authorize({ title: "修改參數", level, confirmCmd: plain.length ? null : "SET_PARAM", body: [list] });
-  if (!auth) return;
-  for (const [i, { p, v }] of [...plain, ...conf].entries()) {
-    let a = auth;
-    if (p.confirm && !(i === 0 && !plain.length)) {   // 第一個 confirm 參數已在上面取得確認碼
-      a = await authorize({ title: `${p.name} 需要確認碼`, level: p.level, confirmCmd: "SET_PARAM", body: [el("div", {}, `${p.zh}：${fmtParam(p, S.params[p.id])} → ${fmtParam(p, v)}`)] });
-      if (!a) continue;
-    }
-    await run(`${p.name} = ${fmtParam(p, v)}`, "SET_PARAM", { param_id: p.id, value: v }, a);
+  for (const { p, v } of [...changes.filter((c) => !c.p.confirm), ...changes.filter((c) => c.p.confirm)]) {
+    const a = p.confirm ? await authorize({ title: `修改 ${p.name}`, confirmCmd: "SET_PARAM", body: [el("div", {}, `${p.zh}：${fmtParam(p, S.params[p.id])} → ${fmtParam(p, v)}`)] }) : {};
+    if (a) await run(`${p.name} = ${fmtParam(p, v)}`, "SET_PARAM", { param_id: p.id, value: v }, a);
   }
 }
 
@@ -460,26 +440,20 @@ async function missionNewDialog() {
   const f = {
     name: el("input", { size: 30, placeholder: "可中文" }), location: el("input", { size: 30 }),
     purpose: el("select", {}, PR.enums.purpose.map((p) => el("option", { value: p.id }, `${p.zh}（${p.name}）`))),
-    auth: el("input", { type: "checkbox", checked: true }), password: el("input", { type: "password", autocomplete: "new-password" }),
+    lead: el("input", { size: 30, placeholder: "全名" }), password: el("input", { type: "password", autocomplete: "new-password" }),
     password2: el("input", { type: "password", autocomplete: "new-password" }),
-    operators: el("textarea", { rows: 3, cols: 30, placeholder: "一行一位，全名" }),
     source: el("select", {}, PR.enums.param_source.map((p) => el("option", { value: p.id }, p.zh))),
   };
-  const cmdRows = el("div", {});
-  const addCmd = () => cmdRows.append(el("div", { class: "row" }, el("input", { size: 14, placeholder: "全名" }),
-    el("select", {}, PR.enums.role.map((r) => el("option", { value: r.id }, `${r.name} ${r.zh}`)))));
-  addCmd();
   const m = msgBox(), ok = el("button", { class: "primary" }, "建立"), cancel = el("button", { onclick: () => closeModal() }, "取消");
   ok.onclick = async () => {
     if (!f.name.value.trim()) return setMsg(m, "請輸入任務名稱");
-    if (f.auth.checked && !f.password.value) return setMsg(m, "權限管理開啟時需要指揮組密碼");
+    if (!f.lead.value.trim()) return setMsg(m, "請輸入負責人");
+    if (!f.password.value) return setMsg(m, "請設定密碼（危險操作時需要）");
     if (f.password.value !== f.password2.value) return setMsg(m, "兩次密碼不同");
     ok.disabled = true; setMsg(m, "建立中…", true);
     const r = await api({
       k: "mission_new", name: f.name.value.trim(), location: f.location.value.trim(), purpose: +f.purpose.value,
-      auth_enabled: f.auth.checked, password: f.auth.checked ? f.password.value : "", param_source: +f.source.value,
-      commanders: [...cmdRows.children].map((r) => ({ name: r.children[0].value.trim(), role: +r.children[1].value })).filter((c) => c.name),
-      operators: f.operators.value.split("\n").map((s) => s.trim()).filter(Boolean),
+      lead: f.lead.value.trim(), password: f.password.value, param_source: +f.source.value,
     });
     ok.disabled = false;
     if (r.result !== "OK") return setMsg(m, `${r.result}：${r.zh}`);
@@ -489,17 +463,17 @@ async function missionNewDialog() {
   await openModal(el("h2", {}, "建立任務"), el("div", { class: "form" },
     el("label", {}, "任務名稱"), f.name, el("label", {}, "時間"), el("span", {}, `${new Date().toLocaleString()}（電腦時間）`),
     el("label", {}, "地點"), f.location, el("label", {}, "目的"), f.purpose,
-    el("label", {}, "權限管理"), f.auth, el("label", {}, "指揮組密碼"), f.password, el("label", {}, "再輸入一次"), f.password2,
-    el("label", {}, "指揮組"), el("div", {}, cmdRows, el("button", { onclick: addCmd }, "＋ 指揮組成員")),
-    el("label", {}, "操作員名單"), f.operators, el("label", {}, "參數來源"), f.source),
+    el("label", {}, "負責人"), f.lead, el("label", {}, "密碼"), f.password, el("label", {}, "再輸入一次"), f.password2,
+    el("label", {}, "參數來源"), f.source),
+    el("div", { class: "msg" }, "危險操作（ARM、測試點火、結束任務、重新開機、回收致能等）需要輸入這組密碼。"),
     el("div", { class: "msg" }, "建立後不會立刻記錄數據，請在「數據設定」開啟 LOG_ENABLE。"), m, el("div", { class: "actions" }, cancel, ok));
 }
 
-// 一般需要權限的指令（依 protocol.yaml 的 level / confirm）
+// 指令確認視窗；危險指令（protocol.yaml 的 confirm）另外要密碼＋確認碼
 async function doCommand(name, label, args, body = []) {
   const c = CMD[name];
   if (!allowed(name)) return termLog("err", `${label}：${stateName(stateId())} 狀態不可使用（允許：${c.states.join("、")}）`);
-  const auth = await authorize({ title: label, level: c.level === "param" ? 2 : c.level, confirmCmd: c.confirm ? name : null, body });
+  const auth = await authorize({ title: label, confirmCmd: c.confirm ? name : null, body });
   if (auth) return run(label, name, args, auth);
 }
 
@@ -513,7 +487,7 @@ function safetyTable() {
     cal.length ? el("div", { class: "warnbox" }, `仍為預設值的校準參數：${cal.map((p) => p.name).join("、")}`) : null,
   ];
 }
-// ARM 按鈕：直接跳出確認＋權限視窗（ARMED 時改為 DISARM）
+// ARM 按鈕：直接跳出確認＋密碼視窗（ARMED 時改為 DISARM）
 const armSwitch = () => stateId() === 2 ? doCommand("DISARM", "解除待射 DISARM") : doCommand("ARM", "進入待射 ARM", undefined, safetyTable());
 
 // 面板右側兩顆可點的燈：異常（感測器／SD）、未校準
@@ -538,7 +512,7 @@ function calDialog() {
 const nogo = () => run("NO-GO", "NOGO", undefined, {});
 
 // ---------------------------------------------------------------------------
-// 模擬設定 HIL（05 §3.2）：載入 data/sim/ 的感測器層級數據 → GO（護蓋＋權限＋確認碼）→ 倒數 → HIL_START
+// 模擬設定 HIL（05 §3.2）：載入 data/sim/ 的感測器層級數據 → GO（護蓋＋密碼＋確認碼）→ 倒數 → HIL_START
 // 之後照常 ARM；ARMED 後 MCC 倒數 3 s 自動播放飛行段（hil.py）
 // ---------------------------------------------------------------------------
 const HIL_PHASE = { idle: "停止", pad: "發射架段", countdown: "發射倒數", flight: "飛行播放", hold: "播放完畢" };
@@ -562,7 +536,7 @@ async function hilLoad(file) {
 async function hilGo(baroHz) {
   if (!S.hil?.file) return termLog("err", "HIL：先載入數據（hil load <檔名>）");
   if (!allowed("HIL_START")) return termLog("err", `HIL：${stateName(stateId())} 狀態不可開始（需 STANDBY）`);
-  const auth = await authorize({ title: "開始硬體模擬 HIL", level: CMD.HIL_START.level, confirmCmd: "HIL_START",
+  const auth = await authorize({ title: "開始硬體模擬 HIL", confirmCmd: "HIL_START",
     body: [hilSummary(), el("div", { class: "warnbox" }, "HIL 不鎖定點火：RECOVERY_ENABLE 開啟且實體插銷＋注入插銷都已拔出時會真的輸出。桌上模擬請插著實體插銷。")] });
   if (!auth) return;
   for (let s = 3; s > 0; s--) { termLog("CAUTION", `HIL 倒數 ${s}`); beep(700, 80); await new Promise((r) => setTimeout(r, 1000)); }

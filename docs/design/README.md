@@ -25,9 +25,9 @@
 design
 ├─01-architecture.md            # 軟體分工、資料夾、運作模式、資料流
 ├─02-fsm.md                     # 航電狀態機與任務剖面
-├─03-parameters.md              # 參數分類、權限、ARMED 鎖定、校準
+├─03-parameters.md              # 參數分類、危險參數、ARMED 鎖定、校準
 ├─04-protocol.md                # 二進位記錄格式、SD 檔案、時間戳、事件與錯誤碼
-├─05-mission-control-center.md  # MCC GUI（FCR / MER）、權限、任務建立、終端機
+├─05-mission-control-center.md  # MCC GUI（FCR / MER）、密碼與確認碼、任務建立、終端機
 ├─06-data-center.md             # 轉檔、任務化資料管理、簡易觀測
 ├─07-open-questions.md          # 尚未定案的問題
 ├─08-terminal.md                # MCC 終端機指令與輸入輔助
@@ -59,12 +59,14 @@ design
 | HIL | Hardware-in-the-Loop | 真實 ESP32，感測器數據改由 serial 注入 |
 | SIL | Software-in-the-Loop | 不用硬體，在電腦上跑韌體邏輯（韌體定案後再做） |
 
-### 2.3 權限與職位
-| 等級 | 名稱 | 驗證 | 職位 |
-| :-: | :--- | :--- | :--- |
-| 3 | 指揮組 Command | 共用一組密碼 | 安全官 Range Safety Officer (RSO)、執行官 Mission Director (MD)、飛控主任 Flight Director (FD，即 MCC 負責人)、幹部 Officer (OFC)、授權使用者 Authorized User (AUTH) |
-| 2 | 操作員 Operator | 從任務名單選擇，不需密碼 | 任務名單上的人 |
-| 1 | 觀測員 Observer | 不記名 | 任何人 |
+### 2.3 負責人與密碼
+| 名詞 | 說明 |
+| :--- | :--- |
+| 負責人 | 建立任務時填寫的一位全名，寫進任務檔 |
+| 任務密碼 | 建立任務時設定（必填）；危險指令與危險參數需要輸入 |
+| 確認碼 | 航電產生的 6 位數，30 s 有效、只能用一次；所有危險操作都要重新輸入 |
+
+沒有權限分級（v4 起刪除觀測員 / 操作員 / 指揮組）：一般操作任何人都能做。
 
 ## 3. Decisions Summary
 | 主題 | 決定 | 詳見 |
@@ -88,12 +90,13 @@ design
 | 校準 | IMU 與 ADC 校準不強制，ARM 確認頁提醒 | 03 |
 | 協定定義 | `firmware/avionics/protocol.yaml` | 01 |
 | 氣象 | Open-Meteo（免 API key） | 05 |
+| 權限 | 沒有權限分級；建立任務時只填負責人＋密碼；危險指令與危險參數（`confirm`）需密碼＋確認碼，沒有任務時只需確認碼 | 03、04、05 |
 | MCC FCR 介面 | 定案：大螢幕 65%、直立面板 25%、桌面 10%；每個航電指令都有 GUI 與終端機入口；顏色與字級集中在 `style.css` 的 `:root`（A / B / C / D 主色，紅黃綠各分發光 / 不發光） | 05 §3、08 |
 | 電源 | 2S LiPo；SW1 串在兩顆電芯之間，一次切斷 5 V 與點火電源；點火直接取 +BATT | 09 |
 | 點火驅動 | 低側 N-MOS IRLU8721，Active-High，R5 10k 閘極下拉＋R7 100 Ω 串聯 | 09 |
 | 電池電壓 | IO34（ADC1，WiFi 時仍可用），100k / 47k 分壓 | 09 |
 | 製作 | 洞洞板＋排母插模組；接頭與電池模組不進 PCB | 09 |
-| 點火規則 | 飛行點火：`APOGEE`、只決定一次、實體插銷＋`RECOVERY_ENABLE`（HIL 相同：只看實體插銷，離架只靠加速度）；測試點火：`STANDBY`、指揮組＋確認碼＋實體插銷 | 02 |
+| 點火規則 | 飛行點火：`APOGEE`、只決定一次、實體插銷＋`RECOVERY_ENABLE`（HIL 相同：只看實體插銷，離架只靠加速度）；測試點火：`STANDBY`、任務密碼＋確認碼＋實體插銷 | 02 |
 | HIL | Data Center 把 OpenRocket CSV 轉成感測器層級數據（`data/sim/`）；MCC 以 200 Hz IMU / 50 Hz 氣壓注入，`ARMED` 後倒數 3 s 自動播放飛行段 | 05 §9.1、06 §3 |
 | 韌體結構 | Arduino sketch，header-only，只用 ESP32 core 內建函式庫；三個 task（flight / logger / link）；腳位全在 `config.h` | 01 |
 | 感測器設定 | MPU6050 ±16 g、±2000 °/s、DLPF 94 Hz；BMP280 ×2 / ×1、IIR 關、約 125 Hz；寫在 `protocol.yaml` 的 `sensors` | 04 |

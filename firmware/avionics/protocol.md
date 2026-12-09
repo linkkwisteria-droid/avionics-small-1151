@@ -1,4 +1,4 @@
-# Protocol v3
+# Protocol v4
 
 > 由 firmware/avionics/protocol_gen.py 從 protocol.yaml 產生，勿手動修改。設計說明見 [docs/design/04-protocol.md](../../docs/design/04-protocol.md)。
 
@@ -15,9 +15,9 @@
 
 | Type | Name | 中文 | 方向 | SD | WiFi | Bytes | Payload（不含 t） |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `0x01` | `HEADER` | 任務檔頭 | down | ✓ | mcc | 29 | `format_version` u16、`mission_created` u64、`utc_offset_min` i16、`purpose` enum:purpose、`auth_enabled` bool、`acc_fs_g` u8、`gyro_fs_dps` u16、`imu_dlpf_cfg` u8、`baro_ctrl_meas` u8、`baro_config` u8 |
-| `0x04` | `HEADER_TEXT` | 任務文字 | down | ✓ | mcc | 可變 | `field` enum:text_field、`role` enum:role、`text` str8 |
-| `0x02` | `PARAM` | 參數修改 | down | ✓ | mcc | 19 | `param_id` u8、`old` i32、`new` i32、`operator` u8 |
+| `0x01` | `HEADER` | 任務檔頭 | down | ✓ | mcc | 28 | `format_version` u16、`mission_created` u64、`utc_offset_min` i16、`purpose` enum:purpose、`acc_fs_g` u8、`gyro_fs_dps` u16、`imu_dlpf_cfg` u8、`baro_ctrl_meas` u8、`baro_config` u8 |
+| `0x04` | `HEADER_TEXT` | 任務文字 | down | ✓ | mcc | 可變 | `field` enum:text_field、`text` str8 |
+| `0x02` | `PARAM` | 參數修改 | down | ✓ | mcc | 18 | `param_id` u8、`old` i32、`new` i32 |
 | `0x03` | `PARAM_DUMP` | 參數快照 | down | ✓ | mcc | 可變 | `entries` list8 of {param_id u8, value i32} |
 | `0x10` | `SENSOR` | 感測器數據 | down | ✓ | none | 27 | `ax` i16、`ay` i16、`az` i16、`gx` i16、`gy` i16、`gz` i16、`pressure` u32、`temperature` i16 |
 | `0x12` | `POWER` | 電源 | down | ✓ | none | 11 | `vbat` u16 |
@@ -25,7 +25,7 @@
 | `0x14` | `TLM` | 遙測 | down |  | all | 32 | `ax` i16、`ay` i16、`az` i16、`gx` i16、`gy` i16、`gz` i16、`pressure` u32、`temperature` i16、`vbat` u16、`state` enum:state、`flags` u16 |
 | `0x20` | `EVENT` | 事件 | down | ✓ | all | 14 | `code` u8、`value` i32 |
 | `0x21` | `TIME_SYNC` | 電腦時間同步 | down | ✓ | mcc | 17 | `unix_ms` u64 |
-| `0x80` | `CMD` | 指令 | up |  | none | 可變 | `seq` u8、`cmd_id` u8、`operator` u8、`password` u32、`confirm` u32、`args` bytes |
+| `0x80` | `CMD` | 指令 | up |  | none | 可變 | `seq` u8、`cmd_id` u8、`password` u32、`confirm` u32、`args` bytes |
 | `0x81` | `HEARTBEAT` | MCC 心跳 | up |  | none | 10 | `link` enum:link |
 | `0x82` | `ACK` | 指令回覆 | down |  | reply | 可變 | `seq` u8、`cmd_id` u8、`result` enum:ack_result、`data` bytes |
 | `0x83` | `HIL_IMU` | HIL 注入 IMU | up |  | none | 21 | `ax` i16、`ay` i16、`az` i16、`gx` i16、`gy` i16、`gz` i16 |
@@ -38,127 +38,127 @@
 
 ### 安全 `safety`（1–19）
 
-| ID | Name | 中文 | Type | Scale | Unit | Range | Default | Level | Flags | Note |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| 1 | `RECOVERY_ENABLE` | 回收致能 | bool | 1 |  | 0–1 | 0 | 3 | 鎖定、NVS、確認碼 | 軟體保險；與離架插銷構成雙保險 |
-| 2 | `PYRO_FIRE_MS` | 點火持續時間 | u16 | 1 | ms | 100–3000 | 1000 | 2 | 鎖定、NVS |  |
-| 3 | `PYRO_DELAY_MS` | 點火延遲 | u16 | 1 | ms | 0–5000 | 0 | 2 | 鎖定、NVS | 進入 APOGEE 後延遲多久點火；點火決定完成前不離開 APOGEE |
-| 4 | `BACKUP_TIMER_ENABLE` | 備援計時器開關 | bool | 1 |  | 0–1 | 1 | 2 | 鎖定、NVS |  |
-| 5 | `APOGEE_PREDICT_MS` | 預測頂點時間 | u16 | 1 | ms | 1000–60000 | 8000 | 2 | 鎖定、NVS | 從 BOOST 起算；由 OpenRocket 帶入。假設值 |
-| 6 | `BACKUP_DELAY_MS` | 備援延遲 | u16 | 1 | ms | 0–10000 | 2000 | 2 | 鎖定、NVS | 備援計時器 = 預測頂點時間 + 備援延遲 |
+| ID | Name | 中文 | Type | Scale | Unit | Range | Default | Flags | Note |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 1 | `RECOVERY_ENABLE` | 回收致能 | bool | 1 |  | 0–1 | 0 | 鎖定、NVS、密碼＋確認碼 | 軟體保險；與離架插銷構成雙保險 |
+| 2 | `PYRO_FIRE_MS` | 點火持續時間 | u16 | 1 | ms | 100–3000 | 1000 | 鎖定、NVS |  |
+| 3 | `PYRO_DELAY_MS` | 點火延遲 | u16 | 1 | ms | 0–5000 | 0 | 鎖定、NVS | 進入 APOGEE 後延遲多久點火；點火決定完成前不離開 APOGEE |
+| 4 | `BACKUP_TIMER_ENABLE` | 備援計時器開關 | bool | 1 |  | 0–1 | 1 | 鎖定、NVS |  |
+| 5 | `APOGEE_PREDICT_MS` | 預測頂點時間 | u16 | 1 | ms | 1000–60000 | 8000 | 鎖定、NVS | 從 BOOST 起算；由 OpenRocket 帶入。假設值 |
+| 6 | `BACKUP_DELAY_MS` | 備援延遲 | u16 | 1 | ms | 0–10000 | 2000 | 鎖定、NVS | 備援計時器 = 預測頂點時間 + 備援延遲 |
 
 ### 飛行邏輯 `flight`（20–49）
 
-| ID | Name | 中文 | Type | Scale | Unit | Range | Default | Level | Flags | Note |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| 20 | `LAUNCH_ACC_MG` | 發射加速度門檻 | u16 | 1 | mg | 1500–16000 | 3000 | 2 | 鎖定、NVS | 軸向比力（含 1 g） |
-| 21 | `LAUNCH_HOLD_MS` | 發射判定持續時間 | u16 | 1 | ms | 20–1000 | 100 | 2 | 鎖定、NVS |  |
-| 22 | `BURNOUT_ACC_MG` | 燃畢加速度門檻 | i16 | 1 | mg | -2000–2000 | 500 | 2 | 鎖定、NVS |  |
-| 23 | `BURNOUT_HOLD_MS` | 燃畢判定持續時間 | u16 | 1 | ms | 20–1000 | 100 | 2 | 鎖定、NVS |  |
-| 24 | `APOGEE_LOCKOUT_MS` | 頂點判定鎖定時間 | u16 | 1 | ms | 0–30000 | 1500 | 2 | 鎖定、NVS | BOOST 起算，這段時間內不判斷頂點 |
-| 25 | `APOGEE_DROP_CM` | 頂點下降門檻 | u16 | 1 | cm | 10–2000 | 150 | 2 | 鎖定、NVS | 低於最高高度多少視為過頂點 |
-| 26 | `APOGEE_HOLD_MS` | 頂點判定持續時間 | u16 | 1 | ms | 0–2000 | 200 | 2 | 鎖定、NVS |  |
-| 27 | `DESCENT_CONFIRM_CM` | 下降確認門檻 | u16 | 1 | cm | 50–5000 | 300 | 2 | 鎖定、NVS | 低於最高高度多少離開 APOGEE |
-| 28 | `CHUTE_SPEED_CMS` | 開傘下降速率門檻 | u16 | 1 | cm/s | 100–5000 | 1500 | 2 | 鎖定、NVS | 下降速率低於此值 = DESCENT_CHUTE |
-| 29 | `CHUTE_HYST_CMS` | 開傘判定遲滯 | u16 | 1 | cm/s | 0–1000 | 200 | 2 | 鎖定、NVS |  |
-| 30 | `LANDED_ALT_CM` | 落地高度變化門檻 | u16 | 1 | cm | 20–2000 | 200 | 2 | 鎖定、NVS |  |
-| 31 | `LANDED_ACC_TOL_MG` | 落地加速度容許 | u16 | 1 | mg | 20–1000 | 150 | 2 | 鎖定、NVS | 與 1 g 的差 |
-| 32 | `LANDED_HOLD_MS` | 落地判定持續時間 | u16 | 1 | ms | 500–30000 | 5000 | 2 | 鎖定、NVS |  |
-| 33 | `RECOVERED_ACC_MG` | 回收判定加速度 | u16 | 1 | mg | 50–2000 | 300 | 2 | 鎖定、NVS | 與 1 g 的差超過此值視為被拿起 |
-| 34 | `STILL_ACC_TOL_MG` | 靜止判定加速度 | u16 | 1 | mg | 5–200 | 30 | 2 | 鎖定、NVS | 陀螺儀零點修正與地面歸零用 |
+| ID | Name | 中文 | Type | Scale | Unit | Range | Default | Flags | Note |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 20 | `LAUNCH_ACC_MG` | 發射加速度門檻 | u16 | 1 | mg | 1500–16000 | 3000 | 鎖定、NVS | 軸向比力（含 1 g） |
+| 21 | `LAUNCH_HOLD_MS` | 發射判定持續時間 | u16 | 1 | ms | 20–1000 | 100 | 鎖定、NVS |  |
+| 22 | `BURNOUT_ACC_MG` | 燃畢加速度門檻 | i16 | 1 | mg | -2000–2000 | 500 | 鎖定、NVS |  |
+| 23 | `BURNOUT_HOLD_MS` | 燃畢判定持續時間 | u16 | 1 | ms | 20–1000 | 100 | 鎖定、NVS |  |
+| 24 | `APOGEE_LOCKOUT_MS` | 頂點判定鎖定時間 | u16 | 1 | ms | 0–30000 | 1500 | 鎖定、NVS | BOOST 起算，這段時間內不判斷頂點 |
+| 25 | `APOGEE_DROP_CM` | 頂點下降門檻 | u16 | 1 | cm | 10–2000 | 150 | 鎖定、NVS | 低於最高高度多少視為過頂點 |
+| 26 | `APOGEE_HOLD_MS` | 頂點判定持續時間 | u16 | 1 | ms | 0–2000 | 200 | 鎖定、NVS |  |
+| 27 | `DESCENT_CONFIRM_CM` | 下降確認門檻 | u16 | 1 | cm | 50–5000 | 300 | 鎖定、NVS | 低於最高高度多少離開 APOGEE |
+| 28 | `CHUTE_SPEED_CMS` | 開傘下降速率門檻 | u16 | 1 | cm/s | 100–5000 | 1500 | 鎖定、NVS | 下降速率低於此值 = DESCENT_CHUTE |
+| 29 | `CHUTE_HYST_CMS` | 開傘判定遲滯 | u16 | 1 | cm/s | 0–1000 | 200 | 鎖定、NVS |  |
+| 30 | `LANDED_ALT_CM` | 落地高度變化門檻 | u16 | 1 | cm | 20–2000 | 200 | 鎖定、NVS |  |
+| 31 | `LANDED_ACC_TOL_MG` | 落地加速度容許 | u16 | 1 | mg | 20–1000 | 150 | 鎖定、NVS | 與 1 g 的差 |
+| 32 | `LANDED_HOLD_MS` | 落地判定持續時間 | u16 | 1 | ms | 500–30000 | 5000 | 鎖定、NVS |  |
+| 33 | `RECOVERED_ACC_MG` | 回收判定加速度 | u16 | 1 | mg | 50–2000 | 300 | 鎖定、NVS | 與 1 g 的差超過此值視為被拿起 |
+| 34 | `STILL_ACC_TOL_MG` | 靜止判定加速度 | u16 | 1 | mg | 5–200 | 30 | 鎖定、NVS | 陀螺儀零點修正與地面歸零用 |
 
 ### 機上濾波 `filter`（50–59）
 
-| ID | Name | 中文 | Type | Scale | Unit | Range | Default | Level | Flags | Note |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| 50 | `BARO_FILTER_ALPHA` | 氣壓濾波係數 | u8 | 0.00390625 |  | 1–255 | 51 | 2 | 鎖定、NVS | 新樣本權重；越小越平滑、延遲越大 |
-| 51 | `ACC_FILTER_ALPHA` | 加速度濾波係數 | u8 | 0.00390625 |  | 1–255 | 128 | 2 | 鎖定、NVS |  |
-| 52 | `VEL_FUSION_ALPHA` | 速度融合係數 | u8 | 0.00390625 |  | 1–255 | 230 | 2 | 鎖定、NVS | 加速度積分的權重；其餘為氣壓微分 |
+| ID | Name | 中文 | Type | Scale | Unit | Range | Default | Flags | Note |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 50 | `BARO_FILTER_ALPHA` | 氣壓濾波係數 | u8 | 0.00390625 |  | 1–255 | 51 | 鎖定、NVS | 新樣本權重；越小越平滑、延遲越大 |
+| 51 | `ACC_FILTER_ALPHA` | 加速度濾波係數 | u8 | 0.00390625 |  | 1–255 | 128 | 鎖定、NVS |  |
+| 52 | `VEL_FUSION_ALPHA` | 速度融合係數 | u8 | 0.00390625 |  | 1–255 | 230 | 鎖定、NVS | 加速度積分的權重；其餘為氣壓微分 |
 
 ### 取樣與記錄 `log`（60–79）
 
-| ID | Name | 中文 | Type | Scale | Unit | Range | Default | Level | Flags | Note |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| 60 | `LOG_ENABLE` | 記錄數據 | bool | 1 |  | 0–1 | 0 | 2 | 鎖定、NVS | ARMED 起強制開啟 |
-| 61 | `IMU_HZ_GROUND` | IMU 取樣率（地面） | u16 | 1 | Hz | 1–1000 | 10 | 2 | 鎖定、NVS |  |
-| 62 | `BARO_HZ_GROUND` | 氣壓取樣率（地面） | u8 | 1 | Hz | 1–100 | 10 | 2 | 鎖定、NVS |  |
-| 63 | `IMU_HZ_ARMED` | IMU 取樣率（待射） | u16 | 1 | Hz | 10–1000 | 100 | 2 | 鎖定、NVS |  |
-| 64 | `BARO_HZ_ARMED` | 氣壓取樣率（待射） | u8 | 1 | Hz | 10–100 | 50 | 2 | 鎖定、NVS |  |
-| 65 | `IMU_HZ_FLIGHT` | IMU 取樣率（飛行） | u16 | 1 | Hz | 50–1000 | 200 | 2 | 鎖定、NVS |  |
-| 66 | `BARO_HZ_FLIGHT` | 氣壓取樣率（飛行） | u8 | 1 | Hz | 10–100 | 50 | 2 | 鎖定、NVS |  |
-| 67 | `ARMED_LOG_HZ` | 待射寫入率 | u8 | 1 | Hz | 1–50 | 1 | 2 | 鎖定、NVS | ARMED 時寫入 SD 的降頻數據 |
-| 68 | `PRETRIGGER_MS` | 發射前保留時間 | u16 | 1 | ms | 0–5000 | 1000 | 2 | 鎖定、NVS | 實際上限 = 環形緩衝筆數 ÷ 待射記錄率，超過時自動截短 |
-| 69 | `FLUSH_GROUND_S` | 地面寫入間隔 | u8 | 1 | s | 5–60 | 20 | 2 | 鎖定、NVS |  |
-| 70 | `FLUSH_FLIGHT_MS` | 飛行寫入間隔 | u16 | 1 | ms | 200–5000 | 1000 | 2 | 鎖定、NVS |  |
+| ID | Name | 中文 | Type | Scale | Unit | Range | Default | Flags | Note |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 60 | `LOG_ENABLE` | 記錄數據 | bool | 1 |  | 0–1 | 0 | 鎖定、NVS | ARMED 起強制開啟 |
+| 61 | `IMU_HZ_GROUND` | IMU 取樣率（地面） | u16 | 1 | Hz | 1–1000 | 10 | 鎖定、NVS |  |
+| 62 | `BARO_HZ_GROUND` | 氣壓取樣率（地面） | u8 | 1 | Hz | 1–100 | 10 | 鎖定、NVS |  |
+| 63 | `IMU_HZ_ARMED` | IMU 取樣率（待射） | u16 | 1 | Hz | 10–1000 | 100 | 鎖定、NVS |  |
+| 64 | `BARO_HZ_ARMED` | 氣壓取樣率（待射） | u8 | 1 | Hz | 10–100 | 50 | 鎖定、NVS |  |
+| 65 | `IMU_HZ_FLIGHT` | IMU 取樣率（飛行） | u16 | 1 | Hz | 50–1000 | 200 | 鎖定、NVS |  |
+| 66 | `BARO_HZ_FLIGHT` | 氣壓取樣率（飛行） | u8 | 1 | Hz | 10–100 | 50 | 鎖定、NVS |  |
+| 67 | `ARMED_LOG_HZ` | 待射寫入率 | u8 | 1 | Hz | 1–50 | 1 | 鎖定、NVS | ARMED 時寫入 SD 的降頻數據 |
+| 68 | `PRETRIGGER_MS` | 發射前保留時間 | u16 | 1 | ms | 0–5000 | 1000 | 鎖定、NVS | 實際上限 = 環形緩衝筆數 ÷ 待射記錄率，超過時自動截短 |
+| 69 | `FLUSH_GROUND_S` | 地面寫入間隔 | u8 | 1 | s | 5–60 | 20 | 鎖定、NVS |  |
+| 70 | `FLUSH_FLIGHT_MS` | 飛行寫入間隔 | u16 | 1 | ms | 200–5000 | 1000 | 鎖定、NVS |  |
 
 ### 通訊 `link`（80–89）
 
-| ID | Name | 中文 | Type | Scale | Unit | Range | Default | Level | Flags | Note |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| 81 | `WIFI_MAX_CLIENTS` | WiFi 最大連線數 | u8 | 1 |  | 1–8 | 4 | 2 | 鎖定、NVS | 重開機後生效 |
-| 82 | `TLM_HZ_GROUND` | 遙測頻率（地面） | u8 | 1 | Hz | 1–20 | 10 | 2 | 鎖定、NVS |  |
-| 83 | `TLM_HZ_ARMED` | 遙測頻率（待射） | u8 | 1 | Hz | 1–20 | 5 | 2 | 鎖定、NVS |  |
-| 84 | `TLM_HZ_FLIGHT` | 遙測頻率（飛行） | u8 | 1 | Hz | 1–10 | 2 | 2 | 鎖定、NVS |  |
+| ID | Name | 中文 | Type | Scale | Unit | Range | Default | Flags | Note |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 81 | `WIFI_MAX_CLIENTS` | WiFi 最大連線數 | u8 | 1 |  | 1–8 | 4 | 鎖定、NVS | 重開機後生效 |
+| 82 | `TLM_HZ_GROUND` | 遙測頻率（地面） | u8 | 1 | Hz | 1–20 | 10 | 鎖定、NVS |  |
+| 83 | `TLM_HZ_ARMED` | 遙測頻率（待射） | u8 | 1 | Hz | 1–20 | 5 | 鎖定、NVS |  |
+| 84 | `TLM_HZ_FLIGHT` | 遙測頻率（飛行） | u8 | 1 | Hz | 1–10 | 2 | 鎖定、NVS |  |
 
 ### 校準 `cal`（90–119）
 
-| ID | Name | 中文 | Type | Scale | Unit | Range | Default | Level | Flags | Note |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| 90 | `IMU_AXIS_UP` | IMU 朝上軸 | enum:axis | 1 |  | 0–5 | 2 | 2 | 鎖定、NVS | 預設 +Y |
-| 91 | `IMU_AXIS_FWD` | IMU 正面軸 | enum:axis | 1 |  | 0–5 | 0 | 2 | 鎖定、NVS | 指向基準尾翼；須與朝上軸垂直 |
-| 92 | `ACC_OFS_X` | 加速度偏移 X | i16 | 1 | LSB | -2000–2000 | 0 | 2 | 鎖定、NVS、校準 |  |
-| 93 | `ACC_OFS_Y` | 加速度偏移 Y | i16 | 1 | LSB | -2000–2000 | 0 | 2 | 鎖定、NVS、校準 |  |
-| 94 | `ACC_OFS_Z` | 加速度偏移 Z | i16 | 1 | LSB | -2000–2000 | 0 | 2 | 鎖定、NVS、校準 |  |
-| 95 | `ACC_GAIN_X` | 加速度比例 X | u16 | 0.0001 |  | 9000–11000 | 10000 | 2 | 鎖定、NVS、校準 |  |
-| 96 | `ACC_GAIN_Y` | 加速度比例 Y | u16 | 0.0001 |  | 9000–11000 | 10000 | 2 | 鎖定、NVS、校準 |  |
-| 97 | `ACC_GAIN_Z` | 加速度比例 Z | u16 | 0.0001 |  | 9000–11000 | 10000 | 2 | 鎖定、NVS、校準 |  |
-| 98 | `GYRO_BIAS_X` | 陀螺儀零點 X | i16 | 1 | LSB | -511–511 | 0 | 2 | 鎖定 | 靜止時自動更新，不寫 NVS；±511 LSB ≈ ±31 °/s，涵蓋 datasheet 初始零點 ±20 °/s |
-| 99 | `GYRO_BIAS_Y` | 陀螺儀零點 Y | i16 | 1 | LSB | -511–511 | 0 | 2 | 鎖定 |  |
-| 100 | `GYRO_BIAS_Z` | 陀螺儀零點 Z | i16 | 1 | LSB | -511–511 | 0 | 2 | 鎖定 |  |
-| 101 | `QNH` | 海平面氣壓 | u16 | 0.1 | hPa | 9000–11000 | 10132 | 2 | 鎖定、NVS | MCC 依 Open-Meteo 自動填入 |
-| 102 | `VBAT_R_TOP` | 分壓上電阻 R3 | u16 | 10 | Ω | 100–65000 | 10000 | 2 | 鎖定、NVS、校準 | 預設 100 kΩ，請實測 |
-| 103 | `VBAT_R_BOTTOM` | 分壓下電阻 R6 | u16 | 10 | Ω | 100–65000 | 4700 | 2 | 鎖定、NVS、校準 | 預設 47 kΩ，請實測 |
-| 104 | `VBAT_ADC_GAIN` | ADC 比例修正 | u16 | 0.0001 |  | 9000–11000 | 10000 | 2 | 鎖定、NVS、校準 |  |
-| 105 | `VBAT_ADC_OFS` | ADC 偏移修正 | i16 | 1 | mV | -500–500 | 0 | 2 | 鎖定、NVS、校準 |  |
+| ID | Name | 中文 | Type | Scale | Unit | Range | Default | Flags | Note |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 90 | `IMU_AXIS_UP` | IMU 朝上軸 | enum:axis | 1 |  | 0–5 | 2 | 鎖定、NVS | 預設 +Y |
+| 91 | `IMU_AXIS_FWD` | IMU 正面軸 | enum:axis | 1 |  | 0–5 | 0 | 鎖定、NVS | 指向基準尾翼；須與朝上軸垂直 |
+| 92 | `ACC_OFS_X` | 加速度偏移 X | i16 | 1 | LSB | -2000–2000 | 0 | 鎖定、NVS、校準 |  |
+| 93 | `ACC_OFS_Y` | 加速度偏移 Y | i16 | 1 | LSB | -2000–2000 | 0 | 鎖定、NVS、校準 |  |
+| 94 | `ACC_OFS_Z` | 加速度偏移 Z | i16 | 1 | LSB | -2000–2000 | 0 | 鎖定、NVS、校準 |  |
+| 95 | `ACC_GAIN_X` | 加速度比例 X | u16 | 0.0001 |  | 9000–11000 | 10000 | 鎖定、NVS、校準 |  |
+| 96 | `ACC_GAIN_Y` | 加速度比例 Y | u16 | 0.0001 |  | 9000–11000 | 10000 | 鎖定、NVS、校準 |  |
+| 97 | `ACC_GAIN_Z` | 加速度比例 Z | u16 | 0.0001 |  | 9000–11000 | 10000 | 鎖定、NVS、校準 |  |
+| 98 | `GYRO_BIAS_X` | 陀螺儀零點 X | i16 | 1 | LSB | -511–511 | 0 | 鎖定 | 靜止時自動更新，不寫 NVS；±511 LSB ≈ ±31 °/s，涵蓋 datasheet 初始零點 ±20 °/s |
+| 99 | `GYRO_BIAS_Y` | 陀螺儀零點 Y | i16 | 1 | LSB | -511–511 | 0 | 鎖定 |  |
+| 100 | `GYRO_BIAS_Z` | 陀螺儀零點 Z | i16 | 1 | LSB | -511–511 | 0 | 鎖定 |  |
+| 101 | `QNH` | 海平面氣壓 | u16 | 0.1 | hPa | 9000–11000 | 10132 | 鎖定、NVS | MCC 依 Open-Meteo 自動填入 |
+| 102 | `VBAT_R_TOP` | 分壓上電阻 R3 | u16 | 10 | Ω | 100–65000 | 10000 | 鎖定、NVS、校準 | 預設 100 kΩ，請實測 |
+| 103 | `VBAT_R_BOTTOM` | 分壓下電阻 R6 | u16 | 10 | Ω | 100–65000 | 4700 | 鎖定、NVS、校準 | 預設 47 kΩ，請實測 |
+| 104 | `VBAT_ADC_GAIN` | ADC 比例修正 | u16 | 0.0001 |  | 9000–11000 | 10000 | 鎖定、NVS、校準 |  |
+| 105 | `VBAT_ADC_OFS` | ADC 偏移修正 | i16 | 1 | mV | -500–500 | 0 | 鎖定、NVS、校準 |  |
 
 ### 系統 `sys`（120–139）
 
-| ID | Name | 中文 | Type | Scale | Unit | Range | Default | Level | Flags | Note |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| 120 | `BUZZER_ENABLE` | 蜂鳴器開關 | bool | 1 |  | 0–1 | 1 | 2 | 鎖定、NVS |  |
-| 121 | `SLEEP_WAKE_S` | 休眠喚醒間隔 | u16 | 1 | s | 2–3600 | 10 | 2 | 鎖定、NVS | 一般休眠時多久醒來檢查一次 |
-| 122 | `VBAT_CAUTION_MV` | 電池低電壓警告 | u16 | 1 | mV | 6000–8400 | 7000 | 2 | 鎖定、NVS |  |
-| 123 | `VBAT_WARNING_MV` | 電池危險電壓 | u16 | 1 | mV | 6000–8400 | 6600 | 2 | 鎖定、NVS |  |
+| ID | Name | 中文 | Type | Scale | Unit | Range | Default | Flags | Note |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 120 | `BUZZER_ENABLE` | 蜂鳴器開關 | bool | 1 |  | 0–1 | 1 | 鎖定、NVS |  |
+| 121 | `SLEEP_WAKE_S` | 休眠喚醒間隔 | u16 | 1 | s | 2–3600 | 10 | 鎖定、NVS | 一般休眠時多久醒來檢查一次 |
+| 122 | `VBAT_CAUTION_MV` | 電池低電壓警告 | u16 | 1 | mV | 6000–8400 | 7000 | 鎖定、NVS |  |
+| 123 | `VBAT_WARNING_MV` | 電池危險電壓 | u16 | 1 | mV | 6000–8400 | 6600 | 鎖定、NVS |  |
 
 ## 4. Commands
 
-| ID | Name | 中文 | Level | 確認碼 | States | Args | Reply | Note |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `0x01` | `HELLO` | 宣告 MCC | 1 |  | 全部 | `protocol_version` u16 | `is_mcc` bool | WiFi 上第一個通過的成為 MCC，其餘視為 viewer；之後航電送 HEADER → PARAM_DUMP → STATUS |
-| `0x02` | `GET_ALL` | 讀取全部參數 | 1 |  | 全部 |  |  | 回 ACK 後送 PARAM_DUMP |
-| `0x03` | `SET_PARAM` | 修改參數 | param |  | 全部 | `param_id` u8、`value` i32 |  | 權限依參數；confirm 參數需確認碼 |
-| `0x04` | `PARAM_DEFAULT` | 恢復預設參數 | 3 | ✓ | IDLE、STANDBY |  |  | 恢復前的參數另存為「上次的參數」 |
-| `0x05` | `PARAM_LAST` | 載入上次參數 | 2 |  | IDLE、STANDBY |  |  | 載入最近一次 PARAM_DEFAULT 前的參數；沒有就不變 |
-| `0x10` | `MISSION_NEW` | 建立任務 | 1 |  | IDLE | `unix_ms` u64、`utc_offset_min` i16、`purpose` enum:purpose、`auth_enabled` bool、`param_source` enum:param_source | `file_name` str8 | 新任務的指揮組密碼放在 CMD.password；之後用 MISSION_INFO 補上文字 |
-| `0x13` | `MISSION_INFO` | 任務文字 | 3 |  | IDLE、STANDBY | `field` enum:text_field、`role` enum:role、`text` str8 |  | 每次一項；寫成一筆 HEADER_TEXT；必須已有任務 |
-| `0x11` | `MISSION_END` | 結束任務 | 3 | ✓ | STANDBY、ARMED、BOOST、COAST、APOGEE、DESCENT_FREEFALL、DESCENT_CHUTE、LANDED、RECOVERED |  |  |  |
-| `0x12` | `TIME_SYNC` | 同步電腦時間 | 1 |  | 全部 | `unix_ms` u64 |  |  |
-| `0x20` | `ARM` | 進入待射 | 3 | ✓ | STANDBY |  |  | 需 IMU、氣壓計、SD 正常（HIL 時不檢查感測器） |
-| `0x21` | `DISARM` | 解除待射 | 3 |  | ARMED |  |  |  |
-| `0x22` | `NOGO` | 中止 | 1 |  | ARMED |  |  | 立即生效，不需確認 |
-| `0x23` | `TEST_FIRE` | 測試點火 | 3 | ✓ | STANDBY |  |  | 離架插銷必須已拔出（否則 SAFETY）；不需 RECOVERY_ENABLE；持續 PYRO_FIRE_MS |
-| `0x24` | `REQUEST_CONFIRM` | 索取確認碼 | 1 |  | 全部 | `for_cmd` u8 | `code` u32 | 6 位數，30 s 有效、只能用一次、只對 for_cmd 有效 |
-| `0x30` | `FILE_LIST` | 檔案清單 | 2 |  | IDLE、STANDBY、LANDED、RECOVERED、COMPLETE | `start` u8 | `total` u8、`entries` list: size u32 + name str8，放得下幾筆就幾筆 |  |
-| `0x31` | `FILE_GET` | 下載檔案 | 2 |  | IDLE、STANDBY、LANDED、RECOVERED、COMPLETE | `offset` u32、`name` str8 | `size` u32 | 之後連續送 FILE_CHUNK 給發出指令的連線；WiFi 也可用 HTTP GET /files/<name> |
-| `0x32` | `FILE_STOP` | 停止下載 | 1 |  | 全部 |  |  |  |
-| `0x40` | `SLEEP` | 休眠 | 2 |  | IDLE、STANDBY |  |  |  |
-| `0x41` | `SLEEP_TIMED` | 定時休眠 | 3 | ✓ | IDLE、STANDBY | `seconds` u32 |  |  |
-| `0x42` | `REBOOT` | 重新開機 | 3 | ✓ | IDLE、STANDBY、LANDED、RECOVERED、COMPLETE |  |  |  |
-| `0x50` | `CAL_GYRO` | 陀螺儀零點校正 | 2 |  | IDLE、STANDBY |  | `gx` i16、`gy` i16、`gz` i16 | 須靜止，取 1 s 平均 |
-| `0x51` | `CAL_ACC_SAMPLE` | 加速度計取樣 | 2 |  | IDLE、STANDBY | `face` enum:axis | `ax` i16、`ay` i16、`az` i16 | 六面校準精靈每一面呼叫一次，回傳 1 s 原始平均值 |
-| `0x52` | `CAL_VBAT_SAMPLE` | 電壓取樣 | 2 |  | IDLE、STANDBY |  | `pin_mv` u16、`vbat_mv` u16 | pin_mv 為未修正的 ADC 腳位電壓，MCC 計算修正係數 |
-| `0x60` | `HIL_START` | 開始硬體模擬 | 3 | ✓ | STANDBY |  |  | 感測器改用注入數據，離架只靠加速度判斷；點火仍需實體插銷已拔出＋RECOVERY_ENABLE；之後仍需 ARM |
-| `0x61` | `HIL_STOP` | 停止硬體模擬 | 1 |  | 全部 |  |  | 回到 LIVE；ARMED..RECOVERED 時回到 STANDBY |
+| ID | Name | 中文 | 密碼＋確認碼 | States | Args | Reply | Note |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `0x01` | `HELLO` | 宣告 MCC |  | 全部 | `protocol_version` u16 | `is_mcc` bool | WiFi 上第一個通過的成為 MCC，其餘視為 viewer；之後航電送 HEADER → PARAM_DUMP → STATUS |
+| `0x02` | `GET_ALL` | 讀取全部參數 |  | 全部 |  |  | 回 ACK 後送 PARAM_DUMP |
+| `0x03` | `SET_PARAM` | 修改參數 |  | 全部 | `param_id` u8、`value` i32 |  | confirm 參數需密碼＋確認碼 |
+| `0x04` | `PARAM_DEFAULT` | 恢復預設參數 | ✓ | IDLE、STANDBY |  |  | 恢復前的參數另存為「上次的參數」 |
+| `0x05` | `PARAM_LAST` | 載入上次參數 |  | IDLE、STANDBY |  |  | 載入最近一次 PARAM_DEFAULT 前的參數；沒有就不變 |
+| `0x10` | `MISSION_NEW` | 建立任務 |  | IDLE | `unix_ms` u64、`utc_offset_min` i16、`purpose` enum:purpose、`param_source` enum:param_source | `file_name` str8 | 新任務的密碼放在 CMD.password（不可為 0）；之後用 MISSION_INFO 補上文字 |
+| `0x13` | `MISSION_INFO` | 任務文字 |  | IDLE、STANDBY | `field` enum:text_field、`text` str8 |  | 每次一項；寫成一筆 HEADER_TEXT；必須已有任務 |
+| `0x11` | `MISSION_END` | 結束任務 | ✓ | STANDBY、ARMED、BOOST、COAST、APOGEE、DESCENT_FREEFALL、DESCENT_CHUTE、LANDED、RECOVERED |  |  |  |
+| `0x12` | `TIME_SYNC` | 同步電腦時間 |  | 全部 | `unix_ms` u64 |  |  |
+| `0x20` | `ARM` | 進入待射 | ✓ | STANDBY |  |  | 需 IMU、氣壓計、SD 正常（HIL 時不檢查感測器） |
+| `0x21` | `DISARM` | 解除待射 |  | ARMED |  |  |  |
+| `0x22` | `NOGO` | 中止 |  | ARMED |  |  | 立即生效，不需確認 |
+| `0x23` | `TEST_FIRE` | 測試點火 | ✓ | STANDBY |  |  | 離架插銷必須已拔出（否則 SAFETY）；不需 RECOVERY_ENABLE；持續 PYRO_FIRE_MS |
+| `0x24` | `REQUEST_CONFIRM` | 索取確認碼 |  | 全部 | `for_cmd` u8 | `code` u32 | 6 位數，30 s 有效、只能用一次、只對 for_cmd 有效 |
+| `0x30` | `FILE_LIST` | 檔案清單 |  | IDLE、STANDBY、LANDED、RECOVERED、COMPLETE | `start` u8 | `total` u8、`entries` list: size u32 + name str8，放得下幾筆就幾筆 |  |
+| `0x31` | `FILE_GET` | 下載檔案 |  | IDLE、STANDBY、LANDED、RECOVERED、COMPLETE | `offset` u32、`name` str8 | `size` u32 | 之後連續送 FILE_CHUNK 給發出指令的連線；WiFi 也可用 HTTP GET /files/<name> |
+| `0x32` | `FILE_STOP` | 停止下載 |  | 全部 |  |  |  |
+| `0x40` | `SLEEP` | 休眠 |  | IDLE、STANDBY |  |  |  |
+| `0x41` | `SLEEP_TIMED` | 定時休眠 | ✓ | IDLE、STANDBY | `seconds` u32 |  |  |
+| `0x42` | `REBOOT` | 重新開機 | ✓ | IDLE、STANDBY、LANDED、RECOVERED、COMPLETE |  |  |  |
+| `0x50` | `CAL_GYRO` | 陀螺儀零點校正 |  | IDLE、STANDBY |  | `gx` i16、`gy` i16、`gz` i16 | 須靜止，取 1 s 平均 |
+| `0x51` | `CAL_ACC_SAMPLE` | 加速度計取樣 |  | IDLE、STANDBY | `face` enum:axis | `ax` i16、`ay` i16、`az` i16 | 六面校準精靈每一面呼叫一次，回傳 1 s 原始平均值 |
+| `0x52` | `CAL_VBAT_SAMPLE` | 電壓取樣 |  | IDLE、STANDBY |  | `pin_mv` u16、`vbat_mv` u16 | pin_mv 為未修正的 ADC 腳位電壓，MCC 計算修正係數 |
+| `0x60` | `HIL_START` | 開始硬體模擬 | ✓ | STANDBY |  |  | 感測器改用注入數據，離架只靠加速度判斷；點火仍需實體插銷已拔出＋RECOVERY_ENABLE；之後仍需 ARM |
+| `0x61` | `HIL_STOP` | 停止硬體模擬 |  | 全部 |  |  | 回到 LIVE；ARMED..RECOVERED 時回到 STANDBY |
 
 ## 5. Events
 
@@ -222,7 +222,7 @@ u16 = `[domain 4 bit][severity 2 bit][code 10 bit]`
 | ID | Name | 中文 | 說明 | 離開條件 |
 | :--- | :--- | :--- | :--- | :--- |
 | 0 | `IDLE` | 閒置 | 沒有任務，只等待建立任務（有線或無線） | 建立任務 → STANDBY |
-| 1 | `STANDBY` | 待發 | 有任務、等待上架；可設定參數、校準、測試點火 | 指揮組 ARM＋確認 → ARMED |
+| 1 | `STANDBY` | 待發 | 有任務、等待上架；可設定參數、校準、測試點火 | ARM＋密碼＋確認碼 → ARMED |
 | 2 | `ARMED` | 待射 | 隨時可發射，參數全部鎖定 | 軸向比力超過 LAUNCH_ACC_MG 持續 LAUNCH_HOLD_MS → BOOST；NO-GO / DISARM → STANDBY |
 | 3 | `BOOST` | 動力飛行 | 馬達推進中；備援計時器從這裡開始 | 軸向比力低於 BURNOUT_ACC_MG 持續 BURNOUT_HOLD_MS → COAST |
 | 4 | `COAST` | 慣性爬升 | 推進結束，仍在上升 | BOOST 後 APOGEE_LOCKOUT_MS 起，高度比最高點低 APOGEE_DROP_CM 持續 APOGEE_HOLD_MS；或備援計時器 APOGEE_PREDICT_MS＋BACKUP_DELAY_MS → APOGEE |
@@ -248,24 +248,6 @@ u16 = `[domain 4 bit][severity 2 bit][code 10 bit]`
 | 1 | `SERIAL` | 有線 |
 | 2 | `WIFI` | 無線 |
 
-### `level`
-
-| ID | Name | 中文 |
-| :--- | :--- | :--- |
-| 1 | `OBSERVER` | 觀測員 |
-| 2 | `OPERATOR` | 操作員 |
-| 3 | `COMMAND` | 指揮組 |
-
-### `role`
-
-| ID | Name | 中文 |
-| :--- | :--- | :--- |
-| 0 | `RSO` | 安全官 |
-| 1 | `MD` | 執行官 |
-| 2 | `FD` | 飛控主任（MCC 負責人） |
-| 3 | `OFC` | 幹部 |
-| 4 | `AUTH` | 授權使用者 |
-
 ### `purpose`
 
 | ID | Name | 中文 |
@@ -281,8 +263,7 @@ u16 = `[domain 4 bit][severity 2 bit][code 10 bit]`
 | :--- | :--- | :--- |
 | 0 | `MISSION_NAME` | 任務名稱 |
 | 1 | `LOCATION` | 地點 |
-| 2 | `COMMANDER` | 指揮組成員（role 有效） |
-| 3 | `OPERATOR` | 操作員（出現順序 = 操作員 id，從 1 起算） |
+| 4 | `LEAD` | 負責人 |
 
 ### `param_source`
 
@@ -329,7 +310,7 @@ u16 = `[domain 4 bit][severity 2 bit][code 10 bit]`
 | ID | Name | 中文 |
 | :--- | :--- | :--- |
 | 0 | `OK` | 成功 |
-| 1 | `DENIED` | 權限不足或密碼錯誤 |
+| 1 | `DENIED` | 密碼錯誤，或觀眾送出指令 |
 | 2 | `BAD_CONFIRM` | 確認碼錯誤或過期 |
 | 3 | `LOCKED` | 參數已鎖定（ARMED 之後） |
 | 4 | `OUT_OF_RANGE` | 超出範圍 |

@@ -27,9 +27,9 @@ CRC16 = CRC-16/CCITT-FALSE，計算範圍 TYPE..PAYLOAD
 
 | Type | Name | Payload（不含 `t`） | 頻率 |
 | :-: | :--- | :--- | :--- |
-| `0x01` | `HEADER` | 格式版本 u16、建立時間（Unix ms u64）、時區 i16（分鐘）、目的 u8、權限管理 bool、感測器設定（`acc_fs_g`、`gyro_fs_dps`、`imu_dlpf_cfg`、BMP280 `ctrl_meas` / `config` 暫存器值） | 建立任務時，檔案第一筆 |
-| `0x04` | `HEADER_TEXT` | 種類 u8（任務名稱 / 地點 / 指揮組 / 操作員）、職位 u8、文字 str8（UTF-8） | 每項一筆，由 `MISSION_INFO` 指令產生 |
-| `0x02` | `PARAM` | 參數 id u8、舊值 i32、新值 i32、操作員 id u8 | 每次修改 |
+| `0x01` | `HEADER` | 格式版本 u16、建立時間（Unix ms u64）、時區 i16（分鐘）、目的 u8、感測器設定（`acc_fs_g`、`gyro_fs_dps`、`imu_dlpf_cfg`、BMP280 `ctrl_meas` / `config` 暫存器值） | 建立任務時，檔案第一筆 |
+| `0x04` | `HEADER_TEXT` | 種類 u8（任務名稱 / 地點 / 負責人）、文字 str8（UTF-8） | 每項一筆，由 `MISSION_INFO` 指令產生 |
+| `0x02` | `PARAM` | 參數 id u8、舊值 i32、新值 i32 | 每次修改 |
 | `0x10` | `SENSOR` | ax ay az gx gy gz：i16 × 6（MPU6050 原始值）；氣壓 u32（Pa × 256，Bosch Q24.8）；溫度 i16（0.01 °C） | 記錄率 = min(IMU 取樣率, 氣壓取樣率) |
 | `0x12` | `POWER` | 電池電壓 u16（mV） | 低頻 |
 | `0x13` | `STATUS` | 狀態 u8、mode u8、旗標 u16（離架插銷、LED1、LED2、RECOVERY 腳、RECOVERY_ENABLE、記錄中、NO-GO、SD / IMU / 氣壓正常、未校準、已決定點火；bit10、bit13 保留不用） | 狀態或旗標改變時＋1 Hz 心跳 |
@@ -39,7 +39,7 @@ CRC16 = CRC-16/CCITT-FALSE，計算範圍 TYPE..PAYLOAD
 通訊專用（不寫入 SD）：
 | Type | Name | 方向 | 說明 |
 | :-: | :--- | :--- | :--- |
-| `0x80` | `CMD` | MCC → 航電 | 指令 id u8、權限憑證、參數 |
+| `0x80` | `CMD` | MCC → 航電 | 指令 id u8、密碼雜湊、確認碼、參數 |
 | `0x81` | `HEARTBEAT` | MCC → 航電 | MCC 連線判定 |
 | `0x82` | `ACK` / `NAK` | 航電 → MCC | 指令結果與錯誤碼 |
 | `0x83` | `HIL_IMU` | MCC → 航電 | HIL 注入的 IMU 原始值，依 IMU 取樣率 |
@@ -129,12 +129,11 @@ CRC16 = CRC-16/CCITT-FALSE，計算範圍 TYPE..PAYLOAD
 - MCC 每秒送 `HEARTBEAT`；3 s 沒收到 serial 的 record 視為 serial 斷線（`LINK_CHANGE`）。
 - 傳輸量不足時的優先順序：`ACK` / `PARAM` > `STATUS` / `EVENT` > 感測器數據（降頻）。
 - 重新連線時：航電先送 `HEADER` 與完整參數，再開始送數據。
-- **權限驗證在航電端**：危險指令必須帶指揮組憑證與確認碼；操作員指令帶操作員 id。
-  - 任務開啟權限管理時：指揮組指令需 `operator = 0xFF` 且密碼雜湊相符；操作員指令需 id 在名單內（1..N）或指揮組。
-  - 密碼雜湊 = 密碼 UTF-8 字串的 CRC32（與 zlib / Python `zlib.crc32` 相同），由 MCC 計算；空密碼為 0。
-  - 沒有任務、或任務關閉權限管理時：不檢查密碼與操作員，但確認碼照常需要。
-  - 建立任務：`MISSION_NEW`（時間、時區、目的、權限開關、參數來源；新密碼放在 `CMD.password`）→ 逐項 `MISSION_INFO`（任務名稱、地點、指揮組、操作員）。分開送是因為名單可能超過一筆 record 的 255 bytes。
-- **確認碼**：航電以 `esp_random()` 產生 6 位數，30 s 有效、只能用一次，用來防止誤觸（真正的身分驗證是指揮組密碼）。
+- **沒有權限分級**（v4 刪除觀測員 / 操作員 / 指揮組）；密碼驗證在航電端：危險指令與危險參數（`protocol.yaml` 的 `confirm`）必須帶任務密碼與確認碼，其餘指令不檢查。
+  - 有任務時：`CMD.password` 須等於建立任務時的密碼雜湊，否則回 `DENIED`；沒有任務時只檢查確認碼。
+  - 密碼雜湊 = 密碼 UTF-8 字串的 CRC32（與 zlib / Python `zlib.crc32` 相同），由 MCC 計算；密碼必填（雜湊為 0 時 `MISSION_NEW` 回 `OUT_OF_RANGE`）。
+  - 建立任務：`MISSION_NEW`（時間、時區、目的、參數來源；新密碼放在 `CMD.password`）→ 逐項 `MISSION_INFO`（任務名稱、地點、負責人）。
+- **確認碼**：航電以 `esp_random()` 產生 6 位數，30 s 有效、只能用一次、只對指定指令有效，用來防止誤觸與過期的指令；密碼確認是負責人在操作。
 
 ## 9. 遙測內容
 ### 9.1 Serial

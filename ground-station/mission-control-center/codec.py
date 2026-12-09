@@ -48,7 +48,7 @@ def crc16(data, crc=0xFFFF):
 
 
 def password_hash(text):
-    """指揮組密碼雜湊：CRC32（zlib）of UTF-8；空字串 = 0。只防誤觸，不是加密。"""
+    """任務密碼雜湊：CRC32（zlib）of UTF-8；空字串 = 0。只防誤觸，不是加密。"""
     return zlib.crc32(text.encode("utf-8")) if text else 0
 
 
@@ -156,9 +156,9 @@ def decode(f):
     return d
 
 
-def encode_cmd(name, seq, operator=0, password=0, confirm=0, args=None, t=0):
+def encode_cmd(name, seq, password=0, confirm=0, args=None, t=0):
     c = CMD[name]
-    body = struct.pack("<BBBII", seq & 0xFF, c["id"], operator & 0xFF, password, confirm) + pack_fields(c.get("args"), args or {})
+    body = struct.pack("<BBII", seq & 0xFF, c["id"], password, confirm) + pack_fields(c.get("args"), args or {})
     return frame(REC["CMD"]["id"], t, body)
 
 

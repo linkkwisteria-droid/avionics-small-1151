@@ -53,7 +53,7 @@ class Avionics:
         self.params = {p["id"]: p["default"] for p in P["params"]}
         self.last_params = None
         self.state, self.mode = ST["IDLE"], 0
-        self.mission = None                     # {auth, password, operators}
+        self.mission = None                     # {password}
         self.header = []                        # HEADER + HEADER_TEXT（重新連線時重送）
         self.pin = False
         self.nogo = self.pyro_done = self.pyro_on = False
@@ -143,16 +143,12 @@ class Avionics:
         self.send(codec.frame(REC["ACK"]["id"], self.ms(), bytes([seq, cmd, res]) + data), to)
 
     # --- 指令（照 link.h 的順序檢查） ---
-    def authorized(self, level, op, pw):
-        m = self.mission
-        if not m or not m["auth"] or level <= 1:
-            return True
-        cmdr = op == 0xFF and pw == m["password"]
-        return cmdr if level == 3 else cmdr or 1 <= op <= m["operators"]
+    def password_ok(self, pw):   # 危險指令：有任務時須等於任務密碼
+        return not self.mission or pw == self.mission["password"]
 
     def handle_cmd(self, w, f):
-        seq, cid, op, pw, conf = struct.unpack_from("<BBBII", f, 7)
-        args = f[7 + 11:-2]
+        seq, cid, pw, conf = struct.unpack_from("<BBII", f, 7)
+        args = f[7 + 10:-2]
         d = CMD_BY_ID.get(cid)
         if w in self.wsc and cid != CMD["HELLO"]["id"] and w is not self.ws_mcc:
             return self.ack(w, seq, cid, RES["DENIED"])
@@ -160,15 +156,15 @@ class Avionics:
             return self.ack(w, seq, cid, RES["UNKNOWN"])
         if d.get("states") and self.state not in [ST[s] for s in d["states"]]:
             return self.ack(w, seq, cid, RES["BAD_STATE"])
-        level, need_conf, p = d["level"], d.get("confirm", False), None
+        need_conf, p = d.get("confirm", False), None
         name = d["name"]
         if name == "SET_PARAM":
             pid, value = struct.unpack_from("<Bi", args)
             p = PARAM_BY_ID.get(pid)
             if not p:
                 return self.ack(w, seq, cid, RES["UNKNOWN"])
-            level, need_conf = p["level"], p.get("confirm", False)
-        if not self.authorized(level, op, pw):
+            need_conf = p.get("confirm", False)
+        if need_conf and not self.password_ok(pw):
             return self.ack(w, seq, cid, RES["DENIED"])
         if need_conf:
             c = self.confirm
@@ -200,28 +196,30 @@ class Avionics:
             else:
                 old = self.params[pid]
                 self.params[pid] = value
-                self.emit("PARAM", param_id=pid, old=old, new=value, operator=op)
+                self.emit("PARAM", param_id=pid, old=old, new=value)
                 self.status()
         elif name == "PARAM_DEFAULT":
             self.last_params = dict(self.params)
             for p2 in P["params"]:
                 if self.params[p2["id"]] != p2["default"]:
-                    self.emit("PARAM", param_id=p2["id"], old=self.params[p2["id"]], new=p2["default"], operator=0xFF)
+                    self.emit("PARAM", param_id=p2["id"], old=self.params[p2["id"]], new=p2["default"])
                     self.params[p2["id"]] = p2["default"]
         elif name == "PARAM_LAST" and self.last_params:
             self.params.update(self.last_params)
             self.dump()
         elif name == "MISSION_NEW":
-            unix_ms, utc, purpose, auth, src = struct.unpack_from("<QhBBB", args)
+            unix_ms, utc, purpose, src = struct.unpack_from("<QhBB", args)
+            if not pw:
+                return self.ack(w, seq, cid, RES["OUT_OF_RANGE"])
             if src == 0:
                 self.params = {p2["id"]: p2["default"] for p2 in P["params"]}
-            self.mission = {"auth": auth, "password": pw, "operators": 0}
+            self.mission = {"password": pw}
             self.header = []
             self.t0 = time.monotonic()
             fname = time.strftime("%Y%m%d%H%M%S", time.gmtime(unix_ms / 1000 + utc * 60))
             imu, baro = P["sensors"]["imu"], P["sensors"]["baro"]
             self.emit("HEADER", format_version=P["version"], mission_created=unix_ms, utc_offset_min=utc, purpose=purpose,
-                      auth_enabled=auth, acc_fs_g=imu["acc_fs_g"], gyro_fs_dps=imu["gyro_fs_dps"], imu_dlpf_cfg=imu["dlpf_cfg"],
+                      acc_fs_g=imu["acc_fs_g"], gyro_fs_dps=imu["gyro_fs_dps"], imu_dlpf_cfg=imu["dlpf_cfg"],
                       baro_ctrl_meas=baro["osrs_t"] << 5 | baro["osrs_p"] << 2 | baro["mode"], baro_config=baro["t_sb"] << 5 | baro["filter"] << 2)
             self.emit("TIME_SYNC", unix_ms=unix_ms)
             self.dump()
@@ -233,10 +231,8 @@ class Avionics:
             if not self.mission:
                 res = RES["BAD_STATE"]
             else:
-                field, role, n = args[0], args[1], args[2]
-                self.emit("HEADER_TEXT", field=field, role=role, text=args[3:3 + n].decode("utf-8", "replace"))
-                if field == ENUM_ID["text_field"]["OPERATOR"]:
-                    self.mission["operators"] += 1
+                field, n = args[0], args[1]
+                self.emit("HEADER_TEXT", field=field, text=args[2:2 + n].decode("utf-8", "replace"))
         elif name == "MISSION_END":
             self.set_state(ST["COMPLETE"])
             self.event("MISSION_END", 7)

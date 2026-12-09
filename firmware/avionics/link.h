@@ -133,13 +133,8 @@ const CmdDef* cmdDef(uint8_t id) {
   return nullptr;
 }
 
-// 權限：任務開啟權限管理時，指揮組需密碼、操作員需在名單內；沒有任務或關閉權限管理時不檢查
-bool authorized(uint8_t level, const RecCmd& c) {
-  if (!g_missionActive || !g_mission.auth || level <= LEVEL_OBSERVER) return true;
-  bool commander = c.operator_ == 0xFF && c.password == g_mission.password;
-  if (level == LEVEL_COMMAND) return commander;
-  return commander || (c.operator_ >= 1 && c.operator_ <= g_mission.operators);
-}
+// 危險指令的密碼：有任務時須等於建立任務時的密碼；還沒有任務就只看確認碼
+bool passwordOk(const RecCmd& c) { return !g_missionActive || c.password == g_mission.password; }
 
 bool confirmOk(uint8_t cmd, uint32_t code) {   // 6 位數、30 s、只能用一次、只對指定指令
   bool ok = g_confirm.code && code == g_confirm.code && cmd == g_confirm.forCmd && (int32_t)(millis() - g_confirm.expire) < 0;
@@ -161,16 +156,15 @@ void handleCmd(uint8_t link, const uint8_t* f) {
   if (!d) return ack(link, c.seq, c.cmd_id, RES_UNKNOWN);
   if (!(d->states >> g_state & 1)) return ack(link, c.seq, c.cmd_id, RES_BAD_STATE);
 
-  uint8_t level = d->level, needConfirm = d->flags & CF_CONFIRM;
+  uint8_t needConfirm = d->flags & CF_CONFIRM;
   int pi = -1;
   if (c.cmd_id == CMD_SET_PARAM) {
     if (an < sizeof(ArgsSetParam)) return ack(link, c.seq, c.cmd_id, RES_OUT_OF_RANGE);
     pi = paramIndex(args[0]);
     if (pi < 0) return ack(link, c.seq, c.cmd_id, RES_UNKNOWN);
-    level = PARAM_DEFS[pi].level;
     needConfirm = PARAM_DEFS[pi].flags & PF_CONFIRM;
   }
-  if (!authorized(level, c)) return ack(link, c.seq, c.cmd_id, RES_DENIED);
+  if (needConfirm && !passwordOk(c)) return ack(link, c.seq, c.cmd_id, RES_DENIED);
   if (needConfirm && !confirmOk(c.cmd_id, c.confirm)) return ack(link, c.seq, c.cmd_id, RES_BAD_CONFIRM);
 
   uint8_t res = RES_OK;
@@ -196,19 +190,19 @@ void handleCmd(uint8_t link, const uint8_t* f) {
       ArgsSetParam a;
       memcpy(&a, args, sizeof a);
       if (paramLocked(pi)) { res = RES_LOCKED; break; }
-      res = paramSet(pi, a.value, c.operator_);
+      res = paramSet(pi, a.value);
       if (res == RES_OK && (PARAM_DEFS[pi].flags & PF_NVS)) { paramSave(NVS_PARAMS); paramsToSd(); }
       if ((pi == P_IMU_AXIS_UP || pi == P_IMU_AXIS_FWD) && PV(IMU_AXIS_UP) / 2 == PV(IMU_AXIS_FWD) / 2) raiseError(E_AXIS_INVALID);
       break;
     }
     case CMD_PARAM_DEFAULT:
       paramSave(NVS_PARAMS_LAST);
-      for (int i = 0; i < PARAM_COUNT; i++) paramSet(i, PARAM_DEFS[i].def, 0xFF);
+      for (int i = 0; i < PARAM_COUNT; i++) paramSet(i, PARAM_DEFS[i].def);
       paramSave(NVS_PARAMS);
       paramsToSd();
       break;
     case CMD_PARAM_LAST:
-      if (g_nvs.isKey(NVS_PARAMS_LAST)) { paramLoad(NVS_PARAMS_LAST, c.operator_); paramSave(NVS_PARAMS); paramsToSd(); }
+      if (g_nvs.isKey(NVS_PARAMS_LAST)) { paramLoad(NVS_PARAMS_LAST, true); paramSave(NVS_PARAMS); paramsToSd(); }
       break;
     case CMD_MISSION_NEW: {
       if (an < sizeof(ArgsMissionNew)) { res = RES_OUT_OF_RANGE; break; }
@@ -222,8 +216,8 @@ void handleCmd(uint8_t link, const uint8_t* f) {
     }
     case CMD_MISSION_INFO:   // MISSION_NEW 後狀態可能還沒切到 STANDBY，以任務是否開啟為準
       if (!g_missionActive) { res = RES_BAD_STATE; break; }
-      if (an < 3 || args[2] + 3 > an) { res = RES_OUT_OF_RANGE; break; }
-      res = missionInfo(args[0], args[1], args + 3, args[2]);
+      if (an < 2 || args[1] + 2 > an) { res = RES_OUT_OF_RANGE; break; }
+      res = missionInfo(args[0], args + 2, args[1]);
       break;
     case CMD_MISSION_END: requestState(REQ_END); break;
     case CMD_TIME_SYNC: {
@@ -280,7 +274,7 @@ void handleCmd(uint8_t link, const uint8_t* f) {
     case CMD_CAL_ACC_SAMPLE:
       if (g_cal.cmd) { res = RES_BUSY; break; }
       if (g_mode == MODE_LIVE && !g_imuOk) { res = RES_BAD_STATE; break; }
-      g_cal.link = link, g_cal.seq = c.seq, g_cal.op = c.operator_;
+      g_cal.link = link, g_cal.seq = c.seq;
       g_cal.w = {};
       g_cal.done = false;
       g_cal.cmd = c.cmd_id;

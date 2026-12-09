@@ -276,7 +276,7 @@ class MCC:
             if r["format_version"] != PROTOCOL["version"]:
                 self.log("WARNING", f"任務檔協定版本 v{r['format_version']} 與 MCC v{PROTOCOL['version']} 不同")
         elif typ == "HEADER_TEXT":
-            self.st["texts"].append({"field": r["field"], "role": r["role"], "text": r["text"]})
+            self.st["texts"].append({"field": r["field"], "text": r["text"]})
         elif typ == "PARAM_DUMP":
             for e in r["entries"]:
                 self.params[e["param_id"]] = e["value"]
@@ -313,7 +313,7 @@ class MCC:
         self.push(item)
 
     # --- 指令 ---
-    async def command(self, name, args=None, operator=0, password="", confirm=0):
+    async def command(self, name, args=None, password="", confirm=0):
         """送出 CMD 並等待 ACK → {result, zh, reply}。password 為明文，這裡才轉成 CRC32。"""
         link = self.active
         if not link:
@@ -326,7 +326,7 @@ class MCC:
         self.pending[seq] = fut
         try:
             pw = password if isinstance(password, int) else codec.password_hash(password)
-            link.send(codec.encode_cmd(name, seq, operator, pw, int(confirm or 0), args, now_ms()))
+            link.send(codec.encode_cmd(name, seq, pw, int(confirm or 0), args, now_ms()))
         except (ValueError, KeyError) as e:
             self.pending.pop(seq, None)
             return {"result": "UNKNOWN", "zh": f"指令格式錯誤：{e}", "reply": {}}
@@ -353,7 +353,7 @@ class MCC:
         RAW.mkdir(parents=True, exist_ok=True)
         part = RAW / (name + ".part")
         offset = part.stat().st_size if part.exists() else 0
-        r = await self.command("FILE_GET", {"offset": offset, "name": name}, m.get("operator", 0), m.get("password", ""), m.get("confirm", 0))
+        r = await self.command("FILE_GET", {"offset": offset, "name": name}, m.get("password", ""), m.get("confirm", 0))
         if r["result"] == "OK":
             self.dl_end()
             self.dl = {"name": name, "size": r["reply"].get("size", 0), "got": offset, "file": open(part, "ab"), "part": part, "dest": dest}
@@ -392,22 +392,22 @@ class MCC:
         self.dl_state()
 
     async def mission_new(self, m):
-        """MISSION_NEW → MISSION_INFO × N（名單可能超過一筆 record，所以分開送）。"""
-        pw = codec.password_hash(m.get("password", "")) if m["auth_enabled"] else 0
+        """MISSION_NEW → MISSION_INFO × N（任務名稱、地點、負責人，一項一筆）。密碼必填。"""
+        if not m.get("password"):
+            return {"result": "OUT_OF_RANGE", "zh": "密碼必填"}
+        pw = codec.password_hash(m["password"])
         r = await self.command("MISSION_NEW", password=pw, args={
             "unix_ms": now_ms(), "utc_offset_min": int(datetime.now().astimezone().utcoffset().total_seconds() // 60),
-            "purpose": m["purpose"], "auth_enabled": int(m["auth_enabled"]), "param_source": m["param_source"]})
+            "purpose": m["purpose"], "param_source": m["param_source"]})
         if r["result"] != "OK":
             return r
         self.st["mission_file"] = r["reply"].get("file_name")
         tf = codec.ENUM_ID["text_field"]
-        texts = [(tf["MISSION_NAME"], 0, m["name"]), (tf["LOCATION"], 0, m.get("location", ""))]
-        texts += [(tf["COMMANDER"], c["role"], c["name"]) for c in m.get("commanders", [])]
-        texts += [(tf["OPERATOR"], 0, n) for n in m.get("operators", [])]
-        for field, role, text in texts:
+        texts = [(tf["MISSION_NAME"], m["name"]), (tf["LOCATION"], m.get("location", "")), (tf["LEAD"], m.get("lead", ""))]
+        for field, text in texts:
             if not text:
                 continue
-            ri = await self.command("MISSION_INFO", operator=0xFF, password=pw, args={"field": field, "role": role, "text": text})
+            ri = await self.command("MISSION_INFO", args={"field": field, "text": text})
             if ri["result"] != "OK":
                 return {**ri, "zh": f"任務已建立，但寫入「{text}」失敗：{ri['zh']}"}
         return r
@@ -415,7 +415,7 @@ class MCC:
     async def handle(self, m):
         k = m.get("k")
         if k == "cmd":
-            return await self.command(m["name"], m.get("args"), m.get("operator", 0), m.get("password", ""), m.get("confirm", 0))
+            return await self.command(m["name"], m.get("args"), m.get("password", ""), m.get("confirm", 0))
         if k == "mission_new":
             return await self.mission_new(m)
         if k == "download":

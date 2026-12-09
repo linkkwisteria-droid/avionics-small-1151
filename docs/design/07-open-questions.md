@@ -21,7 +21,7 @@
 | 16 | 韌體 | 程式占 1.15 MB / 1.31 MB（87%，預設分割表），主要是 WiFi 協定堆疊 | 需要更多空間時在 sketch 資料夾加 `partitions.csv`（不用 OTA 可給 app 約 3 MB） | — |
 | 17 | 韌體 | 垂直速度假設箭體垂直（加速度積分）＋氣壓微分；下降段雜訊大，`DESCENT_FREEFALL` / `CHUTE` 判定可能跳動 | HIL 用 OpenRocket 數據調整 `VEL_FUSION_ALPHA`、`BARO_FILTER_ALPHA`、`CHUTE_HYST_CMS` | fsm.h |
 | 18 | 韌體 | SD 寫入失敗後只報 `SD_WRITE_FAIL`，不會重新掛載 | 實測振動下是否發生，再決定要不要自動重掛 | logger.h |
-| 19 | 韌體 | HTTP `/files` 下載不驗證權限，只靠 AP 密碼；密碼雜湊用 CRC32，只能防誤觸 | 目前可接受（AP 密碼在 `config.h`） | 04 §8 |
+| 19 | 韌體 | HTTP `/files` 下載不驗證密碼，只靠 AP 密碼；密碼雜湊用 CRC32，只能防誤觸 | 目前可接受（AP 密碼在 `config.h`） | 04 §8 |
 | 20 | 參數 | 任務目的（測試 / 飛行 / 模擬）各自的預設參數組尚未定義；`PSRC_DEFAULT` 一律用韌體預設值 | 有需要再在 yaml 加 `defaults_by_purpose` | 03 §2.1 |
 | 21 | 電源 | WiFi 發射功率 11 dBm、CPU 160 MHz 是否足夠（距離、溫度） | 實測找箭距離與 ESP32 溫度後調整 `config.h` | 01 §6 |
 | 22 | 韌體 | GY-521 副廠晶片 `WHO_AM_I` 可能不是 0x68；目前接受 0x68 / 0x70 / 0x72 / 0x98 | 確認手上模組的值 | sensors.h |
