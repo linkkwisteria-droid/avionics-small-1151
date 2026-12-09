@@ -38,26 +38,35 @@ void i2cBegin() {
 #define MPU_PWR_MGMT_1 0x6B
 #define MPU_WHO_AM_I 0x75
 
+// 位址腳不接（靠模組板載電阻）：先試預設位址，讀不到再試另一個，找到後記住
+uint8_t g_imuAddr = I2C_ADDR_IMU, g_baroAddr = I2C_ADDR_BARO;
+
+bool i2cProbe(uint8_t& addr, uint8_t reg, uint8_t& id) {   // 0x68 ↔ 0x69、0x76 ↔ 0x77
+  for (uint8_t a : {addr, (uint8_t)(addr ^ 1)})
+    if (i2cRead(a, reg, &id, 1)) { addr = a; return true; }
+  return false;
+}
+
 bool imuInit() {
   uint8_t id = 0;
-  if (!i2cRead(I2C_ADDR_IMU, MPU_WHO_AM_I, &id, 1)) return false;
+  if (!i2cProbe(g_imuAddr, MPU_WHO_AM_I, id)) return false;
   // 正版 MPU6050 = 0x68；部分 GY-521 副廠晶片回傳 0x70 / 0x72 / 0x98，暫存器相容
   if (id != 0x68 && id != 0x70 && id != 0x72 && id != 0x98) return false;
-  i2cWrite(I2C_ADDR_IMU, MPU_PWR_MGMT_1, 0x80);   // DEVICE_RESET
+  i2cWrite(g_imuAddr, MPU_PWR_MGMT_1, 0x80);   // DEVICE_RESET
   delay(100);
   uint8_t cfg = SENS_IMU_AFS_SEL << 3, back = 0;
-  bool ok = i2cWrite(I2C_ADDR_IMU, MPU_PWR_MGMT_1, 0x01)   // 喚醒，時脈用 X 軸陀螺儀 PLL
-         && i2cWrite(I2C_ADDR_IMU, MPU_SMPLRT_DIV, SENS_IMU_SMPLRT_DIV)
-         && i2cWrite(I2C_ADDR_IMU, MPU_CONFIG, SENS_IMU_DLPF_CFG)
-         && i2cWrite(I2C_ADDR_IMU, MPU_GYRO_CONFIG, SENS_IMU_FS_SEL << 3)
-         && i2cWrite(I2C_ADDR_IMU, MPU_ACCEL_CONFIG, cfg)
-         && i2cRead(I2C_ADDR_IMU, MPU_ACCEL_CONFIG, &back, 1);
+  bool ok = i2cWrite(g_imuAddr, MPU_PWR_MGMT_1, 0x01)   // 喚醒，時脈用 X 軸陀螺儀 PLL
+         && i2cWrite(g_imuAddr, MPU_SMPLRT_DIV, SENS_IMU_SMPLRT_DIV)
+         && i2cWrite(g_imuAddr, MPU_CONFIG, SENS_IMU_DLPF_CFG)
+         && i2cWrite(g_imuAddr, MPU_GYRO_CONFIG, SENS_IMU_FS_SEL << 3)
+         && i2cWrite(g_imuAddr, MPU_ACCEL_CONFIG, cfg)
+         && i2cRead(g_imuAddr, MPU_ACCEL_CONFIG, &back, 1);
   return ok && back == cfg;
 }
 
 bool imuRead(Sample& s) {   // 14 bytes：ACCEL XYZ、TEMP、GYRO XYZ，big-endian
   uint8_t b[14];
-  if (!i2cRead(I2C_ADDR_IMU, MPU_ACCEL_XOUT_H, b, 14)) return false;
+  if (!i2cRead(g_imuAddr, MPU_ACCEL_XOUT_H, b, 14)) return false;
   for (uint8_t i = 0; i < 3; i++) {
     s.a[i] = (int16_t)(b[i * 2] << 8 | b[i * 2 + 1]);
     s.g[i] = (int16_t)(b[8 + i * 2] << 8 | b[9 + i * 2]);
@@ -81,18 +90,18 @@ struct { uint16_t T1; int16_t T2, T3; uint16_t P1; int16_t P2, P3, P4, P5, P6, P
 
 bool baroInit() {
   uint8_t id = 0, c[24];
-  if (!i2cRead(I2C_ADDR_BARO, BMP_ID, &id, 1) || id != 0x58) return false;
-  i2cWrite(I2C_ADDR_BARO, BMP_RESET, 0xB6);
+  if (!i2cProbe(g_baroAddr, BMP_ID, id) || id != 0x58) return false;
+  i2cWrite(g_baroAddr, BMP_RESET, 0xB6);
   delay(5);
-  if (!i2cRead(I2C_ADDR_BARO, BMP_CALIB, c, 24)) return false;
+  if (!i2cRead(g_baroAddr, BMP_CALIB, c, 24)) return false;
   memcpy(&g_bmp, c, 24);   // dig_T1..dig_P9，little-endian，與結構順序相同
-  return i2cWrite(I2C_ADDR_BARO, BMP_CONFIG, BARO_CONFIG)     // config 須在 sleep mode 寫入
-      && i2cWrite(I2C_ADDR_BARO, BMP_CTRL_MEAS, BARO_CTRL_MEAS);
+  return i2cWrite(g_baroAddr, BMP_CONFIG, BARO_CONFIG)     // config 須在 sleep mode 寫入
+      && i2cWrite(g_baroAddr, BMP_CTRL_MEAS, BARO_CTRL_MEAS);
 }
 
 bool baroRead(Sample& s) {
   uint8_t b[6];
-  if (!i2cRead(I2C_ADDR_BARO, BMP_PRESS_MSB, b, 6)) return false;
+  if (!i2cRead(g_baroAddr, BMP_PRESS_MSB, b, 6)) return false;
   int32_t adcP = (int32_t)b[0] << 12 | b[1] << 4 | b[2] >> 4;
   int32_t adcT = (int32_t)b[3] << 12 | b[4] << 4 | b[5] >> 4;
   if (adcP == 0x80000 || adcT == 0x80000) return false;   // 尚未量測或被略過
@@ -119,7 +128,7 @@ bool baroRead(Sample& s) {
 }
 
 // ---------------------------------------------------------------------------
-// 電池電壓（IO34，ADC1；analogReadMilliVolts 已套用 eFuse 校正）
+// 電池電壓（IO33，ADC1；analogReadMilliVolts 已套用 eFuse 校正）
 // ---------------------------------------------------------------------------
 uint16_t vbatPinMv() {
   uint32_t sum = 0;

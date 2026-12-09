@@ -846,25 +846,25 @@ z
     <text style="font-weight: 700; font-size: 22px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'; text-anchor: start" x="40" y="46.998535" transform="rotate(-0 40 46.998535)">航電次系統方塊圖 System Block Diagram（rev 2）</text>
    </g>
    <g id="text_2">
-    <text style="font-weight: 700; font-size: 15px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'; text-anchor: start; fill: #006eaf" x="48" y="97.352051" transform="rotate(-0 48 97.352051)">電池模組 Battery Module（離板，不進 PCB）</text>
+    <text style="font-weight: 700; font-size: 15px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'; text-anchor: start; fill: #006eaf" x="48" y="97.352051" transform="rotate(-0 48 97.352051)">電池模組 Battery Module（黏在主板上）</text>
    </g>
    <g id="text_3">
     <text style="font-style: italic; font-size: 11px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'; text-anchor: start; fill: #333333" x="59" y="120.791504" transform="rotate(-0 59 120.791504)">Cells &amp; Harness</text>
    </g>
    <g id="text_4">
-    <text style="font-size: 11px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'" transform="translate(222.975703 150.445234)">BT1 LiPo 304040</text>
-    <text style="font-size: 11px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'" transform="translate(210.920391 163.106406)">1S 300 mAh · 含 PCM</text>
+    <text style="font-size: 11px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'" transform="translate(221.545703 150.445234)">BT1 電芯 A 30×42</text>
+    <text style="font-size: 11px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'" transform="translate(220.490391 163.106406)">1S 3 mm · 含 PCM</text>
    </g>
    <g id="text_5">
-    <text style="font-size: 11px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'" transform="translate(222.975703 255.445234)">BT2 LiPo 304040</text>
-    <text style="font-size: 11px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'" transform="translate(210.920391 268.106406)">1S 300 mAh · 含 PCM</text>
+    <text style="font-size: 11px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'" transform="translate(221.545703 255.445234)">BT1 電芯 B 30×42</text>
+    <text style="font-size: 11px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'" transform="translate(220.490391 268.106406)">1S 3 mm · 含 PCM</text>
    </g>
    <g id="text_6">
-    <text style="font-size: 11px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'" transform="translate(86.073594 202.873047)">J5 JST-SYP 公</text>
-    <text style="font-size: 11px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'" transform="translate(87 215.595234)">電源開關迴路</text>
+    <text style="font-size: 11px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'" transform="translate(75.073594 202.873047)">J5 JST-SYP 充電口</text>
+    <text style="font-size: 11px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'" transform="translate(79.060000 215.595234)">A− / B+ 中間點</text>
    </g>
    <g id="text_7">
-    <text style="font-size: 11px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'" transform="translate(385.937578 147.873047)">J4 XT30 公</text>
+    <text style="font-size: 11px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'" transform="translate(394.237578 147.873047)">直接焊線</text>
     <text style="font-size: 11px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'" transform="translate(393.793125 160.597813)">2S 輸出</text>
    </g>
    <g id="text_8">
@@ -875,7 +875,7 @@ z
     <text style="font-size: 11px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'" transform="translate(237.184453 370.485234)">2S → 5 V</text>
    </g>
    <g id="text_10">
-    <text style="font-size: 11px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'" transform="translate(372.333438 357.873047)">J6 JST-SM 公</text>
+    <text style="font-size: 11px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'" transform="translate(386.833438 357.873047)">直接焊線</text>
     <text style="font-size: 11px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'" transform="translate(384.391328 370.597812)">5 V 輸出</text>
    </g>
    <g id="text_11">
@@ -885,7 +885,7 @@ z
     <text style="font-style: italic; font-size: 11px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'; text-anchor: start; fill: #333333" x="59" y="480.791504" transform="rotate(-0 59 480.791504)">Power Switch</text>
    </g>
    <g id="text_13">
-    <text style="font-size: 11px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'; text-anchor: middle" x="120" y="516.670547" transform="rotate(-0 120 516.670547)">J7 JST-SYP 母</text>
+    <text style="font-size: 11px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'; text-anchor: middle" x="120" y="516.670547" transform="rotate(-0 120 516.670547)">直接焊線</text>
    </g>
    <g id="text_14">
     <text style="font-size: 11px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'" transform="translate(84.771641 587.830078)">SW1 電源開關</text>
@@ -916,26 +916,26 @@ z
     <text style="font-style: italic; font-size: 11px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'; text-anchor: start; fill: #333333" x="549" y="120.791504" transform="rotate(-0 549 120.791504)">Power Input</text>
    </g>
    <g id="text_22">
-    <text style="font-size: 11px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'; text-anchor: middle" x="635" y="159.170547" transform="rotate(-0 635 159.170547)">J2 XT30 母 · +BATT</text>
+    <text style="font-size: 11px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'; text-anchor: middle" x="635" y="159.170547" transform="rotate(-0 635 159.170547)">J2 XT30 充電口 · +BATT</text>
    </g>
    <g id="text_23">
-    <text style="font-size: 11px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'" transform="translate(587.401797 210.345547)">J3 JST-SM 母 · +5V</text>
-    <text style="font-size: 11px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'" transform="translate(580.499297 221.929062)">C2 47 µF + C3 100 nF</text>
+    <text style="font-size: 11px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'" transform="translate(608.101797 210.345547)">+5V 直接焊線</text>
+    <text style="font-size: 11px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'" transform="translate(620.499297 221.929062)">不放電容</text>
    </g>
    <g id="text_24">
     <text style="font-style: italic; font-size: 11px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'; text-anchor: start; fill: #333333" x="549" y="275.791504" transform="rotate(-0 549 275.791504)">Battery Voltage Sense</text>
    </g>
    <g id="text_25">
     <text style="font-size: 11px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'" transform="translate(579.602969 311.163906)">R3 100k / R6 47k 分壓</text>
-    <text style="font-size: 11px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'" transform="translate(597.218438 324.229844)">C1 100 nF 濾波</text>
+    <text style="font-size: 11px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'" transform="translate(602.418438 324.229844)">韌體 8 次平均</text>
     <text style="font-size: 11px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'" transform="translate(594.518281 336.264531)">（取自 +BATT）</text>
    </g>
    <g id="text_26">
     <text style="font-style: italic; font-size: 11px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'; text-anchor: start; fill: #333333" x="549" y="480.791504" transform="rotate(-0 549 480.791504)">Hatch I/O</text>
    </g>
    <g id="text_27">
-    <text style="font-size: 11px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'" transform="translate(605.229531 517.932344)">R4 10k 上拉</text>
-    <text style="font-size: 11px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'" transform="translate(597.218438 530.554844)">C4 100 nF 濾波</text>
+    <text style="font-size: 11px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'" transform="translate(600.429531 517.932344)">IO26 內建上拉</text>
+    <text style="font-size: 11px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'" transform="translate(606.218438 530.554844)">韌體多次讀取</text>
    </g>
    <g id="text_28">
     <text style="font-size: 11px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'" transform="translate(599.726953 589.738828)">R1 / R2 220 Ω</text>
@@ -955,11 +955,11 @@ z
     <text style="font-style: italic; font-size: 11px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'; text-anchor: start; fill: #333333" x="764" y="370.791504" transform="rotate(-0 764 370.791504)">Recovery Driver</text>
    </g>
    <g id="text_32">
-    <text style="font-size: 11px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'" transform="translate(803.114219 412.91)">R7 100 Ω 閘極串聯</text>
+    <text style="font-size: 11px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'" transform="translate(804.514219 412.91)">IO32 直接驅動閘極</text>
     <text style="font-size: 11px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'" transform="translate(809.229531 425.576328)">R5 10k 閘極下拉</text>
    </g>
    <g id="text_33">
-    <text style="font-size: 11px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'" transform="translate(797.435469 486.905391)">Q2 IRLU8721 (I-PAK)</text>
+    <text style="font-size: 11px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'" transform="translate(797.435469 486.905391)">Q2 IRLZ44N (TO-220)</text>
     <text style="font-size: 11px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'" transform="translate(806.892031 500.627891)">N-MOS 低側開關</text>
    </g>
    <g id="text_34">
@@ -986,7 +986,7 @@ z
    <g id="text_40">
     <text style="font-size: 11px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'" transform="translate(1011.788906 379.122813)">U4 MicroSD 模組</text>
     <text style="font-size: 11px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'" transform="translate(1034.735078 391.660234)">SPI · 5 V</text>
-    <text style="font-size: 11px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'" transform="translate(1017.03625 404.407344)">R8 10k CS 上拉</text>
+    <text style="font-size: 11px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'" transform="translate(1027.736250 404.407344)">CS 內建上拉</text>
    </g>
    <g id="text_41">
     <text style="font-style: italic; font-size: 11px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'; text-anchor: start; fill: #333333" x="979" y="460.791504" transform="rotate(-0 979 460.791504)">Buzzer</text>
@@ -1001,16 +1001,16 @@ z
     <text style="font-size: 12px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'; text-anchor: start; fill: #333333" x="48" y="705.681641" transform="rotate(-0 48 705.681641)">• 兩個 Type-C 充電模組，各充一顆電芯</text>
    </g>
    <g id="text_45">
-    <text style="font-size: 12px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'; text-anchor: start; fill: #333333" x="48" y="724.681641" transform="rotate(-0 48 724.681641)">• 先把 SW1 切到 OFF，並拔開 J4、J5</text>
+    <text style="font-size: 12px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'; text-anchor: start; fill: #333333" x="48" y="724.681641" transform="rotate(-0 48 724.681641)">• 先把 SW1 切到 OFF，並拔掉 e-match</text>
    </g>
    <g id="text_46">
-    <text style="font-size: 12px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'; text-anchor: start; fill: #333333" x="48" y="743.681641" transform="rotate(-0 48 743.681641)">• 充電器 A：+ → J4-1，− → J5-1（BT1）</text>
+    <text style="font-size: 12px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'; text-anchor: start; fill: #333333" x="48" y="743.681641" transform="rotate(-0 48 743.681641)">• 充電器 A：+ → J2-1，− → J5-1（電芯 A）</text>
    </g>
    <g id="text_47">
-    <text style="font-size: 12px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'; text-anchor: start; fill: #333333" x="48" y="762.681641" transform="rotate(-0 48 762.681641)">• 充電器 B：+ → J5-2，− → J4-2（BT2）</text>
+    <text style="font-size: 12px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'; text-anchor: start; fill: #333333" x="48" y="762.681641" transform="rotate(-0 48 762.681641)">• 充電器 B：+ → J5-2，− → J2-2（電芯 B）</text>
    </g>
    <g id="text_48">
-    <text style="font-size: 12px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'; text-anchor: start; fill: #333333" x="48" y="781.681641" transform="rotate(-0 48 781.681641)">• 禁止在串聯狀態下充電；電流 ≤ 300 mA（1C）</text>
+    <text style="font-size: 12px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'; text-anchor: start; fill: #333333" x="48" y="781.681641" transform="rotate(-0 48 781.681641)">• 禁止在 SW1 ON 時充電；電流 ≤ 1C</text>
    </g>
    <g id="text_49">
     <text style="font-weight: 700; font-size: 12px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'; text-anchor: start; fill: #333333" x="538" y="686.681641" transform="rotate(-0 538 686.681641)">圖例</text>
@@ -1034,7 +1034,7 @@ z
     <text style="font-size: 12px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'; text-anchor: start; fill: #333333" x="538" y="743.681641" transform="rotate(-0 538 743.681641)">四大模組（U1、U2、U4、U5）以排母插在洞洞板上</text>
    </g>
    <g id="text_56">
-    <text style="font-size: 12px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'; text-anchor: start; fill: #333333" x="538" y="762.681641" transform="rotate(-0 538 762.681641)">Hatch ↔ Main 之間另有 GND 共地線；Battery、所有接頭不進 PCB</text>
+    <text style="font-size: 12px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'; text-anchor: start; fill: #333333" x="538" y="762.681641" transform="rotate(-0 538 762.681641)">Hatch ↔ Main 之間另有 GND 共地線；所有接頭不進 PCB</text>
    </g>
    <g id="text_57">
     <g id="patch_66">
@@ -1045,7 +1045,7 @@ L 171.275 174
 z
 " style="fill: #ffffff"/>
     </g>
-    <text style="font-size: 10px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'; text-anchor: middle; fill: #e05555" x="185" y="183.901367" transform="rotate(-0 185 183.901367)">BT1−</text>
+    <text style="font-size: 10px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'; text-anchor: middle; fill: #e05555" x="185" y="183.901367" transform="rotate(-0 185 183.901367)">A−</text>
    </g>
    <g id="text_58">
     <g id="patch_67">
@@ -1056,7 +1056,7 @@ L 171.778125 224
 z
 " style="fill: #ffffff"/>
     </g>
-    <text style="font-size: 10px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'; text-anchor: middle; fill: #e05555" x="185" y="233.901367" transform="rotate(-0 185 233.901367)">BT2+</text>
+    <text style="font-size: 10px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'; text-anchor: middle; fill: #e05555" x="185" y="233.901367" transform="rotate(-0 185 233.901367)">B+</text>
    </g>
    <g id="text_59">
     <g id="patch_68">
@@ -1144,7 +1144,7 @@ L 730.214062 314
 z
 " style="fill: #ffffff"/>
     </g>
-    <text style="font-size: 10px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'; text-anchor: middle; fill: #994c00" x="742.5" y="323.901367" transform="rotate(-0 742.5 323.901367)">IO34</text>
+    <text style="font-size: 10px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'; text-anchor: middle; fill: #994c00" x="742.5" y="323.901367" transform="rotate(-0 742.5 323.901367)">IO33</text>
    </g>
    <g id="text_67">
     <g id="patch_76">
@@ -1188,7 +1188,7 @@ L 940.611719 407.5
 z
 " style="fill: #ffffff"/>
     </g>
-    <text style="font-size: 10px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'; text-anchor: middle; fill: #994c00" x="950" y="417.401367" transform="rotate(-0 950 417.401367)">IO4</text>
+    <text style="font-size: 10px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'; text-anchor: middle; fill: #994c00" x="950" y="417.401367" transform="rotate(-0 950 417.401367)">IO25</text>
    </g>
    <g id="text_71">
     <g id="patch_80">
@@ -1210,7 +1210,7 @@ L 700.971875 398.921973
 z
 " style="fill: #ffffff"/>
     </g>
-    <text style="font-size: 10px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'; text-anchor: middle; fill: #994c00" x="745" y="408.82334" transform="rotate(-0 745 408.82334)">IO25 / IO26 / IO27</text>
+    <text style="font-size: 10px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'; text-anchor: middle; fill: #994c00" x="745" y="408.82334" transform="rotate(-0 745 408.82334)">IO26 / IO27 / IO13</text>
    </g>
    <g id="text_73">
     <g id="patch_82">

@@ -7,22 +7,22 @@
         <mxCell id="title" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=22;fontStyle=1;" value="航電次系統方塊圖 System Block Diagram（rev 2）" vertex="1">
           <mxGeometry x="40" y="20" width="1110" height="40" as="geometry" />
         </mxCell>
-        <mxCell id="bat" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=2;verticalAlign=top;align=left;spacingLeft=8;spacingTop=2;fontSize=15;fontStyle=1;fontColor=#006EAF;" value="電池模組 Battery Module（離板，不進 PCB）" vertex="1">
+        <mxCell id="bat" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=2;verticalAlign=top;align=left;spacingLeft=8;spacingTop=2;fontSize=15;fontStyle=1;fontColor=#006EAF;" value="電池模組 Battery Module（黏在主板上）" vertex="1">
           <mxGeometry x="40" y="80" width="450" height="330" as="geometry" />
         </mxCell>
         <mxCell id="b-cells" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#555555;dashed=1;dashPattern=6 3;verticalAlign=top;align=left;spacingLeft=4;spacingTop=0;fontSize=11;fontStyle=2;fontColor=#333333;" value="Cells &amp; Harness" vertex="1">
           <mxGeometry x="55" y="110" width="420" height="190" as="geometry" />
         </mxCell>
-        <mxCell id="bt1" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#333333;fontSize=11;" value="BT1 LiPo 304040&lt;br&gt;1S 300 mAh · 含 PCM" vertex="1">
+        <mxCell id="bt1" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#333333;fontSize=11;" value="BT1 電芯 A 30×42&lt;br&gt;1S 3 mm · 含 PCM" vertex="1">
           <mxGeometry x="200" y="125" width="130" height="55" as="geometry" />
         </mxCell>
-        <mxCell id="bt2" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#333333;fontSize=11;" value="BT2 LiPo 304040&lt;br&gt;1S 300 mAh · 含 PCM" vertex="1">
+        <mxCell id="bt2" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#333333;fontSize=11;" value="BT1 電芯 B 30×42&lt;br&gt;1S 3 mm · 含 PCM" vertex="1">
           <mxGeometry x="200" y="230" width="130" height="55" as="geometry" />
         </mxCell>
-        <mxCell id="j5" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#333333;fontSize=11;" value="J5 JST-SYP 公&lt;br&gt;電源開關迴路" vertex="1">
+        <mxCell id="j5" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#333333;fontSize=11;" value="J5 JST-SYP 充電口&lt;br&gt;A− / B+ 中間點" vertex="1">
           <mxGeometry x="70" y="180" width="100" height="50" as="geometry" />
         </mxCell>
-        <mxCell id="j4" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#333333;fontSize=11;" value="J4 XT30 公&lt;br&gt;2S 輸出" vertex="1">
+        <mxCell id="j4" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#333333;fontSize=11;" value="直接焊線&lt;br&gt;2S 輸出" vertex="1">
           <mxGeometry x="360" y="125" width="105" height="50" as="geometry" />
         </mxCell>
         <mxCell id="b-buck" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#555555;dashed=1;dashPattern=6 3;verticalAlign=top;align=left;spacingLeft=4;spacingTop=0;fontSize=11;fontStyle=2;fontColor=#333333;" value="5V Buck" vertex="1">
@@ -31,7 +31,7 @@
         <mxCell id="u3" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#333333;fontSize=11;" value="U3 Mini560&lt;br&gt;2S → 5 V" vertex="1">
           <mxGeometry x="200" y="335" width="120" height="50" as="geometry" />
         </mxCell>
-        <mxCell id="j6" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#333333;fontSize=11;" value="J6 JST-SM 公&lt;br&gt;5 V 輸出" vertex="1">
+        <mxCell id="j6" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#333333;fontSize=11;" value="直接焊線&lt;br&gt;5 V 輸出" vertex="1">
           <mxGeometry x="345" y="335" width="120" height="50" as="geometry" />
         </mxCell>
         <mxCell id="hatch" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=2;verticalAlign=top;align=left;spacingLeft=8;spacingTop=2;fontSize=15;fontStyle=1;fontColor=#006EAF;" value="HATCH 板（寬 5 孔，高度 TBD）" vertex="1">
@@ -40,7 +40,7 @@
         <mxCell id="h-sw" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#555555;dashed=1;dashPattern=6 3;verticalAlign=top;align=left;spacingLeft=4;spacingTop=0;fontSize=11;fontStyle=2;fontColor=#333333;" value="Power Switch" vertex="1">
           <mxGeometry x="55" y="470" width="190" height="160" as="geometry" />
         </mxCell>
-        <mxCell id="j7" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#333333;fontSize=11;" value="J7 JST-SYP 母" vertex="1">
+        <mxCell id="j7" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#333333;fontSize=11;" value="直接焊線" vertex="1">
           <mxGeometry x="70" y="490" width="100" height="45" as="geometry" />
         </mxCell>
         <mxCell id="sw1" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#333333;fontSize=11;" value="SW1 電源開關&lt;br&gt;SW_Power" vertex="1">
@@ -67,22 +67,22 @@
         <mxCell id="m-pwr" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#555555;dashed=1;dashPattern=6 3;verticalAlign=top;align=left;spacingLeft=4;spacingTop=0;fontSize=11;fontStyle=2;fontColor=#333333;" value="Power Input" vertex="1">
           <mxGeometry x="545" y="110" width="180" height="135" as="geometry" />
         </mxCell>
-        <mxCell id="j2" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#333333;fontSize=11;" value="J2 XT30 母 · +BATT" vertex="1">
+        <mxCell id="j2" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#333333;fontSize=11;" value="J2 XT30 充電口 · +BATT" vertex="1">
           <mxGeometry x="560" y="135" width="150" height="40" as="geometry" />
         </mxCell>
-        <mxCell id="j3" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#333333;fontSize=11;" value="J3 JST-SM 母 · +5V&lt;br&gt;C2 47 µF + C3 100 nF" vertex="1">
+        <mxCell id="j3" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#333333;fontSize=11;" value="+5V 直接焊線&lt;br&gt;不放電容" vertex="1">
           <mxGeometry x="560" y="190" width="150" height="45" as="geometry" />
         </mxCell>
         <mxCell id="m-vs" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#555555;dashed=1;dashPattern=6 3;verticalAlign=top;align=left;spacingLeft=4;spacingTop=0;fontSize=11;fontStyle=2;fontColor=#333333;" value="Battery Voltage Sense" vertex="1">
           <mxGeometry x="545" y="265" width="180" height="100" as="geometry" />
         </mxCell>
-        <mxCell id="vs" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#333333;fontSize=11;" value="R3 100k / R6 47k 分壓&lt;br&gt;C1 100 nF 濾波&lt;br&gt;（取自 +BATT）" vertex="1">
+        <mxCell id="vs" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#333333;fontSize=11;" value="R3 100k / R6 47k 分壓&lt;br&gt;韌體 8 次平均&lt;br&gt;（取自 +BATT）" vertex="1">
           <mxGeometry x="560" y="290" width="150" height="60" as="geometry" />
         </mxCell>
         <mxCell id="m-hio" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#555555;dashed=1;dashPattern=6 3;verticalAlign=top;align=left;spacingLeft=4;spacingTop=0;fontSize=11;fontStyle=2;fontColor=#333333;" value="Hatch I/O" vertex="1">
           <mxGeometry x="545" y="470" width="180" height="170" as="geometry" />
         </mxCell>
-        <mxCell id="r4" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#333333;fontSize=11;" value="R4 10k 上拉&lt;br&gt;C4 100 nF 濾波" vertex="1">
+        <mxCell id="r4" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#333333;fontSize=11;" value="IO26 內建上拉&lt;br&gt;韌體多次讀取" vertex="1">
           <mxGeometry x="560" y="495" width="150" height="50" as="geometry" />
         </mxCell>
         <mxCell id="r12" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#333333;fontSize=11;" value="R1 / R2 220 Ω&lt;br&gt;LED 限流" vertex="1">
@@ -97,10 +97,10 @@
         <mxCell id="m-rec" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#555555;dashed=1;dashPattern=6 3;verticalAlign=top;align=left;spacingLeft=4;spacingTop=0;fontSize=11;fontStyle=2;fontColor=#333333;" value="Recovery Driver" vertex="1">
           <mxGeometry x="760" y="360" width="180" height="280" as="geometry" />
         </mxCell>
-        <mxCell id="rg" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#333333;fontSize=11;" value="R7 100 Ω 閘極串聯&lt;br&gt;R5 10k 閘極下拉" vertex="1">
+        <mxCell id="rg" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#333333;fontSize=11;" value="IO32 直接驅動閘極&lt;br&gt;R5 10k 閘極下拉" vertex="1">
           <mxGeometry x="775" y="390" width="150" height="50" as="geometry" />
         </mxCell>
-        <mxCell id="q2" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#333333;fontSize=11;" value="Q2 IRLU8721 (I-PAK)&lt;br&gt;N-MOS 低側開關" vertex="1">
+        <mxCell id="q2" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#333333;fontSize=11;" value="Q2 IRLZ44N (TO-220)&lt;br&gt;N-MOS 低側開關" vertex="1">
           <mxGeometry x="775" y="465" width="150" height="50" as="geometry" />
         </mxCell>
         <mxCell id="j1" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#333333;fontSize=11;" value="J1 點火頭 E-match&lt;br&gt;（+ 端接 +BATT）" vertex="1">
@@ -121,7 +121,7 @@
         <mxCell id="m-sd" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#555555;dashed=1;dashPattern=6 3;verticalAlign=top;align=left;spacingLeft=4;spacingTop=0;fontSize=11;fontStyle=2;fontColor=#333333;" value="Micro SD Card" vertex="1">
           <mxGeometry x="975" y="330" width="160" height="105" as="geometry" />
         </mxCell>
-        <mxCell id="u4" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#333333;fontSize=11;" value="U4 MicroSD 模組&lt;br&gt;SPI · 5 V&lt;br&gt;R8 10k CS 上拉" vertex="1">
+        <mxCell id="u4" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#333333;fontSize=11;" value="U4 MicroSD 模組&lt;br&gt;SPI · 5 V&lt;br&gt;CS 內建上拉" vertex="1">
           <mxGeometry x="990" y="355" width="130" height="65" as="geometry" />
         </mxCell>
         <mxCell id="m-bz" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#555555;dashed=1;dashPattern=6 3;verticalAlign=top;align=left;spacingLeft=4;spacingTop=0;fontSize=11;fontStyle=2;fontColor=#333333;" value="Buzzer" vertex="1">
@@ -130,16 +130,16 @@
         <mxCell id="bz1" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#333333;fontSize=11;" value="BZ1 主動蜂鳴器" vertex="1">
           <mxGeometry x="990" y="475" width="130" height="45" as="geometry" />
         </mxCell>
-        <mxCell id="chg" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#999999;dashed=1;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontSize=12;fontColor=#333333;" value="&lt;b&gt;充電方式（地面設備，不畫入原理圖）&lt;/b&gt;&lt;br&gt;• 兩個 Type-C 充電模組，各充一顆電芯&lt;br&gt;• 先把 SW1 切到 OFF，並拔開 J4、J5&lt;br&gt;• 充電器 A：+ → J4-1，− → J5-1（BT1）&lt;br&gt;• 充電器 B：+ → J5-2，− → J4-2（BT2）&lt;br&gt;• 禁止在串聯狀態下充電；電流 ≤ 300 mA（1C）" vertex="1">
+        <mxCell id="chg" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#999999;dashed=1;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontSize=12;fontColor=#333333;" value="&lt;b&gt;充電方式（地面設備，不畫入原理圖）&lt;/b&gt;&lt;br&gt;• 兩個 Type-C 充電模組，各充一顆電芯&lt;br&gt;• 先把 SW1 切到 OFF，並拔掉 e-match&lt;br&gt;• 充電器 A：+ → J2-1，− → J5-1（電芯 A）&lt;br&gt;• 充電器 B：+ → J5-2，− → J2-2（電芯 B）&lt;br&gt;• 禁止在 SW1 ON 時充電；電流 ≤ 1C" vertex="1">
           <mxGeometry x="40" y="670" width="450" height="135" as="geometry" />
         </mxCell>
-        <mxCell id="legend" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#999999;dashed=1;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontSize=12;fontColor=#333333;" value="&lt;b&gt;圖例&lt;/b&gt;&lt;br&gt;&lt;font color='#E05555'&gt;━━&lt;/font&gt; 電源路徑　&lt;font color='#994C00'&gt;━━&lt;/font&gt; 訊號（箭頭 = 方向）&lt;br&gt;實線框 = 電路板；虛線框 = 功能區塊&lt;br&gt;四大模組（U1、U2、U4、U5）以排母插在洞洞板上&lt;br&gt;Hatch ↔ Main 之間另有 GND 共地線；Battery、所有接頭不進 PCB" vertex="1">
+        <mxCell id="legend" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#999999;dashed=1;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontSize=12;fontColor=#333333;" value="&lt;b&gt;圖例&lt;/b&gt;&lt;br&gt;&lt;font color='#E05555'&gt;━━&lt;/font&gt; 電源路徑　&lt;font color='#994C00'&gt;━━&lt;/font&gt; 訊號（箭頭 = 方向）&lt;br&gt;實線框 = 電路板；虛線框 = 功能區塊&lt;br&gt;四大模組（U1、U2、U4、U5）以排母插在洞洞板上&lt;br&gt;Hatch ↔ Main 之間另有 GND 共地線；所有接頭不進 PCB" vertex="1">
           <mxGeometry x="530" y="670" width="620" height="135" as="geometry" />
         </mxCell>
-        <mxCell id="e-bt1-j5" edge="1" parent="1" source="bt1" target="j5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#E05555;strokeWidth=2;fontSize=10;fontColor=#E05555;labelBackgroundColor=#ffffff;exitX=0.0000;exitY=0.7273;exitDx=0;exitDy=0;exitPerimeter=0;entryX=1.0000;entryY=0.3000;entryDx=0;entryDy=0;entryPerimeter=0;endArrow=none;startArrow=none;" value="BT1−">
+        <mxCell id="e-bt1-j5" edge="1" parent="1" source="bt1" target="j5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#E05555;strokeWidth=2;fontSize=10;fontColor=#E05555;labelBackgroundColor=#ffffff;exitX=0.0000;exitY=0.7273;exitDx=0;exitDy=0;exitPerimeter=0;entryX=1.0000;entryY=0.3000;entryDx=0;entryDy=0;entryPerimeter=0;endArrow=none;startArrow=none;" value="A−">
           <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="185" y="165" /><mxPoint x="185" y="195" /></Array></mxGeometry>
         </mxCell>
-        <mxCell id="e-bt2-j5" edge="1" parent="1" source="bt2" target="j5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#E05555;strokeWidth=2;fontSize=10;fontColor=#E05555;labelBackgroundColor=#ffffff;exitX=0.0000;exitY=0.2727;exitDx=0;exitDy=0;exitPerimeter=0;entryX=1.0000;entryY=0.7000;entryDx=0;entryDy=0;entryPerimeter=0;endArrow=none;startArrow=none;" value="BT2+">
+        <mxCell id="e-bt2-j5" edge="1" parent="1" source="bt2" target="j5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#E05555;strokeWidth=2;fontSize=10;fontColor=#E05555;labelBackgroundColor=#ffffff;exitX=0.0000;exitY=0.2727;exitDx=0;exitDy=0;exitPerimeter=0;entryX=1.0000;entryY=0.7000;entryDx=0;entryDy=0;entryPerimeter=0;endArrow=none;startArrow=none;" value="B+">
           <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="185" y="245" /><mxPoint x="185" y="215" /></Array></mxGeometry>
         </mxCell>
         <mxCell id="e-bt1-j4" edge="1" parent="1" source="bt1" target="j4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#E05555;strokeWidth=2;fontSize=10;fontColor=#E05555;labelBackgroundColor=#ffffff;exitX=1.0000;exitY=0.4545;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.0000;entryY=0.5000;entryDx=0;entryDy=0;entryPerimeter=0;endArrow=classic;startArrow=none;" value="+">
@@ -169,7 +169,7 @@
         <mxCell id="e-j3-u1" edge="1" parent="1" source="j3" target="u1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#E05555;strokeWidth=2;fontSize=10;fontColor=#E05555;labelBackgroundColor=#ffffff;exitX=1.0000;exitY=0.4889;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.0000;entryY=0.4053;entryDx=0;entryDy=0;entryPerimeter=0;endArrow=classic;startArrow=none;" value="+5V">
           <mxGeometry relative="1" as="geometry"></mxGeometry>
         </mxCell>
-        <mxCell id="e-vs-u1" edge="1" parent="1" source="vs" target="u1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#994C00;strokeWidth=1.5;fontSize=10;fontColor=#994C00;labelBackgroundColor=#ffffff;exitX=1.0000;exitY=0.5000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.0000;entryY=0.9737;entryDx=0;entryDy=0;entryPerimeter=0;endArrow=classic;startArrow=none;" value="IO34">
+        <mxCell id="e-vs-u1" edge="1" parent="1" source="vs" target="u1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#994C00;strokeWidth=1.5;fontSize=10;fontColor=#994C00;labelBackgroundColor=#ffffff;exitX=1.0000;exitY=0.5000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.0000;entryY=0.9737;entryDx=0;entryDy=0;entryPerimeter=0;endArrow=classic;startArrow=none;" value="IO33">
           <mxGeometry relative="1" as="geometry"></mxGeometry>
         </mxCell>
         <mxCell id="e-u1-u2" edge="1" parent="1" source="u1" target="u2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#994C00;strokeWidth=1.5;fontSize=10;fontColor=#994C00;labelBackgroundColor=#ffffff;exitX=1.0000;exitY=0.1421;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.0000;entryY=0.4909;entryDx=0;entryDy=0;entryPerimeter=0;endArrow=classic;startArrow=classic;" value="I²C">
@@ -181,7 +181,7 @@
         <mxCell id="e-u1-u4" edge="1" parent="1" source="u1" target="u4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#994C00;strokeWidth=1.5;fontSize=10;fontColor=#994C00;labelBackgroundColor=#ffffff;exitX=1.0000;exitY=0.8421;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.0000;entryY=0.4615;entryDx=0;entryDy=0;entryPerimeter=0;endArrow=classic;startArrow=classic;" value="SPI">
           <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="962" y="295" /><mxPoint x="962" y="385" /></Array></mxGeometry>
         </mxCell>
-        <mxCell id="e-u1-bz" edge="1" parent="1" source="u1" target="bz1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#994C00;strokeWidth=1.5;fontSize=10;fontColor=#994C00;labelBackgroundColor=#ffffff;exitX=1.0000;exitY=0.9474;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.0000;entryY=0.4889;entryDx=0;entryDy=0;entryPerimeter=0;endArrow=classic;startArrow=none;" value="IO4">
+        <mxCell id="e-u1-bz" edge="1" parent="1" source="u1" target="bz1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#994C00;strokeWidth=1.5;fontSize=10;fontColor=#994C00;labelBackgroundColor=#ffffff;exitX=1.0000;exitY=0.9474;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.0000;entryY=0.4889;entryDx=0;entryDy=0;entryPerimeter=0;endArrow=classic;startArrow=none;" value="IO25">
           <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="950" y="315" /><mxPoint x="950" y="497" /></Array></mxGeometry>
         </mxCell>
         <mxCell id="e-u1-rg" edge="1" parent="1" source="u1" target="rg" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#994C00;strokeWidth=1.5;fontSize=10;fontColor=#994C00;labelBackgroundColor=#ffffff;exitX=0.6333;exitY=1.0000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.6333;entryY=0.0000;entryDx=0;entryDy=0;entryPerimeter=0;endArrow=classic;startArrow=none;" value="IO32">
@@ -193,7 +193,7 @@
         <mxCell id="e-q2-j1" edge="1" parent="1" source="q2" target="j1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#E05555;strokeWidth=2;fontSize=10;fontColor=#E05555;labelBackgroundColor=#ffffff;exitX=0.5000;exitY=1.0000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5000;entryY=0.0000;entryDx=0;entryDy=0;entryPerimeter=0;endArrow=none;startArrow=none;" value="">
           <mxGeometry relative="1" as="geometry"></mxGeometry>
         </mxCell>
-        <mxCell id="e-hio-u1" edge="1" parent="1" source="m-hio" target="u1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#994C00;strokeWidth=1.5;fontSize=10;fontColor=#994C00;labelBackgroundColor=#ffffff;exitX=1.0000;exitY=0.2941;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.1667;entryY=1.0000;entryDx=0;entryDy=0;entryPerimeter=0;endArrow=classic;startArrow=classic;" value="IO25 / IO26 / IO27">
+        <mxCell id="e-hio-u1" edge="1" parent="1" source="m-hio" target="u1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#994C00;strokeWidth=1.5;fontSize=10;fontColor=#994C00;labelBackgroundColor=#ffffff;exitX=1.0000;exitY=0.2941;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.1667;entryY=1.0000;entryDx=0;entryDy=0;entryPerimeter=0;endArrow=classic;startArrow=classic;" value="IO26 / IO27 / IO13">
           <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="745" y="520" /><mxPoint x="745" y="348" /><mxPoint x="800" y="348" /></Array></mxGeometry>
         </mxCell>
         <mxCell id="e-sw2-r4" edge="1" parent="1" source="sw2" target="r4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#994C00;strokeWidth=1.5;fontSize=10;fontColor=#994C00;labelBackgroundColor=#ffffff;exitX=1.0000;exitY=0.5556;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.0000;entryY=0.4000;entryDx=0;entryDy=0;entryPerimeter=0;endArrow=classic;startArrow=none;" value="HATCH_LIFTOFF">

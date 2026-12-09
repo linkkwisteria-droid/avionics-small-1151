@@ -405,7 +405,7 @@ void flightTask(void*) {
 
     handleRequests();
     pyroCheck();
-    g_liftoffPulled = liftoffPinPulled();
+    liftoffStep();
 
     if (g_state != STATE_COMPLETE) {   // COMPLETE 停止取樣
       float dt = (now - lastImu) / 1000.f;

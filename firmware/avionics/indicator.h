@@ -37,7 +37,7 @@ void indicatorInit() {
     digitalWrite(pin, !LED_ON);
     pinMode(pin, OUTPUT);
   }
-  pinMode(PIN_LIFTOFF, INPUT);   // 外部 R4 上拉
+  pinMode(PIN_LIFTOFF, INPUT_PULLUP);   // 內建上拉（約 45 kΩ），無外部電阻
   g_beeps = 1;                   // 開機響一聲
 }
 

@@ -10,25 +10,26 @@
 #define PIN_SPI_SCK      18   // SPI_SCK      → U4 MicroSD（VSPI）
 #define PIN_SPI_MISO     19   // SPI_MISO
 #define PIN_SPI_MOSI     23   // SPI_MOSI
-#define PIN_SD_CS        5    // SPI_CS（R8 上拉；strapping pin）
-#define PIN_RECOVERY     32   // RECOVERY     → R7 → Q2 閘極（R5 下拉）
-#define PIN_BUZZER       4    // BUZZER       → BZ1 主動式蜂鳴器
+#define PIN_SD_CS        5    // SPI_CS（strapping pin，開機時內建上拉 = HIGH）
+#define PIN_RECOVERY     32   // RECOVERY     → Q2 閘極（R5 下拉）
+#define PIN_BUZZER       25   // BUZZER       → BZ1 主動式蜂鳴器
 #define PIN_LED_LIFTOFF  27   // LED_LIFTOFF  → R1 → D1 紅
 #define PIN_LED_STATUS   13   // LED_STATUS   → R2 → D2 綠
-#define PIN_LIFTOFF      25   // HATCH_LIFTOFF ← SW2 離架插銷（R4 上拉、C4 濾波）
-#define PIN_VBAT         34   // VBAT_SENSE   ← R3 / R6 分壓（ADC1）
+#define PIN_LIFTOFF      26   // HATCH_LIFTOFF ← SW2 離架插銷（內建上拉）
+#define PIN_VBAT         33   // VBAT_SENSE   ← R3 / R6 分壓（ADC1_CH5）
 
 // 極性
 #define RECOVERY_ON      HIGH  // Active-High：HIGH 時 Q2 導通點火
-#define LIFTOFF_PULLED   HIGH  // 插銷插入接 GND = LOW；拔出由 R4 上拉 = HIGH
+#define LIFTOFF_PULLED   HIGH  // 插銷插入接 GND = LOW；拔出由內建上拉 = HIGH
+#define LIFTOFF_DEBOUNCE 3     // 離架插銷：連續幾圈飛行迴圈讀值相同才改變狀態（地面 10 Hz ≈ 0.3 s、飛行 200 Hz ≈ 15 ms）
 #define LED_ON           HIGH
 #define BUZZER_ON        HIGH
 
 // ===========================================================================
 // 匯流排
 // ===========================================================================
-#define I2C_ADDR_IMU     0x68  // MPU6050，AD0 接 GND
-#define I2C_ADDR_BARO    0x76  // BMP280，SDO 接 GND
+#define I2C_ADDR_IMU     0x68  // MPU6050，AD0 不接（GY-521 板載下拉）；找不到時改試 0x69
+#define I2C_ADDR_BARO    0x76  // BMP280，SDO 不接（靠模組板載電阻）；找不到時改試 0x77
 #define I2C_HZ           400000
 #define I2C_TIMEOUT_MS   5     // 單次傳輸逾時，避免匯流排卡住整個飛行迴圈
 #define SD_SPI_HZ        20000000

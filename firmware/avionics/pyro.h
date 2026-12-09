@@ -31,12 +31,13 @@ void pyroInit() {   // setup() 第一件事
 
 bool recoveryPinHigh() { return digitalRead(PIN_RECOVERY) == RECOVERY_ON; }
 
-bool liftoffPinPulled() {   // 連續 3 次讀到拔出才算（外部 RC 已濾彈跳）
-  for (uint8_t i = 0; i < 3; i++) {
-    if (digitalRead(PIN_LIFTOFF) != LIFTOFF_PULLED) return false;
-    delayMicroseconds(50);
-  }
-  return true;
+// 離架插銷去彈跳（無外部 RC）：flight task 每圈讀一次，連續 LIFTOFF_DEBOUNCE 圈都和目前狀態不同才改變。
+// 插入時腳位直接接 GND，雜訊讀不成 HIGH；單次雜訊也不會讓「已拔出」在頂點那一刻變成未拔出。
+void liftoffStep() {
+  static uint8_t n;
+  bool raw = digitalRead(PIN_LIFTOFF) == LIFTOFF_PULLED;
+  if (raw == g_liftoffPulled) n = 0;
+  else if (++n >= LIFTOFF_DEBOUNCE) { g_liftoffPulled = raw; n = 0; }
 }
 
 bool pyroPulse(uint16_t ms) {
@@ -52,7 +53,7 @@ void pyroFlight() {
   if (g_pyroDone || g_state != STATE_APOGEE) return;
   g_pyroDone = true;
   uint8_t mask = 0;
-  if (!liftoffPinPulled()) mask |= 1;
+  if (!g_liftoffPulled) mask |= 1;   // 去彈跳後的狀態（liftoffStep）
   if (!PV(RECOVERY_ENABLE)) mask |= 2;
   if (mask) { event(EV_RECOVERY_WOULD_FIRE, mask); return; }
   pyroPulse(PV(PYRO_FIRE_MS));
@@ -62,7 +63,8 @@ void pyroFlight() {
 // 測試點火：link task 在權限與確認碼通過後呼叫
 uint8_t pyroTest() {
   if (g_state != STATE_STANDBY) return RES_BAD_STATE;
-  if (!liftoffPinPulled()) return RES_SAFETY;
+  // 去彈跳狀態與當下讀值都要是已拔出：插銷剛插回去、狀態還沒更新時也不會點火
+  if (!g_liftoffPulled || digitalRead(PIN_LIFTOFF) != LIFTOFF_PULLED) return RES_SAFETY;
   if (!pyroPulse(PV(PYRO_FIRE_MS))) return RES_BUSY;
   event(EV_TEST_FIRE, PV(PYRO_FIRE_MS));
   return RES_OK;

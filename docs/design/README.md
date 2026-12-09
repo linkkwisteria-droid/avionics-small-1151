@@ -93,9 +93,9 @@ design
 | 權限 | 沒有權限分級；建立任務時只填負責人＋密碼；危險指令與危險參數（`confirm`）需密碼＋確認碼，沒有任務時只需確認碼 | 03、04、05 |
 | MCC FCR 介面 | 定案：大螢幕 65%、直立面板 25%、桌面 10%；每個航電指令都有 GUI 與終端機入口；顏色與字級集中在 `style.css` 的 `:root`（A / B / C / D 主色，紅黃綠各分發光 / 不發光） | 05 §3、08 |
 | 電源 | 2S LiPo；SW1 串在兩顆電芯之間，一次切斷 5 V 與點火電源；點火直接取 +BATT | 09 |
-| 點火驅動 | 低側 N-MOS IRLU8721，Active-High，R5 10k 閘極下拉＋R7 100 Ω 串聯 | 09 |
-| 電池電壓 | IO34（ADC1，WiFi 時仍可用），100k / 47k 分壓 | 09 |
-| 製作 | 洞洞板＋排母插模組；接頭與電池模組不進 PCB | 09 |
+| 點火驅動 | 低側 N-MOS IRLZ44N，Active-High，R5 10k 閘極下拉，IO32 直接驅動閘極 | 09 |
+| 電池電壓 | IO33（ADC1，WiFi 時仍可用），100k / 47k 分壓 | 09 |
+| 製作 | 洞洞板＋排母插模組；電池（兩顆疊成一組）與 Mini560 黏在主板上，只留 J1、J2、J5 三個飛線接頭（不進 PCB） | 09 |
 | 點火規則 | 飛行點火：`APOGEE`、只決定一次、實體插銷＋`RECOVERY_ENABLE`（HIL 相同：只看實體插銷，離架只靠加速度）；測試點火：`STANDBY`、任務密碼＋確認碼＋實體插銷 | 02 |
 | HIL | Data Center 把 OpenRocket CSV 轉成感測器層級數據（`data/sim/`）；MCC 以 200 Hz IMU / 50 Hz 氣壓注入，`ARMED` 後倒數 3 s 自動播放飛行段 | 05 §9.1、06 §3 |
 | 韌體結構 | Arduino sketch，header-only，只用 ESP32 core 內建函式庫；三個 task（flight / logger / link）；腳位全在 `config.h` | 01 |
