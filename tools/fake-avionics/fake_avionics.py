@@ -232,7 +232,10 @@ class Avionics:
                 res = RES["BAD_STATE"]
             else:
                 field, n = args[0], args[1]
-                self.emit("HEADER_TEXT", field=field, text=args[2:2 + n].decode("utf-8", "replace"))
+                if field not in codec.ENUM["text_field"]:   # 同韌體：拒收已刪除的編號
+                    res = RES["OUT_OF_RANGE"]
+                else:
+                    self.emit("HEADER_TEXT", field=field, text=args[2:2 + n].decode("utf-8", "replace"))
         elif name == "MISSION_END":
             self.set_state(ST["COMPLETE"])
             self.event("MISSION_END", 7)

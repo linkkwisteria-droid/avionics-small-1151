@@ -77,7 +77,7 @@ uint8_t missionNew(const ArgsMissionNew& a, uint32_t password, char* nameOut) {
 
 // 任務文字（名稱、地點、負責人）：一項一筆 HEADER_TEXT
 uint8_t missionInfo(uint8_t field, const uint8_t* text, uint8_t len) {
-  if (field >= TF_COUNT || len > 200) return RES_OUT_OF_RANGE;
+  if (field >= TF_COUNT || !(TF_VALID >> field & 1) || len > 200) return RES_OUT_OF_RANGE;   // 2、3 已刪除
   uint8_t p[2 + 200], f[FRAME_MAX];
   p[0] = field, p[1] = len;
   memcpy(p + 2, text, len);

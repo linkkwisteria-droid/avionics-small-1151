@@ -67,8 +67,8 @@ def load():
         values = e["values"] if isinstance(e, dict) else e
         prefix = e.get("prefix", name.upper()) if isinstance(e, dict) else name.upper()
         ids = [v["id"] for v in values]
-        if len(ids) != len(set(ids)):
-            die(f"enum {name} 編號重複")
+        if len(ids) != len(set(ids)) or set(ids) & set(p.get("retired", {}).get("enums", {}).get(name, [])):
+            die(f"enum {name} 編號重複或使用已刪除（retired）的編號")
         enums[name] = {"prefix": prefix, "values": values}
     p["enums"] = enums
 
@@ -152,7 +152,10 @@ def gen_c(p):
     for name, e in p["enums"].items():
         items = ", ".join(f"{e['prefix']}_{v['name']} = {v['id']}" for v in e["values"])
         L.append(f"enum : uint8_t {{ {items} }};")
-        L.append(f"#define {e['prefix']}_COUNT {max(v['id'] for v in e['values']) + 1}")
+        n = max(v['id'] for v in e['values']) + 1
+        L.append(f"#define {e['prefix']}_COUNT {n}")
+        if n != len(e["values"]):   # 編號有空號（已刪除）：另給有效位元遮罩，韌體用來拒收空號
+            L.append(f"#define {e['prefix']}_VALID 0x{sum(1 << v['id'] for v in e['values']):X}u")
     L.append("")
 
     status = next(r for r in p["records"] if r["name"] == "STATUS")

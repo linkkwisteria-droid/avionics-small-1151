@@ -17,6 +17,9 @@
 # v3（2026-12-09）：WiFi 常開，刪除參數 WIFI_ENABLE（80）與 STATUS.flags WIFI_ON（bit10）；
 #                   刪除 HIL 注入插銷：HIL_BARO.liftoff_pin、STATUS.flags HIL_LIFTOFF_PIN（bit13）、
 #                   RECOVERY_WOULD_FIRE bit2。
+# v4（2026-12-09）：取消權限分級：刪除 level / role 列舉、CMD.operator、PARAM.operator、
+#                   HEADER.auth_enabled、HEADER_TEXT.role；text_field 2、3（指揮組、操作員）刪除，
+#                   新增 4 LEAD；confirm 的指令與參數需要任務密碼＋確認碼。
 
 version: 4
 endian: little
@@ -27,6 +30,8 @@ serial_baud: 921600            # 編譯時設定，不是參數
 # 已刪除、不可再使用的編號（產生器會檢查）。STATUS.flags 刪除的位元在 bits 中以 null 保留位置。
 retired:
   params: [80]                 # WIFI_ENABLE（v3）
+  enums:
+    text_field: [2, 3]         # COMMANDER、OPERATOR（v4）
 
 # ---------------------------------------------------------------------------
 # Sensors：感測器設定（依 datasheet 選定）。

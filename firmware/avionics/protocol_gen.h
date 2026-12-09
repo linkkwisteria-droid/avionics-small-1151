@@ -35,6 +35,7 @@ enum : uint8_t { PURPOSE_TEST = 0, PURPOSE_FLIGHT = 1, PURPOSE_SIM = 2, PURPOSE_
 #define PURPOSE_COUNT 4
 enum : uint8_t { TF_MISSION_NAME = 0, TF_LOCATION = 1, TF_LEAD = 4 };
 #define TF_COUNT 5
+#define TF_VALID 0x13u
 enum : uint8_t { PSRC_DEFAULT = 0, PSRC_CURRENT = 1 };
 #define PSRC_COUNT 2
 enum : uint8_t { AXIS_X_POS = 0, AXIS_X_NEG = 1, AXIS_Y_POS = 2, AXIS_Y_NEG = 3, AXIS_Z_POS = 4, AXIS_Z_NEG = 5 };
