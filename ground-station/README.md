@@ -1,12 +1,12 @@
 # avionics-small-1151/ground-station
 
 ## Overview
-地面站程式，用於讀取、顯示與分析 [data](../data/README.md) 內的飛行、測試與模擬數據，並可將 OpenRocket 模擬結果與實際飛行數據疊圖比對。
+地面站程式：**Mission Control Center（MCC）** 連線航電做即時監控與控制；**Data Center** 負責轉檔與 `data/` 的任務化管理（目前只有 OpenRocket 轉換）。從各子資料夾的 README 開始。
 
 **Notes**
-- 地面站尚未開始開發，本資料夾目前僅有此 README。
-- 所有數據皆從 `data/` 讀取，格式以 [data/README.md](../data/README.md) 定義的統一 CSV 格式為準。
-- OpenRocket 匯出的 CSV 須先經 `tools/` 內的轉換程式轉為統一格式。
+- 語言為 Python（後端）＋ HTML（前端）；協定一律來自 [firmware/avionics/protocol.yaml](../firmware/avionics/protocol.yaml)，`protocol_gen.py` 會在 `mission-control-center/` 與 `data-center/` 內產生 `protocol.py`（資料夾存在時才產生）。
+- 給開發者用的工具放 [tools/](../tools/)，不放這裡。
+- 設計見 [docs/design/](../docs/design/README.md)：05（MCC）、06（Data Center）。
 
 ## Links
 - 無
@@ -18,9 +18,8 @@
 
 ## 1. File Structure
 ```text
-ground-station                  # 規劃中，語言預定為 Python
-├─src                           # 地面站主程式
-├─tools                         # 小工具：OpenRocket 轉檔、CSV 繪圖等
-├─requirements.txt              # Python 相依套件
+ground-station
+├─mission-control-center        # MCC（FCR，介面已定案）：python mcc.py
+├─data-center                   # Data Center：目前只有 OpenRocket → 感測器層級數據（openrocket.py）
 └─README.md
 ```

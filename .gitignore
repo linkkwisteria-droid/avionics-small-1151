@@ -20,5 +20,8 @@ desktop.ini
 __pycache__/
 *.pyc
 
+# MCC 收到的原始 record（正式數據在 SD 卡）
+ground-station/mission-control-center/logs/
+
 # Local experiments (not committed)
 bay_claude/
