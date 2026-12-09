@@ -322,7 +322,8 @@ void handleRecord(uint8_t link, const uint8_t* f) {
 // MCC 連線判定：serial 優先，其次 WiFi 上的 MCC
 // ---------------------------------------------------------------------------
 void linkStatusStep(uint32_t now) {
-  uint8_t l = (g_serialLast && now - g_serialLast < MCC_TIMEOUT_MS) ? LINK_SERIAL : g_wsMcc ? LINK_WIFI : LINK_NONE;
+  // 有號差：g_serialLast 可能在本輪 now 之後才寫入（晚 1 ms），無號相減會變成 ~49 天而誤判斷線
+  uint8_t l = (g_serialLast && (int32_t)(now - g_serialLast) < MCC_TIMEOUT_MS) ? LINK_SERIAL : g_wsMcc ? LINK_WIFI : LINK_NONE;
   if (l == g_activeLink) return;
   if (l == LINK_NONE) raiseError(E_MCC_LOST);
   g_activeLink = l;

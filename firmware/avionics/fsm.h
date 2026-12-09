@@ -180,7 +180,7 @@ void handleRequests() {
 bool held(bool cond, uint32_t now, uint32_t ms) {   // 條件連續成立 ms 毫秒
   if (!cond) { g_tHold = 0; return false; }
   if (!g_tHold) g_tHold = now | 1;
-  return now - g_tHold >= ms;
+  return (int32_t)(now - g_tHold) >= (int32_t)ms;   // 有號差：g_tHold = now | 1 可能比 now 大 1
 }
 
 bool backupTimer(uint32_t now) {   // BOOST 起算 APOGEE_PREDICT_MS + BACKUP_DELAY_MS
