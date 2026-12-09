@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>115-1 小火箭</title>
+<style>
+  body { margin: 0; background: #0b0f0b; color: #7CFC8A; font: 16px ui-monospace, Consolas, monospace; }
+  header { padding: 12px 16px; display: flex; justify-content: space-between; border-bottom: 1px solid #1f3a22; }
+  #link.off { color: #ff6b5b; }
+  main { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; padding: 16px; }
+  .cell { border: 1px solid #1f3a22; border-radius: 8px; padding: 10px; }
+  .label { font-size: 12px; color: #4f8f57; }
+  .value { font-size: 28px; margin-top: 4px; }
+  .unit { font-size: 14px; color: #4f8f57; }
+  #state { font-size: 30px; }
+  #nogo { display: none; background: #c62828; color: #fff; text-align: center; padding: 10px; font-size: 22px; }
+  #log { padding: 0 16px 16px; font-size: 13px; color: #9fd8a6; }
+  .WARNING { color: #ff6b5b; } .CAUTION { color: #ffb74d; } .ADVISORY { color: #64b5f6; }
+</style>
+</head>
+<body>
+<header><span id="state">—</span><span id="link" class="off">未連線</span></header>
+<div id="nogo">NO-GO</div>
+<main>
+  <div class="cell"><div class="label">相對高度</div><div class="value"><span id="alt">—</span> <span class="unit">m</span></div></div>
+  <div class="cell"><div class="label">最高</div><div class="value"><span id="altMax">—</span> <span class="unit">m</span></div></div>
+  <div class="cell"><div class="label">氣壓</div><div class="value"><span id="press">—</span> <span class="unit">hPa</span></div></div>
+  <div class="cell"><div class="label">溫度</div><div class="value"><span id="temp">—</span> <span class="unit">°C</span></div></div>
+  <div class="cell"><div class="label">加速度</div><div class="value"><span id="acc">—</span> <span class="unit">g</span></div></div>
+  <div class="cell"><div class="label">角速度</div><div class="value"><span id="gyro">—</span> <span class="unit">°/s</span></div></div>
+  <div class="cell"><div class="label">電池</div><div class="value"><span id="vbat">—</span> <span class="unit">V</span></div></div>
+  <div class="cell"><div class="label">離架插銷</div><div class="value" id="pin">—</div></div>
+</main>
+<div id="log"></div>
+<script src="protocol.js"></script>
+<script>
+// 純數字儀表：只收 TLM / STATUS / EVENT，不送任何指令
+const $ = id => document.getElementById(id);
+const byId = (list, key = 'id') => Object.fromEntries(list.map(x => [x[key], x]));
+const STATES = byId(PROTOCOL.enums.state), EVENTS = byId(PROTOCOL.events), ERRORS = byId(PROTOCOL.errors, 'code');
+const SEV = PROTOCOL.enums.severity.map(x => x.name);
+const REC = Object.fromEntries(PROTOCOL.records.map(r => [r.name, r.id]));
+const FLAGS = PROTOCOL.records.find(r => r.name === 'STATUS').fields.find(f => f.name === 'flags').bits;
+const bit = (flags, name) => (flags >> FLAGS.indexOf(name)) & 1;
+const LSB_G = PROTOCOL.sensors.imu.acc_lsb_per_g, LSB_DPS = PROTOCOL.sensors.imu.gyro_lsb_per_dps;
+let p0 = null, altMax = 0;
+
+function crc16(b, s, e) {
+  let c = 0xFFFF;
+  for (let i = s; i < e; i++) { c ^= b[i] << 8; for (let k = 0; k < 8; k++) c = c & 0x8000 ? ((c << 1) ^ 0x1021) & 0xFFFF : (c << 1) & 0xFFFF; }
+  return c;
+}
+
+function showStatus(state, flags) {
+  $('state').textContent = (STATES[state] || {}).zh || state;
+  $('nogo').style.display = bit(flags, 'NOGO_LATCHED') ? 'block' : 'none';
+  $('pin').textContent = bit(flags, 'LIFTOFF_PIN') ? '已拔出' : '插入';
+}
+
+function onRecord(type, v) {   // v：DataView，從 t 之後開始
+  if (type === REC.TLM) {
+    const a = [0, 2, 4].map(o => v.getInt16(o, true) / LSB_G), g = [6, 8, 10].map(o => v.getInt16(o, true) / LSB_DPS);
+    const pa = v.getUint32(12, true) / 256;
+    if (pa > 0) {
+      if (p0 === null) p0 = pa;
+      const alt = 44330 * (1 - Math.pow(pa / p0, 0.190295));
+      altMax = Math.max(altMax, alt);
+      $('alt').textContent = alt.toFixed(1);
+      $('altMax').textContent = altMax.toFixed(1);
+      $('press').textContent = (pa / 100).toFixed(2);
+    }
+    $('temp').textContent = (v.getInt16(16, true) / 100).toFixed(1);
+    $('acc').textContent = Math.hypot(...a).toFixed(2);
+    $('gyro').textContent = Math.hypot(...g).toFixed(0);
+    $('vbat').textContent = (v.getUint16(18, true) / 1000).toFixed(2);
+    showStatus(v.getUint8(20), v.getUint16(21, true));
+  } else if (type === REC.STATUS) {
+    showStatus(v.getUint8(0), v.getUint16(2, true));
+  } else if (type === REC.EVENT) {
+    const code = v.getUint8(0), value = v.getInt32(1, true);
+    let text = (EVENTS[code] || {}).zh || code, cls = '';
+    if (EVENTS[code] && EVENTS[code].name === 'ERROR') {
+      const e = ERRORS[value & 0xFFFF];
+      cls = SEV[(value >> 10) & 3];
+      text = e ? e.zh : value;
+    } else if (EVENTS[code] && EVENTS[code].name === 'STATE_CHANGE') text += '：' + ((STATES[value] || {}).zh || value);
+    const line = document.createElement('div');
+    line.className = cls;
+    line.textContent = new Date().toLocaleTimeString() + '  ' + text;
+    $('log').prepend(line);
+    while ($('log').childElementCount > 10) $('log').lastChild.remove();
+  }
+}
+
+function onData(buf) {
+  const b = new Uint8Array(buf);
+  for (let i = 0; i + 9 <= b.length;) {
+    const n = b[i + 2] + 5;
+    if (b[i] !== PROTOCOL.sync || i + n > b.length) { i++; continue; }
+    if ((b[i + n - 2] | (b[i + n - 1] << 8)) !== crc16(b, i + 1, i + n - 2)) { i++; continue; }
+    onRecord(b[i + 1], new DataView(buf, i + 7, n - 9));
+    i += n;
+  }
+}
+
+function connect() {
+  const ws = new WebSocket('ws://' + (location.hostname || '192.168.4.1') + ':81/');
+  ws.binaryType = 'arraybuffer';
+  ws.onopen = () => { $('link').textContent = '已連線'; $('link').className = ''; };
+  ws.onmessage = m => onData(m.data);
+  ws.onclose = () => { $('link').textContent = '未連線'; $('link').className = 'off'; setTimeout(connect, 2000); };
+}
+connect();
+</script>
+</body>
+</html>

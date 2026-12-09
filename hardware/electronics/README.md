@@ -111,12 +111,14 @@ HATCH 與主板之間以飛線連接 `HATCH_LIFTOFF`、`HATCH_LED_LIFTOFF`、`HA
 | IO5 | 29 | `SPI_CS` | 輸出 | U4，R8 上拉 |
 | IO32 | 7 | `RECOVERY` | 輸出 | R7 → Q2 閘極，HIGH 點火 |
 | IO4 | 26 | `BUZZER` | 輸出 | BZ1 |
-| IO26 | 10 | `LED_LIFTOFF` | 輸出 | R1 → D1（紅） |
-| IO27 | 11 | `LED_STATUS` | 輸出 | R2 → D2（綠） |
+| IO27 | 11 | `LED_LIFTOFF` | 輸出 | R1 → D1（紅） |
+| IO13 | 15 | `LED_STATUS` | 輸出 | R2 → D2（綠） |
 | IO25 | 9 | `HATCH_LIFTOFF` | 輸入 | SW2 腳 2，R4 上拉 |
 | IO34 | 5 | `VBAT_SENSE` | 輸入（ADC1） | R3 / R6 分壓 |
 
 其餘 GPIO 標示為不連接（no-connect）；IO6–IO11（SD0–SD3、CMD、CLK）接模組內部 flash，不可使用。
+
+韌體的腳位定義在 [firmware/avionics/config.h](../../firmware/avionics/config.h)；修改電路時須同步修改該檔與本表。
 
 ## 4. Symbol & Footprint Library
 
@@ -174,4 +176,3 @@ HATCH 與主板之間以飛線連接 `HATCH_LIFTOFF`、`HATCH_LED_LIFTOFF`、`HA
 - **蜂鳴器腳距**假設 7.62 mm、LED 假設 5 mm，須以實物確認。
 - **BZ1 由 GPIO 直接驅動**（3.3 V），若蜂鳴器電流 > 12 mA 或音量不足，須加電晶體驅動。
 - **e-match 點火電流與電芯 PCM 過流保護**的關係未確認，點火瞬間可能觸發保護斷電。
-- 韌體須改用本版腳位（見 [3. Pin Assignment](#3-pin-assignment)）與 BMP280 位址 0x76。

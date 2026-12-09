@@ -1,0 +1,434 @@
+// fsm.h — 飛行 task：取樣、高度 / 速度估計、狀態機、點火時機、SD 記錄決策、校準、RTC 恢復。
+// 狀態只由這個 task 改變；其他 task 用 requestState() 提出要求，這裡再檢查一次狀態後執行。
+#pragma once
+#include <esp_task_wdt.h>
+
+// ---------------------------------------------------------------------------
+// 其他 task 的狀態要求
+// ---------------------------------------------------------------------------
+enum : uint8_t { REQ_MISSION_NEW = 1, REQ_ARM, REQ_DISARM, REQ_NOGO, REQ_END, REQ_HIL_STOP };
+QueueHandle_t g_reqQ;
+void requestState(uint8_t r) { xQueueSend(g_reqQ, &r, 0); }
+
+// ---------------------------------------------------------------------------
+// 導航估計（float 只在機上使用；記錄與傳輸一律是原始整數）
+// ---------------------------------------------------------------------------
+struct {
+  float axial;        // 軸向比力 mg（濾波後，靜置於發射架約 +1000）
+  float mag;          // 比力大小 mg
+  float pFilt;        // 濾波後氣壓 Pa
+  float pGround;      // 地面氣壓 Pa
+  float alt, altMax;  // 相對地面高度 m
+  float vel;          // 垂直速度 m/s，向上為正
+  uint32_t tBaro;
+  bool baroInit;
+} g_nav;
+
+uint32_t g_tState, g_tBoost, g_tHold, g_tLanded;
+float g_landRef;
+uint8_t g_vbatLevel;   // 0 正常、1 偏低、2 過低（只在變差時報錯）
+
+float altitudeOf(float pa) {   // ISA：以 QNH 為基準的氣壓高度 m
+  return 44330.f * (1.f - powf(pa / (PV(QNH) * 10.f), 0.190295f));
+}
+
+float accMg(const Sample& s, uint8_t i) {   // 扣偏移、乘比例後的 mg（P_ACC_OFS_X..Z、P_ACC_GAIN_X..Z 為連續編號）
+  return (s.a[i] - g_param[P_ACC_OFS_X + i]) * (g_param[P_ACC_GAIN_X + i] / 10000.f) * (1000.f / SENS_IMU_ACC_LSB_PER_G);
+}
+
+void navImu(const Sample& s, float dt) {
+  float mg[3];
+  for (uint8_t i = 0; i < 3; i++) mg[i] = accMg(s, i);
+  uint8_t up = PV(IMU_AXIS_UP);
+  float ax = (up & 1) ? -mg[up / 2] : mg[up / 2];
+  g_nav.axial += PV(ACC_FILTER_ALPHA) / 256.f * (ax - g_nav.axial);
+  g_nav.mag = sqrtf(mg[0] * mg[0] + mg[1] * mg[1] + mg[2] * mg[2]);
+  if (dt > 0 && dt < 0.5f) g_nav.vel += (g_nav.axial - 1000.f) * 9.80665e-3f * dt;   // 假設箭體垂直
+}
+
+bool g_still;
+void navBaro(const Sample& s, uint32_t now) {
+  float p = s.p / 256.f;
+  if (!g_nav.baroInit) {
+    g_nav.pFilt = p;
+    if (g_nav.pGround <= 0) g_nav.pGround = p;
+    g_nav.tBaro = now;
+    g_nav.baroInit = true;
+  }
+  g_nav.pFilt += PV(BARO_FILTER_ALPHA) / 256.f * (p - g_nav.pFilt);
+  if (g_state <= STATE_ARMED && g_still) g_nav.pGround += 0.01f * (g_nav.pFilt - g_nav.pGround);   // 靜止時慢慢追蹤地面氣壓
+  float alt = altitudeOf(g_nav.pFilt) - altitudeOf(g_nav.pGround);
+  float dt = (now - g_nav.tBaro) / 1000.f;
+  g_nav.tBaro = now;
+  if (dt > 0) {   // 互補濾波：加速度積分（短期）＋氣壓微分（長期）
+    float k = PV(VEL_FUSION_ALPHA) / 256.f;
+    g_nav.vel = k * g_nav.vel + (1 - k) * (alt - g_nav.alt) / dt;
+  }
+  g_nav.alt = alt;
+  if (g_state >= STATE_BOOST && alt > g_nav.altMax) g_nav.altMax = alt;
+}
+
+// ---------------------------------------------------------------------------
+// RTC 記憶體：看門狗或 brownout 重開機時保留飛行狀態（斷電則消失）
+// ---------------------------------------------------------------------------
+#define RTC_MAGIC 0xA5115100u
+struct RtcState {
+  uint32_t magic, t, tBoostT;
+  float pGround, altMax;
+  uint8_t state, mode, pyroDone, pad;
+  uint16_t crc;
+};
+RTC_NOINIT_ATTR RtcState g_rtc;
+
+void rtcSave() {
+  g_rtc = {RTC_MAGIC, missionTime(), g_rtc.tBoostT, g_nav.pGround, g_nav.altMax, g_state, g_mode, g_pyroDone, 0, 0};
+  g_rtc.crc = crc16((const uint8_t*)&g_rtc, offsetof(RtcState, crc));
+}
+
+void rtcClear() { g_rtc.magic = 0; }   // 主動重開機、休眠前呼叫：不要恢復
+
+void flightResume() {   // setup() 中、missionBoot() 之後
+  esp_reset_reason_t r = esp_reset_reason();
+  bool valid = g_rtc.magic == RTC_MAGIC && g_rtc.crc == crc16((const uint8_t*)&g_rtc, offsetof(RtcState, crc));
+  // 只在非預期的重開機（看門狗、panic、brownout）恢復；上電、休眠、REBOOT 指令不恢復
+  if (!valid || !g_missionActive || r == ESP_RST_POWERON || r == ESP_RST_DEEPSLEEP || r == ESP_RST_SW) return;
+  if (g_rtc.state < STATE_ARMED || g_rtc.state > STATE_RECOVERED) return;
+  g_state = g_rtc.state;
+  g_mode = g_rtc.mode;
+  g_pyroDone = g_rtc.pyroDone;
+  g_nav.pGround = g_rtc.pGround;
+  g_nav.altMax = g_rtc.altMax;
+  if (g_rtc.t > missionTime()) setMissionTime(g_rtc.t);
+  g_tBoost = millis() - (missionTime() - g_rtc.tBoostT);
+  g_tState = millis();
+  event(EV_FLIGHT_RESUMED, g_state);
+  raiseError(E_RESET_IN_FLIGHT);
+}
+
+// ---------------------------------------------------------------------------
+// 狀態轉換
+// ---------------------------------------------------------------------------
+volatile bool g_statusDirty;
+
+void setState(uint8_t s) {
+  if (s == g_state) return;
+  uint32_t now = millis();
+  g_state = s;
+  g_tState = now;
+  g_tHold = 0;
+  event(EV_STATE_CHANGE, s);
+  switch (s) {
+    case STATE_ARMED:
+      g_preCount = 0;
+      g_pyroDone = false;
+      g_nogoLatched = false;
+      event(EV_GROUND_ZERO, (int32_t)g_nav.pGround);
+      if (g_liftoffPulled) raiseError(E_LIFTOFF_PIN_IN);
+      break;
+    case STATE_BOOST:
+      g_tBoost = now;
+      g_rtc.tBoostT = missionTime();
+      g_nav.altMax = g_nav.alt;
+      {   // 補寫發射判定前 PRETRIGGER_MS + LAUNCH_HOLD_MS 的數據
+        uint32_t t = missionTime(), back = PV(PRETRIGGER_MS) + PV(LAUNCH_HOLD_MS);
+        g_preCutoff = t > back ? t - back : 0;
+      }
+      g_preDumpReq = true;
+      break;
+    case STATE_APOGEE:
+      event(EV_APOGEE_ALT, (int32_t)(g_nav.altMax * 100));
+      break;
+    case STATE_DESCENT_FREEFALL:
+    case STATE_DESCENT_CHUTE:
+      g_landRef = g_nav.alt;
+      g_tLanded = now;
+      break;
+    case STATE_COMPLETE: {
+      pyroOff();
+      RecPower pw{g_vbat};
+      emit(REC_POWER, &pw, sizeof pw);
+      g_logEndMask = recoveryPinHigh() ? 0 : 1;
+      g_logEndDone = !g_logOpen;
+      g_logEndReq = g_logOpen;
+      break;
+    }
+    default: break;
+  }
+  g_statusDirty = true;
+}
+
+void handleRequests() {
+  uint8_t r;
+  while (xQueueReceive(g_reqQ, &r, 0)) {
+    uint8_t s = g_state;
+    switch (r) {
+      case REQ_MISSION_NEW: if (s == STATE_IDLE) setState(STATE_STANDBY); break;
+      case REQ_ARM:         if (s == STATE_STANDBY) setState(STATE_ARMED); break;
+      case REQ_NOGO:
+      case REQ_DISARM:
+        if (s != STATE_ARMED) break;
+        g_nogoLatched = r == REQ_NOGO;
+        event(EV_NOGO, r == REQ_DISARM);
+        setState(STATE_STANDBY);
+        break;
+      case REQ_END:         if (s != STATE_IDLE && s != STATE_COMPLETE) setState(STATE_COMPLETE); break;
+      case REQ_HIL_STOP:    if (s >= STATE_ARMED && s <= STATE_RECOVERED) setState(STATE_STANDBY); break;
+    }
+  }
+}
+
+bool held(bool cond, uint32_t now, uint32_t ms) {   // 條件連續成立 ms 毫秒
+  if (!cond) { g_tHold = 0; return false; }
+  if (!g_tHold) g_tHold = now | 1;
+  return now - g_tHold >= ms;
+}
+
+bool backupTimer(uint32_t now) {   // BOOST 起算 APOGEE_PREDICT_MS + BACKUP_DELAY_MS
+  if (!PV(BACKUP_TIMER_ENABLE) || now - g_tBoost < (uint32_t)(PV(APOGEE_PREDICT_MS) + PV(BACKUP_DELAY_MS))) return false;
+  event(EV_BACKUP_TIMER, now - g_tBoost);
+  raiseError(E_BACKUP_TIMER_FIRED);
+  setState(STATE_APOGEE);
+  return true;
+}
+
+void fsmStep(uint32_t now) {
+  float drop = (g_nav.altMax - g_nav.alt) * 100;   // cm
+  float sink = -g_nav.vel * 100;                   // 下降速率 cm/s
+  switch (g_state) {
+    case STATE_IDLE:
+    case STATE_STANDBY:
+      if (held(g_nav.axial > PV(LAUNCH_ACC_MG), now, PV(LAUNCH_HOLD_MS))) raiseError(E_UNEXPECTED_BOOST);
+      break;
+    case STATE_ARMED:   // 發射判定只看軸向加速度
+      if (held(g_nav.axial > PV(LAUNCH_ACC_MG), now, PV(LAUNCH_HOLD_MS))) setState(STATE_BOOST);
+      break;
+    case STATE_BOOST:
+      if (backupTimer(now)) break;
+      if (held(g_nav.axial < PV(BURNOUT_ACC_MG), now, PV(BURNOUT_HOLD_MS))) setState(STATE_COAST);
+      break;
+    case STATE_COAST:
+      if (backupTimer(now)) break;
+      if (now - g_tBoost >= (uint32_t)PV(APOGEE_LOCKOUT_MS) && held(drop > PV(APOGEE_DROP_CM), now, PV(APOGEE_HOLD_MS)))
+        setState(STATE_APOGEE);
+      break;
+    case STATE_APOGEE:   // 唯一允許點火的狀態；點火決定完成前不離開
+      if (!g_pyroDone && now - g_tState >= (uint32_t)PV(PYRO_DELAY_MS)) pyroFlight();
+      if (g_pyroDone && drop > PV(DESCENT_CONFIRM_CM))
+        setState(sink < PV(CHUTE_SPEED_CMS) ? STATE_DESCENT_CHUTE : STATE_DESCENT_FREEFALL);
+      break;
+    case STATE_DESCENT_FREEFALL:
+    case STATE_DESCENT_CHUTE:
+      if (g_state == STATE_DESCENT_FREEFALL && sink < PV(CHUTE_SPEED_CMS) - PV(CHUTE_HYST_CMS)) { setState(STATE_DESCENT_CHUTE); break; }
+      if (g_state == STATE_DESCENT_CHUTE && sink > PV(CHUTE_SPEED_CMS) + PV(CHUTE_HYST_CMS)) { setState(STATE_DESCENT_FREEFALL); break; }
+      if (fabsf(g_nav.alt - g_landRef) * 100 > PV(LANDED_ALT_CM) || fabsf(g_nav.mag - 1000) > PV(LANDED_ACC_TOL_MG)) {
+        g_landRef = g_nav.alt;
+        g_tLanded = now;
+      } else if (now - g_tLanded >= (uint32_t)PV(LANDED_HOLD_MS)) {
+        setState(STATE_LANDED);
+      }
+      break;
+    case STATE_LANDED:
+      if (held(fabsf(g_nav.mag - 1000) > PV(RECOVERED_ACC_MG), now, RECOVERED_HOLD_MS)) setState(STATE_RECOVERED);
+      break;
+    case STATE_COMPLETE:
+      if (g_logEndDone && now - g_tState >= COMPLETE_HOLD_MS) {
+        missionClose();
+        g_mode = MODE_LIVE;
+        setState(STATE_IDLE);
+      }
+      break;
+    default: break;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 靜止偵測、陀螺儀零點、校準工作
+// ---------------------------------------------------------------------------
+struct Window {   // 一段時間內的平均與變動範圍
+  int32_t sum[3];
+  int16_t mn[3], mx[3];
+  uint16_t n;
+  uint32_t t0;
+  bool moved;
+  void reset(uint32_t now) { *this = {}; t0 = now; }
+  void add(const int16_t* v, const int16_t* g, bool accStill) {
+    for (uint8_t i = 0; i < 3; i++) {
+      sum[i] += v[i];
+      if (!n || g[i] < mn[i]) mn[i] = g[i];
+      if (!n || g[i] > mx[i]) mx[i] = g[i];
+      if (mx[i] - mn[i] > STILL_GYRO_LSB) moved = true;
+    }
+    if (!accStill) moved = true;
+    n++;
+  }
+  int16_t avg(uint8_t i) const { return n ? sum[i] / n : 0; }
+} g_stillWin;
+
+int32_t packBias(const int16_t* b) {
+  return (b[0] & 0x3FF) | (int32_t)(b[1] & 0x3FF) << 10 | (int32_t)(b[2] & 0x3FF) << 20;
+}
+
+void setGyroBias(const int16_t* b, uint8_t op) {
+  for (uint8_t i = 0; i < 3; i++) paramSet(P_GYRO_BIAS_X + i, constrain(b[i], -511, 511), op);
+  int16_t v[3] = {(int16_t)PV(GYRO_BIAS_X), (int16_t)PV(GYRO_BIAS_Y), (int16_t)PV(GYRO_BIAS_Z)};
+  event(EV_GYRO_BIAS, packBias(v));
+}
+
+void stillStep(const Sample& s, uint32_t now) {   // IDLE..ARMED 靜止 STILL_TIME_MS 就更新零點
+  bool accStill = fabsf(g_nav.mag - 1000) < PV(STILL_ACC_TOL_MG);
+  if (g_state > STATE_ARMED) { g_still = false; g_stillWin.reset(now); return; }
+  g_stillWin.add(s.g, s.g, accStill);
+  if (g_stillWin.moved) { g_still = false; g_stillWin.reset(now); return; }
+  if (now - g_stillWin.t0 < STILL_TIME_MS) return;
+  g_still = true;
+  int16_t b[3];
+  bool changed = false;
+  for (uint8_t i = 0; i < 3; i++) {
+    b[i] = constrain(g_stillWin.avg(i), -511, 511);
+    if (abs(b[i] - g_param[P_GYRO_BIAS_X + i]) >= 2) changed = true;
+  }
+  if (changed && g_state != STATE_ARMED) setGyroBias(b, 0);   // ARMED 參數已鎖定，只用於判斷靜止
+  g_stillWin.reset(now);
+}
+
+struct {
+  volatile uint8_t cmd;   // CMD_CAL_GYRO / CMD_CAL_ACC_SAMPLE；0 = 沒有工作
+  uint8_t link, seq, op;
+  Window w;
+  volatile bool done;
+  uint8_t result;
+  int16_t out[3];
+} g_cal;
+
+void calStep(const Sample& s, uint32_t now) {
+  if (!g_cal.cmd || g_cal.done) return;
+  if (!g_cal.w.n) g_cal.w.reset(now);
+  g_cal.w.add(g_cal.cmd == CMD_CAL_GYRO ? s.g : s.a, s.g, fabsf(g_nav.mag - 1000) < PV(STILL_ACC_TOL_MG));
+  if (now - g_cal.w.t0 < CAL_TIME_MS) return;
+  for (uint8_t i = 0; i < 3; i++) g_cal.out[i] = g_cal.w.avg(i);
+  g_cal.result = g_cal.w.moved ? RES_NOT_STILL : RES_OK;
+  if (g_cal.w.moved) raiseError(E_NOT_STILL);
+  else if (g_cal.cmd == CMD_CAL_GYRO) setGyroBias(g_cal.out, g_cal.op);
+  g_cal.done = true;
+}
+
+// ---------------------------------------------------------------------------
+// 記錄、電源、狀態
+// ---------------------------------------------------------------------------
+uint32_t g_nextArmedLog, g_nextPower, g_nextStatus;
+
+void logStep(const Sample& s, uint32_t now) {   // 每個氣壓樣本一次 = 記錄率
+  uint8_t st = g_state;
+  g_logging = st != STATE_IDLE && st != STATE_COMPLETE && (PV(LOG_ENABLE) || st >= STATE_ARMED);
+  if (st == STATE_COMPLETE) return;
+  RecSensor r;
+  memcpy(&r.ax, s.a, 6);
+  memcpy(&r.gx, s.g, 6);
+  r.pressure = s.p;
+  r.temperature = s.temp;
+  if (!g_logging) { emit(REC_SENSOR, &r, sizeof r, D_SERIAL); return; }   // 未記錄（IDLE / STANDBY）：只送 serial，不寫 SD
+  if (st != STATE_ARMED) { emit(REC_SENSOR, &r, sizeof r); return; }
+  if ((int32_t)(now - g_nextArmedLog) >= 0) {   // ARMED：降頻寫入 SD，其餘進環形緩衝
+    g_nextArmedLog = now + 1000 / PV(ARMED_LOG_HZ);
+    emit(REC_SENSOR, &r, sizeof r);
+  } else {
+    encodeFrame(g_pre[g_preHead], REC_SENSOR, missionTime(), &r, sizeof r);
+    g_preHead = (g_preHead + 1) % PRETRIG_SLOTS;
+    if (g_preCount < PRETRIG_SLOTS) g_preCount++;
+  }
+}
+
+void powerStep(uint32_t now) {
+  if ((int32_t)(now - g_nextPower) < 0) return;
+  g_nextPower = now + POWER_PERIOD_MS;
+  g_vbat = vbatFromPin(vbatPinMv());
+  RecPower r{g_vbat};
+  emit(REC_POWER, &r, sizeof r);
+  uint8_t level = g_vbat < PV(VBAT_WARNING_MV) ? 2 : g_vbat < PV(VBAT_CAUTION_MV) ? 1 : 0;
+  if (level > g_vbatLevel) raiseError(level == 2 ? E_VBAT_CRITICAL : E_VBAT_LOW);
+  g_vbatLevel = level;
+}
+
+uint16_t statusFlags() {
+  uint16_t f = 0;
+  if (g_liftoffPulled) f |= SF_LIFTOFF_PIN;
+  if (g_ledLift) f |= SF_LED_LIFTOFF;
+  if (g_ledStat) f |= SF_LED_STATUS;
+  if (g_pyroOn) f |= SF_RECOVERY_OUT;
+  if (PV(RECOVERY_ENABLE)) f |= SF_RECOVERY_ENABLE;
+  if (g_logging) f |= SF_LOGGING;
+  if (g_nogoLatched) f |= SF_NOGO_LATCHED;
+  if (g_sdOk) f |= SF_SD_OK;
+  if (g_imuOk) f |= SF_IMU_OK;
+  if (g_baroOk) f |= SF_BARO_OK;
+  if (calDefault()) f |= SF_CAL_DEFAULT;
+  if (g_pyroDone) f |= SF_PYRO_DONE;
+  return f;
+}
+
+void statusStep(uint32_t now) {   // 改變時立即送（LED 閃爍不算），另外每 STATUS_PERIOD_MS 一次
+  static uint16_t lastFlags;
+  static uint8_t lastMode = 0xFF;
+  const uint16_t LEDS = SF_LED_LIFTOFF | SF_LED_STATUS;
+  uint16_t f = statusFlags();
+  if (!g_statusDirty && g_mode == lastMode && (f & ~LEDS) == (lastFlags & ~LEDS) && (int32_t)(now - g_nextStatus) < 0) return;
+  RecStatus r{g_state, g_mode, f};
+  emit(REC_STATUS, &r, sizeof r);
+  g_statusDirty = false;
+  lastFlags = f;
+  lastMode = g_mode;
+  g_nextStatus = now + STATUS_PERIOD_MS;
+}
+
+// ---------------------------------------------------------------------------
+// 飛行 task（core 1，最高優先）
+// ---------------------------------------------------------------------------
+void rates(uint8_t st, uint16_t& imu, uint16_t& baro) {
+  if (st == STATE_ARMED) imu = PV(IMU_HZ_ARMED), baro = PV(BARO_HZ_ARMED);
+  else if (st >= STATE_BOOST && st <= STATE_DESCENT_CHUTE) imu = PV(IMU_HZ_FLIGHT), baro = PV(BARO_HZ_FLIGHT);
+  else imu = PV(IMU_HZ_GROUND), baro = PV(BARO_HZ_GROUND);
+  if (baro > imu) baro = imu;   // 迴圈以 IMU 取樣率執行，氣壓取樣率不超過它
+}
+
+void flightTask(void*) {
+  esp_task_wdt_config_t wdt = {FLIGHT_WDT_S * 1000, 0, true};
+  if (esp_task_wdt_add(NULL) != ESP_OK) { esp_task_wdt_init(&wdt); esp_task_wdt_add(NULL); }
+  TickType_t wake = xTaskGetTickCount();
+  uint32_t lastImu = millis(), nextBaro = 0;
+  Sample s = {};
+  for (;;) {
+    uint16_t imuHz, baroHz;
+    rates(g_state, imuHz, baroHz);
+    xTaskDelayUntil(&wake, pdMS_TO_TICKS(max(1, 1000 / imuHz)));
+    esp_task_wdt_reset();
+    uint32_t now = millis();
+
+    handleRequests();
+    pyroCheck();
+    g_liftoffPulled = liftoffPinPulled();
+
+    if (g_state != STATE_COMPLETE) {   // COMPLETE 停止取樣
+      float dt = (now - lastImu) / 1000.f;
+      lastImu = now;
+      if (readImu(s, now)) {
+        navImu(s, dt);
+        stillStep(s, now);
+        calStep(s, now);
+      }
+      bool baroNew = false;
+      if ((int32_t)(now - nextBaro) >= 0) {
+        nextBaro = now + 1000 / baroHz;
+        baroNew = readBaro(s, now);
+        if (baroNew) navBaro(s, now);
+      }
+      portENTER_CRITICAL(&g_lastMux);
+      g_last = s;
+      portEXIT_CRITICAL(&g_lastMux);
+      if (baroNew) logStep(s, now);
+    }
+    fsmStep(now);
+    powerStep(now);
+    statusStep(now);
+    rtcSave();
+  }
+}
