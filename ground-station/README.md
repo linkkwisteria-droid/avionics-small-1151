@@ -1,7 +1,7 @@
 # avionics-small-1151/ground-station
 
 ## Overview
-地面站：`python ground-station/start.py` 開啟瀏覽器到**大廳**，從大廳進入**飛行控制室**（連線航電、建立任務、即時監控與控制、HIL / SIL）或**任務檔案室**（`data/` 任務管理、回放、OpenRocket 模擬）。每一頁左上角都能回大廳。
+地面站：`python ground-station/start.py` 開啟瀏覽器到**大廳**，從大廳進入**飛行控制室**（連線航電、建立任務、即時監控與控制、HIL / SIL）或**任務檔案室**（`data/` 任務管理、回放、OpenRocket 模擬）。每一頁最下方的橫幅都能回大廳。
 
 **Notes**
 - 電腦需求：Windows / macOS / Linux，Python 3.8 以上，任何現代瀏覽器。套件：`pip install pyserial`（連線航電）；OpenRocket 比對圖另需 `pip install numpy matplotlib`。前端不用網路（發射場可能沒有網路），只有「天氣」會連 Open-Meteo。
@@ -42,9 +42,9 @@ ground-station
 ├─web               # 前端（純 HTML / JS / CSS，不用編譯）
 │  ├─index.html     # 大廳
 │  ├─fcr.html       # 飛行控制室：大螢幕 65%、直立面板 25%、桌面 10%
-│  ├─archive.html / archive.js   # 任務檔案室：螢幕（模擬）＋四個抽屜（任務）
-│  ├─replay.html / replay.js     # 回放：視覺化方塊＋圖表＋播放控制
-│  ├─shared.js      # 各頁共用：視窗、http、OpenRocket 匯出教學
+│  ├─archive.html / archive.js   # 任務檔案室：一台電腦，視窗內有 4 類任務、OpenRocket 模擬與回放
+│  ├─replay.html / replay.js     # 回放（在檔案室的視窗裡開啟）：視覺化方塊＋圖表＋播放控制
+│  ├─shared.js      # 各頁共用：視窗、http、底部橫幅、OpenRocket 匯出教學
 │  ├─style.css / pages.css       # 顏色與字級（:root）/ 大廳、檔案室、回放版面
 │  ├─app.js         # FCR：狀態、儀表、圖表、警報、任務（建立、結束、存檔）、連線、密碼
 │  ├─console.js     # FCR 控制台：指示燈、數字顯示、透視桌面、直接控制按鈕
@@ -64,6 +64,7 @@ pip install pyserial numpy matplotlib
 python ground-station/start.py
 ```
 - 自動開啟瀏覽器 `http://127.0.0.1:8150`。參數：`--port 8150`、`--no-browser`。
+- 同一台電腦只跑一個地面站：已經在執行時再啟動，只會開瀏覽器到原本那個（要重新啟動，先在原本的視窗按 Ctrl+C）；port 被其他程式占用時會說明並結束，可改用 `--port`。
 - **連線航電**：進入飛行控制室後自動尋找：先試航電 WiFi（電腦先加入熱點，SSID = 裝置名稱，預設 `avionics-small-1151`，密碼 `12345678`），再試每個 serial port。只有一台就直接連上；多台會跳出選擇視窗（任務名稱、建立時間、port、裝置名稱）。沒找到就繼續等，也可以在「通訊設定」手動連線。
 - serial 連線時航電會關閉 WiFi（省電、避免兩個 MCC）；拔掉 USB 3 s 後 WiFi 自動重開。
 - 常用操作：
@@ -76,17 +77,19 @@ python ground-station/start.py
 | ARM / DISARM | 紅色 ARM 按鈕 → 確認＋密碼（ARMED 時為 DISARM） | `arm` / `disarm` |
 | NO-GO | 紅色 NO-GO 按鈕、`Space` | `nogo` |
 | 結束任務並存檔 | 紅色 END 按鈕 → 確認＋密碼 → 自動下載、檢查、存檔 | `mission end`（之後手動：`mission save`） |
-| 測試點火 | 安全設定 → 測試點火 | `fire test` |
+| 測試點火 | 桌面「測試點火」按鈕，或飛行與安全 → 測試點火 | `fire test` |
 | 校準 | 校準系統 → 校準精靈 | `cal gyro`、`cal acc`、`cal vbat` |
-| 從 OpenRocket 帶入參數 | 飛行邏輯 → 從 OpenRocket 帶入 | — |
+| 從 OpenRocket 帶入參數 | 飛行與安全 → 最上方選模擬（自動填入） | — |
 | 開終端機 | 桌面中央的終端機、`` ` ``；`Esc` 關閉 | — |
-| 回放 | 存檔完成視窗的「回放」，或任務檔案室 → 抽屜 → 回放 | — |
+| 回放 | 存檔完成視窗的「回放」，或任務檔案室 → 類別 → 回放 | — |
 
 - 危險操作（🔑）有任務時要輸入建立任務時設定的密碼；忘記密碼按密碼欄旁的「忘記密碼」（確認兩次後直接設定新密碼）。
-- 警報：`CAUTION` / `WARNING` 時「警報確認」按鈕閃爍、環境光變色；**預設靜音**，按桌面「靜音」按鈕開啟聲音。
+- 警報：`CAUTION` / `WARNING` 時「警報確認」按鈕閃爍、環境光變色、發出提示音或警報聲（沒有靜音），按「警報確認」停止。
+- 天氣與 `QNH`：開啟飛行控制室就抓天氣（每 10 分鐘，失敗每分鐘重試），`ARMED` 前自動寫入 `QNH`；手動改 `QNH` 後不再自動覆蓋（校準系統 →「改回自動」）。HIL / SIL 任務不抓天氣。
+- 高度一律是海拔（`QNH` 換算）。
 - **HIL**：航電接 serial，建立 HIL 任務並選模擬，地面站立刻開始注入；照常 ARM，`ARMED` 後倒數 3 s 播放飛行段。HIL 點火只看 `RECOVERY_ENABLE`（不看實體插銷）：桌上測試保持關閉，要測輸出時用燈泡或電阻代替 e-match。
 - **SIL**：不接航電也能練習整個流程：建立 SIL 任務 → ARM → 等飛行結束 → END → 存檔 → 回放。
-- **OpenRocket 模擬**：任務檔案室 → 螢幕 → 選模擬 → 轉換。匯出格式不對時會跳出匯出教學；匯出方式也見 [simulation/README.md](../simulation/README.md)。
+- **OpenRocket 模擬**：任務檔案室 → OpenRocket 模擬 → 比對圖（自動轉換）。匯出格式不對時會跳出匯出教學；匯出方式也見 [simulation/README.md](../simulation/README.md)。
 
 ## 3. 架構
 ```text
@@ -97,7 +100,7 @@ ESP32 ─serial / WiFi WS─► mcc.py ─JSON over WS (/ws)─► 瀏覽器（w
                            └ archive.py / export.py / openrocket.py：任務檔案室與回放的 /api
 ```
 - **解碼只寫一次**：全部在 Python（`codec.py`），瀏覽器只收 JSON；名稱、範圍、單位都從 `/protocol.json`（= `protocol.py`）查表，沒有另寫對照表。
-- **單位換算**（`codec.Units`）：加速度扣偏移乘比例、陀螺儀扣零點、軸向依 `IMU_AXIS_UP`、高度用 `QNH` 的標準大氣公式；收到 `GROUND_ZERO` 後改為離地高度。
+- **單位換算**（`codec.Units`）：加速度扣偏移乘比例、陀螺儀扣零點、軸向依 `IMU_AXIS_UP`、高度用 `QNH` 的標準大氣公式（海拔）。速度與攻角由瀏覽器端 `rocket3d.js` 估算（只供參考）。
 - **任務密碼**：地面站送出 UTF-8 字串的 CRC32（zlib）；只防誤觸，不是加密（07 #19）。
 
 ## 4. 命令列工具
@@ -106,7 +109,7 @@ ESP32 ─serial / WiFi WS─► mcc.py ─JSON over WS (/ws)─► 瀏覽器（w
 python ground-station/export.py data/flight/20261212093000/20261212093000.bin
 ```
 ```powershell
-python ground-station/openrocket.py simulation/example/openrocket/sim-deploy-delay.csv --plot
+python ground-station/openrocket.py simulation/small-rocket-1151/openrocket/<名稱>.csv --plot
 ```
 - `export.py`：輸出 `<編號>.csv`、`<編號>.json` 在 `.bin` 旁邊（格式見 [data/README.md](../data/README.md)）。
 - `openrocket.py`：輸出 `simulation/<模擬>/sensor/<名稱>.csv`，`--plot` 另存 `plot/<名稱>.png`；沒有落地事件時加 `--extend-descent <m/s>`。

@@ -35,6 +35,7 @@ class Hil:
     def __init__(self, mcc):
         self.mcc = mcc
         self.meta, self.rows, self.file = None, [], None
+        self.qnh = self.launch_alt = None
         self.phase = "idle"            # idle / pad / countdown / flight / hold
         self.i = 0
         self.flight_at = None          # countdown 結束時間（monotonic）
@@ -46,7 +47,7 @@ class Hil:
     def info(self):
         m = self.meta or {}
         hz = m.get("hz", 1)
-        return {"file": self.file, "phase": self.phase, "baro_hz": self.baro_hz,
+        return {"file": self.file, "phase": self.phase, "baro_hz": self.baro_hz, "qnh_hpa": self.qnh, "launch_alt_m": self.launch_alt,
                 "t_s": round(self.rows[self.i][0] / 1000, 2) if self.rows else None,
                 "duration_s": round(len(self.rows) / hz, 1) if self.rows else None,
                 "meta": {k: m.get(k) for k in ("source", "hz", "axis_up", "axis_fwd", "noise", "events_ms", "apogee_m",
@@ -73,6 +74,10 @@ class Hil:
         except (ValueError, OSError) as e:
             return {"result": "FAIL", "zh": str(e)}
         self.file, self.i = name, 0
+        # 模擬的大氣（OpenRocket 發射條件）不一定是 1013.25 hPa：用發射架上的氣壓與 .ork 的發射場海拔反推 QNH，
+        # 建立任務後寫入航電，地面海拔才會等於發射場海拔（不會變成負的）
+        self.launch_alt = sensor_csv.launch_alt(SIM / folder)
+        self.qnh = round(sensor_csv.qnh_hpa(self.rows, self.launch_alt), 1)
         m, warn = self.meta, []
         for axis in ("IMU_AXIS_UP", "IMU_AXIS_FWD"):
             cur = codec.ENUM["axis"][self.mcc.units.pv(axis)]["name"]
@@ -99,6 +104,12 @@ class Hil:
         if self.running or self.phase != "idle":
             self.running = False
             self._changed("idle", why)
+
+    def unload(self):   # 任務結束：放掉模擬數據（任務狀態不再顯示模擬）
+        self.running = False
+        self.meta, self.rows, self.file, self.i = None, [], None, 0
+        self.qnh = self.launch_alt = None
+        self._changed("idle")
 
     # --- 依航電狀態切換段落（MCC 收到 STATUS / TLM / EVENT 時呼叫） ---
     def on_status(self, state, mode=None):

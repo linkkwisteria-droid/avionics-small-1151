@@ -6,6 +6,8 @@
 （liftoff_pin 只記錄模擬的離架時間供比對，HIL 不注入）。
 """
 import json
+import re
+import zipfile
 from pathlib import Path
 
 COLUMNS = ["t_ms", "ax", "ay", "az", "gx", "gy", "gz", "pressure", "temperature", "liftoff_pin"]
@@ -42,6 +44,28 @@ def read(path):
     if meta.get("format") != FORMAT:
         raise ValueError(f"{path}：不是感測器層級 CSV（format = {meta.get('format')}）")
     return meta, rows
+
+
+def launch_alt(folder):
+    """simulation/<模擬>/ 裡 .ork 的發射場海拔（m，OpenRocket 發射條件）；沒有 .ork 或讀不到回 None。"""
+    for ork in sorted(Path(folder).glob("*.ork")):
+        try:
+            with zipfile.ZipFile(ork) as z:
+                xml = z.read(next(n for n in z.namelist() if n.endswith((".ork", ".xml")))).decode("utf-8", "replace")
+        except (zipfile.BadZipFile, StopIteration):
+            xml = ork.read_text(encoding="utf-8", errors="replace")   # 未壓縮的 .ork 就是 XML
+        except OSError:
+            continue
+        m = re.search(r"<launchaltitude>\s*([-+\d.eE]+)", xml)
+        if m:
+            return float(m.group(1))
+    return None
+
+
+def qnh_hpa(rows, alt_m):
+    """發射架上的第一筆氣壓＋發射場海拔 → 海平面氣壓（hPa，標準大氣；與 codec.Units.msl 互為反函數）。"""
+    p0 = rows[0][COLUMNS.index("pressure")] / 256 / 100
+    return p0 / (1 - (alt_m or 0) / 44330.0) ** (1 / 0.190295)
 
 
 def read_meta(path):

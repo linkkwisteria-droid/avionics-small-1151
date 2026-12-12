@@ -40,26 +40,32 @@ input[type=checkbox] { accent-color: var(--blue); }
 #stage { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; transform: translate(-50%, -50%) scale(var(--k, 1)); overflow: hidden; background: var(--C); }
 
 /* ---------- 大螢幕（遠處的牆上） ---------- */
-#screen { position: absolute; left: 110px; top: 16px; width: 1700px; height: 654px; padding: 8px; background: var(--A); display: grid; gap: 8px; grid-template-columns: 1fr 1.5fr 1fr; grid-template-rows: repeat(6, minmax(0, 1fr));
-  grid-template-areas: "mis acc alr" "mis acc alr" "mis gyr r3d" "pro gyr r3d" "pro bar r3d" "pro bar r3d"; }
+/* 左：任務狀態、任務剖面；中：三張圖；右：正方形的 3D 姿態、通知 */
+#screen { position: absolute; left: 110px; top: 16px; width: 1700px; height: 654px; padding: 8px; background: var(--A); display: grid; gap: 8px;
+  grid-template-columns: 1fr 1.55fr 440px; grid-template-rows: 440px minmax(0, 1fr); grid-template-areas: "mis cha r3d" "pro cha alr"; }
 .blk { background: var(--B); border-radius: 2px; padding: 8px 12px; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
 .btitle { font: var(--fs-g) var(--sans); color: var(--dim); letter-spacing: .08em; margin-bottom: 4px; flex: none; }
-#b-mission { grid-area: mis; } #b-profile { grid-area: pro; } #b-acc { grid-area: acc; } #b-gyro { grid-area: gyr; } #b-baro { grid-area: bar; }
-#b-alerts { grid-area: alr; } #b-3d { grid-area: r3d; }
+#b-3d > .btitle { display: flex; align-items: center; }
+#r3d-home { margin-left: auto; font-size: 14px; padding: 0 8px; letter-spacing: 0; }
+#b-mission { grid-area: mis; } #b-profile { grid-area: pro; } #b-alerts { grid-area: alr; } #b-3d { grid-area: r3d; }
+#b-charts { grid-area: cha; display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+#b-charts .blk { flex: 1; }
 #m-name { font: bold 40px var(--sans); line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* 大標題 */
 #m-sub { color: var(--dim); font-size: var(--fs-g); margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #b-mission > * { flex: none; }
-#m-grid { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; align-items: baseline; margin-top: auto; }
+#m-grid { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; align-items: baseline; margin-top: 12px; }
 #m-grid span { color: var(--dim); font-size: var(--fs-g); }
 #m-grid b { font: normal var(--fs-w) var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* 任務剖面：目前狀態是大標題 */
-#st-row { display: flex; align-items: baseline; justify-content: center; gap: 22px; margin-top: 10px; }
-#st-now { font: bold 76px var(--mono); letter-spacing: .04em; color: var(--text); }
-#st-prev, #st-next { font: 26px var(--mono); color: var(--k6); }
-#st-zh { text-align: center; color: var(--dim); font-size: 26px; }
-#profile { flex: 1; min-height: 0; width: 100%; margin-top: 6px; }
-svg.profile .line { fill: none; stroke: var(--k5); stroke-width: 2; stroke-dasharray: 4 4; }
-svg.profile .st circle { fill: var(--k2); stroke: var(--k5); stroke-width: 2; }
+/* 任務剖面：目前狀態是標題；小剖面圖只有粗線與大圓（不寫字） */
+#st-row { display: flex; align-items: baseline; justify-content: center; gap: 18px; }
+#st-now { font: bold 44px var(--mono); letter-spacing: .04em; color: var(--text); }
+#st-prev, #st-next { font: 20px var(--mono); color: var(--k6); }
+#st-zh { text-align: center; color: var(--dim); font-size: var(--fs-g); }
+#profile { flex: 1; min-height: 0; width: 100%; margin-top: 4px; }
+svg.profile .line { fill: none; stroke: var(--k5); stroke-width: 5; stroke-dasharray: 8 6; }
+svg.profile .st circle { fill: var(--k2); stroke: var(--k5); stroke-width: 3; }
+svg.profile.big .line { stroke-width: 2; stroke-dasharray: 4 4; }
+svg.profile.big .st circle { stroke-width: 2; }
 svg.profile .st text { fill: var(--dim); font-size: 13px; text-anchor: middle; }
 svg.profile .st.done circle { fill: var(--k2); stroke: var(--green); }
 svg.profile .st.now circle { fill: var(--green); stroke: var(--text); }
@@ -68,7 +74,6 @@ svg.profile .st.now text { fill: var(--text); }
 #alerts { flex: 1; overflow: hidden; font: var(--fs-w)/1.5 var(--mono); }
 #alerts div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #alerts .none { color: var(--dim); font-size: var(--fs-g); }
-#r3d-info { font: var(--fs-g) var(--mono); color: var(--dim); text-align: center; }
 .INFO { color: var(--dim); } .ADVISORY { color: var(--blue); } .CAUTION { color: var(--amber); } .WARNING { color: var(--red); font-weight: bold; }
 .me { color: var(--text); } .ok { color: var(--green); } .raw { color: var(--green); opacity: .6; } .err { color: var(--amber); }
 .click:hover > .plate, .plate.click:hover, .blk.click:hover { outline: 2px solid var(--blue); outline-offset: -2px; }
@@ -79,32 +84,34 @@ svg.profile .st.now text { fill: var(--text); }
 /* 說明牌：B 底；中文白字、英文灰字 */
 .plate { background: var(--B); border-radius: 2px; text-align: center; color: var(--text); font: 600 var(--fs-w) var(--sans); padding: 2px 3px; white-space: nowrap; overflow: hidden; }
 .plate b { font: inherit; } .plate span { display: block; font: var(--fs-g) var(--mono); color: var(--dim); }
-/* 左側：指示燈；中間：儀表；右側：數字顯示 */
-#lamps { position: absolute; left: 24px; top: 18px; width: 300px; height: 186px; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: 1fr 1fr; gap: 10px; }
-#gauges { position: absolute; left: 344px; top: 16px; width: 932px; height: 190px; display: flex; gap: 10px; }
-#readouts { position: absolute; left: 1296px; top: 18px; width: 300px; height: 186px; display: flex; flex-direction: column; justify-content: space-between; }
-.lampcell { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
-.lampcell .plate { width: 100%; }
-/* 指示燈：紅＝重要、黃＝普通；亮起時是發光的同色，熄滅時是背景色 C */
-.lamp { display: block; width: 44px; height: 44px; border-radius: 50%; border: 5px solid var(--D); background: var(--C); }
+/* 左側：指示燈 3×3；中間：儀表 ×4；右側：數字顯示 3×2。說明牌都在上方 */
+#lamps { position: absolute; left: 24px; top: 16px; width: 340px; height: 190px; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); gap: 10px; }
+#gauges { position: absolute; left: 388px; top: 16px; width: 640px; height: 190px; display: flex; gap: 10px; }
+#readouts { position: absolute; left: 1052px; top: 16px; width: 544px; height: 190px; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: 1fr 1fr; gap: 8px; }
+/* 指示燈：寫著說明的矩形＋邊框。紅＝重要、黃＝普通；亮起時是發光的同色（字變深色），熄滅時是背景色 C、灰字 */
+.lamp { display: flex; align-items: center; justify-content: center; min-height: 0; border: 3px solid var(--D); border-radius: 3px; background: var(--C);
+  color: var(--dim); font: 600 var(--fs-w) var(--sans); white-space: nowrap; overflow: hidden; }
 .lamp.a { --on: var(--amber); } .lamp.r { --on: var(--red); }
-.lamp.a, .lamp.r { background: var(--on); box-shadow: 0 0 14px 2px var(--on); }
+.lamp.a, .lamp.r { background: var(--on); color: var(--k0); box-shadow: 0 0 14px 2px var(--on); }
+.lamp.click:hover { outline: 2px solid var(--blue); outline-offset: 1px; }
 .lamp.blink { animation: blink .4s steps(2) infinite; }
-.gauge { flex: 1; display: flex; flex-direction: column; align-items: center; min-width: 0; }
+/* 儀表：說明牌在上方；儀表內上方是單位、下方只有數值 */
+.gauge { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
+.gauge .plate { width: 100%; }
 #fdai { width: 100%; flex: 1; min-height: 0; }
 .gauge svg { width: 100%; flex: 1; min-height: 0; }
 .gauge .face { fill: var(--D); }
-.gauge .lbl { fill: var(--text); font: 600 10px var(--sans); text-anchor: middle; }
 .gauge .hub { fill: var(--text); }
 .gauge .tick { stroke: var(--text); stroke-width: 2; }
+.gauge .tn { fill: var(--dim); font: 7px var(--mono); text-anchor: middle; }
 .gauge .needle { stroke: var(--text); stroke-width: 3; stroke-linecap: round; transition: transform .15s; }
-.gauge .num { fill: var(--green); font: bold 17px var(--mono); text-anchor: middle; }
-.gauge .u { fill: var(--dim); font: 9px var(--mono); text-anchor: end; }
-/* 數字顯示：說明文字直接放在方塊內 */
-.readout { height: 58px; display: flex; align-items: center; background: var(--D); border-radius: 2px; padding: 0 14px; white-space: nowrap; }
-.readout .lbl { font: 600 var(--fs-w) var(--sans); color: var(--text); margin-right: auto; }
-.readout b { font: bold 32px var(--mono); color: var(--green); }
-.readout .unit { font: var(--fs-g) var(--mono); color: var(--dim); margin-left: 6px; width: 40px; }
+.gauge .num { fill: var(--green); font: bold 15px var(--mono); text-anchor: middle; }
+.gauge .u { fill: var(--dim); font: 9px var(--mono); text-anchor: middle; }
+/* 數字顯示：說明牌在上方，下方是數值＋單位 */
+.readout { display: flex; flex-direction: column; gap: 4px; min-height: 0; }
+.readout .rv { flex: 1; display: flex; align-items: center; justify-content: flex-end; background: var(--D); border-radius: 2px; padding: 0 10px; white-space: nowrap; }
+.readout b { font: bold 28px var(--mono); color: var(--green); }
+.readout .unit { font: var(--fs-g) var(--mono); color: var(--dim); margin-left: 6px; width: 36px; }
 #desk-labels { position: absolute; left: 0; top: 212px; width: 1620px; height: 56px; }
 #desk-labels .plate { position: absolute; top: 0; height: 54px; }
 
@@ -132,9 +139,14 @@ svg.profile .st.now text { fill: var(--text); }
 /* 按下時按帽完全沉下去，與桌面齊平 */
 #desk .ctl:active .top { transform: translateY(var(--h)); }
 #desk .ctl:active .side { display: none; }
-/* 控制台下方的刻字 */
-#rail { position: absolute; left: 60px; top: 1046px; width: 1800px; height: 30px; z-index: 2; display: flex; align-items: center; justify-content: space-between; padding: 0 40px;
-  font: 600 var(--fs-w) var(--sans); letter-spacing: .12em; color: var(--text); }
+/* 最下方的橫幅（每一頁都有，shared.js banner）：背景與整頁相同；左＝專案名稱，右＝目前位置與導航 */
+.banner { display: flex; align-items: center; gap: 12px; padding: 0 40px; background: var(--C); white-space: nowrap; }
+.banner .proj { margin-right: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font: 600 var(--fs-w) var(--sans); letter-spacing: .1em; color: var(--text); }
+.banner .where { color: var(--dim); margin-right: 6px; }
+.banner .nav { color: var(--text); text-decoration: none; border: 1px solid var(--k5); border-radius: 3px; padding: 2px 10px; background: var(--k2); }
+.banner a.nav:hover { border-color: var(--blue); }
+.banner .nav.here { color: var(--k6); border-color: var(--k3); background: transparent; }
+#stage > .banner { position: absolute; left: 0; top: 1048px; width: 1920px; height: 32px; z-index: 2; }
 
 /* ---------- 終端機視窗：紅黃綠用發光的版本 ---------- */
 #term { position: fixed; inset: 4vh 3vw 8vh; z-index: 30; display: flex; flex-direction: column; background: var(--D);

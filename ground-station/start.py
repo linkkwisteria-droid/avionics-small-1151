@@ -11,6 +11,7 @@ import asyncio
 import json
 import mimetypes
 import sys
+import urllib.request
 import webbrowser
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
@@ -39,6 +40,12 @@ def api(path, q):
         return archive.move(g("id"), g("to"))
     if op == "rename":
         return archive.rename(g("id"), g("name"))
+    if op == "delete":
+        return archive.delete(g("ids").split(","))
+    if op == "open":
+        return archive.open_mission(g("id"))
+    if op == "open_sim":
+        return archive.open_sim(g("folder"), g("sim"))
     if op == "convert":
         return archive.convert(g("id"))
     if op == "replay":
@@ -121,14 +128,31 @@ async def http(core, reader, writer):
             writer.close()
 
 
+def running(url):
+    """這個 port 上已經有地面站在跑嗎？（問 /api/counts，回答得出任務數就是）"""
+    try:
+        with urllib.request.urlopen(f"{url}/api/counts", timeout=1) as r:
+            return "counts" in json.loads(r.read())
+    except (OSError, ValueError):
+        return False
+
+
 async def main():
     ap = argparse.ArgumentParser(description="地面站（大廳）")
     ap.add_argument("--port", type=int, default=8150, help="HTTP port（預設 8150）")
     ap.add_argument("--no-browser", action="store_true", help="不要自動開啟瀏覽器")
     a = ap.parse_args()
-    core = mcc_mod.MCC(asyncio.get_running_loop())
-    server = await asyncio.start_server(lambda r, w: http(core, r, w), ["127.0.0.1", "::1"], a.port)
     url = f"http://127.0.0.1:{a.port}"
+    if running(url):   # 同一台電腦只跑一個地面站：已經在跑就直接開瀏覽器
+        print(f"地面站已在執行：{url}（要重新啟動請先在原本的視窗按 Ctrl+C）")
+        if not a.no_browser:
+            webbrowser.open(url)
+        return
+    core = mcc_mod.MCC(asyncio.get_running_loop())
+    try:
+        server = await asyncio.start_server(lambda r, w: http(core, r, w), ["127.0.0.1", "::1"], a.port)
+    except OSError:
+        sys.exit(f"port {a.port} 被其他程式占用，無法啟動地面站。關掉該程式，或改用其他 port：python ground-station/start.py --port 8151")
     print(f"地面站已啟動：{url}（Ctrl+C 結束）")
     if not a.no_browser:
         webbrowser.open(url)
@@ -140,6 +164,7 @@ async def main():
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
+    sys.stderr.reconfigure(encoding="utf-8")
     try:
         asyncio.run(main())
     except KeyboardInterrupt:

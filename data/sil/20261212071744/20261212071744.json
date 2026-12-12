@@ -1,5 +1,5 @@
 {
- "format": "mission-json 1",
+ "format": "mission-json 2",
  "id": "20261212071744",
  "category": "sil",
  "mission": {
@@ -365,9 +365,9 @@
  ],
  "summary": {
   "duration_s": 26.4,
-  "apogee_m": 43.3,
+  "apogee_m": 43.72,
   "max_acc_g": 6.729,
-  "max_alt_m": 44.64,
+  "max_alt_m": 45.06,
   "max_vel_ms": 24.16,
   "boost_t_ms": 13359,
   "pyro": {
@@ -375,5 +375,5 @@
    "value": 2
   }
  },
- "exported": "2026-12-12T07:18:11+08:00"
+ "exported": "2026-12-12T15:25:18+08:00"
 }

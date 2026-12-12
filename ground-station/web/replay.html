@@ -9,32 +9,44 @@
 <link rel="stylesheet" href="pages.css">
 </head>
 <body class="replay">
-<a class="home" href="/" title="回到大廳">⌂ 大廳</a>
-<a class="home" style="left:110px" href="/archive" title="回到任務檔案室">任務檔案室</a>
-<!-- 上半：左＝任務資訊與目前數值；右＝方格（任選 4 格合併成一格） -->
+<!-- 在任務檔案室的電腦螢幕裡開啟（/replay?id=…&embed=1）；直接開 /replay 會轉到 /archive?id=…。版面固定（06 §3） -->
+<!-- 上 3/5：任務資訊（點開看詳細）＋平滑｜3D 軌跡｜3D 姿態｜數值 -->
 <section id="rp-top">
-  <div id="rp-info"></div>
-  <div id="tiles"></div>
-</section>
-<!-- 下半：時間軸圖表（狀態背景、狀態改變虛線、錯誤與重開機標記）＋播放控制 -->
-<section id="rp-bottom">
-  <div id="rp-bar">
-    <button id="rp-play" title="播放 / 暫停（Space）">▶</button>
-    <button id="rp-back" title="−5 s（←）">−5 s</button>
-    <button id="rp-fwd" title="+5 s（→）">+5 s</button>
-    <select id="rp-speed" title="播放速度"></select>
-    <span id="rp-time">—</span>
-    <span class="grow"></span>
-    <label><select id="rp-range"><option value="flight">飛行段</option><option value="all">整個任務</option></select></label>
-    <label><input type="checkbox" id="o-bg" checked> 狀態背景</label>
-    <label><select id="o-bgmode"><option value="color">彩色</option><option value="white">灰白</option></select></label>
-    <label><input type="checkbox" id="o-lbl" checked> 狀態名稱</label>
-    <label><input type="checkbox" id="o-err" checked> 錯誤／重開機</label>
-    <label><input type="checkbox" id="o-pc"> 電腦時間</label>
-    <button id="rp-series">數據與濾波…</button>
+  <div id="rp-left">
+    <div class="pane click" id="rp-info" title="點一下看詳細資訊"></div>
+    <div class="pane" id="rp-smoothbox">
+      <div class="row"><span class="u">平滑</span><input type="range" id="rp-smooth" min="0" max="0.98" step="0.02"><b id="rp-smv"></b></div>
+      <div class="u note">套用到全部圖表、數值與 3D</div>
+    </div>
   </div>
-  <input type="range" id="rp-slider" min="0" max="1000" value="0" step="1">
-  <div id="rp-chartbox"><canvas id="rp-chart"></canvas><div id="rp-legend"></div></div>
+  <div class="pane" id="p-traj">
+    <div class="ph">3D 軌跡<span class="grow"></span>
+      <button id="tj-out" title="縮小">−</button><button id="tj-in" title="放大">＋</button><button id="tj-home" title="回到預設視角與倍率">預設視角</button></div>
+    <canvas id="traj"></canvas>
+  </div>
+  <div class="pane" id="p-att">
+    <div class="ph">3D 姿態<span class="grow"></span><button id="at-home" title="回到預設視角">預設視角</button></div>
+    <canvas id="rocket3d"></canvas>
+  </div>
+  <div class="pane" id="rp-vals"></div>
+</section>
+<!-- 下 2/5：左＝圖表與播放（選圖表、圖例、兩個時間、控制按鈕）；右＝圖表（上）與滑桿（下） -->
+<section id="rp-bottom">
+  <div class="pane" id="rp-legend">
+    <div class="row"><span class="u">圖表</span><select id="rp-chartsel"></select></div>
+    <div id="rp-lines"></div>
+    <div class="msg">背景＝FSM 狀態；▲ 紅／黃＝錯誤、藍＝重開機；點圖表跳到該時間。</div>
+    <div class="row times"><span class="u">任務</span><b id="rp-t">—</b><span class="u">電腦</span><b id="rp-pc">—</b></div>
+    <div class="row">
+      <button id="rp-play" title="播放 / 暫停（Space）">▶</button>
+      <button id="rp-back" title="−5 s（←）">−5 s</button>
+      <button id="rp-fwd" title="+5 s（→）">+5 s</button>
+      <select id="rp-speed" title="播放速度"></select>
+      <select id="rp-range" title="時間範圍"><option value="flight">飛行段</option><option value="all">整個任務</option></select>
+    </div>
+  </div>
+  <div class="pane" id="rp-chartbox"><canvas id="rp-chart"></canvas></div>
+  <div class="pane" id="rp-sl"><input type="range" id="rp-slider" min="0" max="1000" value="0" step="1"></div>
 </section>
 <div id="modal" hidden><div id="modal-box"></div></div>
 <script src="shared.js"></script>

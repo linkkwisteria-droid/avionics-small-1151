@@ -19,27 +19,35 @@ const dp = (u, v) => [960 + u * hw(v), DESK.top + v * DESK.h];
 const dpS = (u, v) => { const [x, y] = dp(u, v); return [x, y - DESK.svgTop]; };   // SVG 內座標
 const quad = (u0, u1, v0, v1) => [dpS(u0, v0), dpS(u1, v0), dpS(u1, v1), dpS(u0, v1)].map((p) => p.join(",")).join(" ");
 
-// 桌面上 15 樣東西等寬、等距排成一排，兩端留邊：參數按鍵 ×4、按鈕 ×3、終端機、按鈕 ×3、參數按鍵 ×4
-const MARGIN = 0.03, GAP_K = 0.25, NSLOT = 15;                     // 兩端留邊（u）、間距 / 寬度
+// 桌面上 13 樣東西等寬、等距排成一排，兩端留邊：參數按鍵 ×2、按鈕 ×4、終端機、按鈕 ×4、參數按鍵 ×2
+const MARGIN = 0.03, GAP_K = 0.25, NSLOT = 13;                     // 兩端留邊（u）、間距 / 寬度
 const SLOT = (2 - 2 * MARGIN) / (NSLOT + (NSLOT - 1) * GAP_K), HALF = SLOT / 2;
 const slotU = (i) => -1 + MARGIN + HALF + i * SLOT * (1 + GAP_K);   // 第 i 格的中心
-const KEY_U = [0, 1, 2, 3, 11, 12, 13, 14].map((i) => [slotU(i) - HALF, slotU(i) + HALF]);   // BLOCKS 的順序
+const KEY_U = [0, 1, 11, 12].map((i) => [slotU(i) - HALF, slotU(i) + HALF]);   // BLOCKS 的順序
 const KEY_V = [0.14, 0.86];
 const TERM_U = [-HALF, HALF], TERM_V = [0.1, 0.9];
-// 直接控制項：按下去就有反應，不進參數視窗；說明牌在正上方的面板
-// 左：靜音、警報確認（普通，黃）＋回收致能（紅，原本「記錄」的位置）；右：結束任務、NO-GO、ARM（重要，紅）
+// 直接控制項：按下去就有反應，不進參數視窗；說明牌在正上方的面板。開關類按鈕亮著 = ON
+// 左：警報確認、蜂鳴器、備援計時（普通，黃）＋回收致能（紅）；右：測試點火、結束任務、NO-GO、ARM（重要，紅）
 // 紅色按鈕都需要任務密碼（NO-GO 除外）
+const toggleParam = (name) => setParams([{ p: PN[name], v: pv(name) ? 0 : 1 }]);
 const CONTROLS = [
-  { id: "mute", u: slotU(4), tone: "a", zh: "靜音", en: "MUTE", run: () => toggleMute() },
-  { id: "master", u: slotU(5), tone: "a", zh: "警報確認", en: "MASTER", run: () => ackAlarm() },
-  { id: "rec", u: slotU(6), tone: "r", zh: "回收致能", en: "RECOVERY", run: () => setParams([{ p: PN.RECOVERY_ENABLE, v: pv("RECOVERY_ENABLE") ? 0 : 1 }]) },
+  { id: "master", u: slotU(2), tone: "a", zh: "警報確認", en: "MASTER", run: () => ackAlarm() },
+  { id: "buzz", u: slotU(3), tone: "a", zh: "蜂鳴器", en: "BUZZER", run: () => toggleParam("BUZZER_ENABLE") },
+  { id: "backup", u: slotU(4), tone: "a", zh: "備援計時", en: "BACKUP", run: () => backupSwitch() },
+  { id: "rec", u: slotU(5), tone: "r", zh: "回收致能", en: "RECOVERY", run: () => toggleParam("RECOVERY_ENABLE") },
+  { id: "fire", u: slotU(7), tone: "r", zh: "測試點火", en: "TEST FIRE", run: () => fireTest() },
   { id: "end", u: slotU(8), tone: "r", zh: "結束任務", en: "END", run: () => endMission() },
   { id: "nogo", u: slotU(9), tone: "r", zh: "NO-GO", en: "SPACE", run: () => nogo() },   // 按下後亮著，直到重新 ARM
   { id: "arm", u: slotU(10), tone: "r", zh: "ARM", en: "待射／解除", run: () => armSwitch() },
 ];
 const CTL_V = 0.42;
-let muted = true;   // 預設靜音；面板左側的「靜音」燈可切換
-function toggleMute() { muted = !muted; if (muted) { clearInterval(alarmTimer); alarmTimer = null; } renderControls(); }
+// 備援計時器：關閉前先確認（關掉後只靠氣壓判斷頂點）；打開直接送出
+async function backupSwitch() {
+  const on = !!pv("BACKUP_TIMER_ENABLE");
+  if (on && !await authorize({ title: "關閉備援計時器", body: [el("div", { class: "warnbox" },
+    `關閉後，氣壓沒有判斷到頂點時不會在 ${fmtParam(PN.APOGEE_PREDICT_MS, pv("APOGEE_PREDICT_MS"))} + ${fmtParam(PN.BACKUP_DELAY_MS, pv("BACKUP_DELAY_MS"))} 後自動進入 APOGEE。`)] })) return;
+  toggleParam("BACKUP_TIMER_ENABLE");
+}
 
 // 螢幕上代表文字的綠線（透視中的細長四邊形）
 const BAR_W = [[0.8, 0.55, 0.7], [0.6, 0.85, 0.4], [0.75, 0.5, 0.65], [0.5, 0.7, 0.8], [0.85, 0.45, 0.6], [0.65, 0.8, 0.5], [0.7, 0.6, 0.75], [0.55, 0.75, 0.45]];
@@ -97,32 +105,36 @@ function renderControls() {
   $("#c-arm").classList.toggle("lit", st != null && st >= 2 && st <= 8);   // ARMED … LANDED
   $("#c-nogo").classList.toggle("lit", flag("NOGO_LATCHED"));
   $("#c-rec").classList.toggle("lit", !!pv("RECOVERY_ENABLE"));
+  $("#c-buzz").classList.toggle("lit", !!pv("BUZZER_ENABLE"));
+  $("#c-backup").classList.toggle("lit", !!pv("BACKUP_TIMER_ENABLE"));
+  $("#c-fire").classList.toggle("lit", flag("RECOVERY_OUT"));
   $("#c-end").classList.toggle("lit", st === ENI.state.COMPLETE);
-  $("#c-mute").classList.toggle("lit", muted);
   $("#c-master").setAttribute("class", `ctl ${ambient >= 2 ? "lit " + SEV[ambient] : ""}`);
 }
 
 // ---------------------------------------------------------------------------
 // 直立面板：狀態燈（每顆上方有說明牌）
 // ---------------------------------------------------------------------------
-// 每顆燈：[id, 說明, 狀態 → 亮燈的 class（r 紅＝重要、a 黃＝普通）, 點擊]；熄滅時是背景色
-// 指示燈全在左側，數字顯示全在右側
+// 每顆燈：[id, 說明, 狀態 → 亮燈的 class（r 紅＝重要、a 黃＝普通）, 點擊]；燈是寫著說明的矩形（像飛機的警示燈板），熄滅時是背景色
+// 指示燈全在左側（3×3），數字顯示全在右側；ON / OFF 參數（回收致能、備援計時、蜂鳴器）也各有一顆
 const LAMPS = [
   ["pin", "離架插銷", () => flag("LIFTOFF_PIN") && "a"],
   ["rec", "回收致能", () => flag("RECOVERY_ENABLE") && "r"],
   ["fire", "點火", () => flag("RECOVERY_OUT") ? "r blink" : flag("PYRO_DONE") && "r"],   // 輸出中閃爍、完成後恆亮
+  ["backup", "備援計時", () => pv("BACKUP_TIMER_ENABLE") && "a"],
+  ["buzz", "蜂鳴器", () => pv("BUZZER_ENABLE") && "a"],
+  ["log", "記錄中", () => flag("LOGGING") && "a"],
   ["fault", "異常", () => faults().length > 0 && "r", () => faultDialog()],
   ["cal", "未校準", () => flag("CAL_DEFAULT") && "a", () => calDialog()],
   ["wifi", "WiFi", () => flag("WIFI_ON") && "a", () => openBlock(BLOCKS.find((b) => b.id === "link"))],   // serial 心跳時航電關閉 WiFi
 ];
 function buildLamps() {
-  $("#lamps").append(...LAMPS.map(([id, zh, , click]) => el("div", { class: "lampcell" + (click ? " click" : ""), onclick: click },
-    el("div", { class: "plate" }, zh), el("i", { class: "lamp", id: `lamp-${id}` }))));
+  $("#lamps").append(...LAMPS.map(([id, zh, , click]) => el("div", { class: "lamp" + (click ? " click" : ""), id: `lamp-${id}`, onclick: click }, zh)));
   $("#readouts").append(...READOUTS.map(([id, zh, unit]) => el("div", { class: "readout" },
-    el("span", { class: "lbl" }, zh), el("b", { id: `ro-${id}` }, "—"), el("span", { class: "unit" }, unit))));
+    el("div", { class: "plate" }, zh), el("div", { class: "rv" }, el("b", { id: `ro-${id}` }, "—"), el("span", { class: "unit" }, unit)))));
 }
 function renderLamps() {
-  for (const [id, , on, , local] of LAMPS) $(`#lamp-${id}`).className = "lamp " + (((S.status || local) && on()) || "");
+  for (const [id, , on, click, local] of LAMPS) $(`#lamp-${id}`).className = "lamp " + (((S.status || local) && on()) || "") + (click ? " click" : "");
 }
 
 // ---------------------------------------------------------------------------

@@ -243,6 +243,10 @@ class Units:
         p = PARAM[name]
         return self.params.get(p["id"], p["default"])
 
+    def msl(self, pa):
+        """氣壓 Pa → 海拔 m（ISA，以目前的 QNH 為海平面氣壓）。地面站所有畫面與匯出的高度都是這個值。"""
+        return 44330.0 * (1 - (pa / (self.pv("QNH") * 10)) ** 0.190295) if pa > 0 else 0.0
+
     def sensor(self, r):
         ax = [(r[k] - self.pv(f"ACC_OFS_{k[1].upper()}")) * self.pv(f"ACC_GAIN_{k[1].upper()}") * 1e-4
               / IMU["acc_lsb_per_g"] for k in ("ax", "ay", "az")]
@@ -250,10 +254,7 @@ class Units:
         up = self.pv("IMU_AXIS_UP")
         axial = ax[up // 2] * (-1 if up % 2 else 1)
         pa = r["pressure"] / 256
-        qnh = self.pv("QNH") * 10           # 0.1 hPa → Pa
-        isa = lambda p: 44330.0 * (1 - (p / qnh) ** 0.1903) if p > 0 else 0.0  # noqa: E731
-        alt = isa(pa)
-        agl = alt - isa(self.ground_pa) if self.ground_pa else None
+        alt = self.msl(pa)
         # MCC 顯示用的簡單濾波（不影響機上判斷）
         if self.alt_f is None or self.last_t is None or r["t"] <= self.last_t:
             self.alt_f, self.vel = alt, 0.0
@@ -266,4 +267,4 @@ class Units:
         return {"acc_g": [round(v, 3) for v in ax], "gyro_dps": [round(v, 2) for v in gy],
                 "axial_g": round(axial, 3), "g_total": round(math.sqrt(sum(v * v for v in ax)), 3),
                 "pressure_hpa": round(pa / 100, 2), "temp_c": r["temperature"] / 100,
-                "alt_m": round(alt, 2), "agl_m": None if agl is None else round(agl, 2), "vel_ms": round(self.vel, 2)}
+                "alt_m": round(alt, 2), "vel_ms": round(self.vel, 2)}

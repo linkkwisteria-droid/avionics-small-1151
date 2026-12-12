@@ -28,3 +28,4 @@ ground-station/logs/
 
 # Local experiments (not committed)
 bay_claude/
+data/.trash/

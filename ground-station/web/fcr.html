@@ -26,11 +26,13 @@
       <div id="st-zh">尚未連線</div>
       <svg id="profile" class="profile" viewBox="0 0 600 150" preserveAspectRatio="xMidYMid meet"></svg>
     </div>
-    <div class="blk chart" id="b-acc"><div class="btitle">三軸加速度 ACCELERATION <span class="u">g</span></div><canvas id="ch-acc"></canvas></div>
-    <div class="blk chart" id="b-gyro"><div class="btitle">三軸角速度 GYRO <span class="u">°/s</span></div><canvas id="ch-gyro"></canvas></div>
-    <div class="blk chart" id="b-baro"><div class="btitle">氣壓 BAROMETER <span class="u">hPa</span></div><canvas id="ch-baro"></canvas></div>
+    <div id="b-charts">
+      <div class="blk chart" id="b-acc"><div class="btitle">三軸加速度 ACCELERATION <span class="u">g</span></div><canvas id="ch-acc"></canvas></div>
+      <div class="blk chart" id="b-gyro"><div class="btitle">三軸角速度 GYRO <span class="u">°/s</span></div><canvas id="ch-gyro"></canvas></div>
+      <div class="blk chart" id="b-baro"><div class="btitle">氣壓與海拔 BAROMETER &amp; ALTITUDE <span class="u">hPa · m</span></div><canvas id="ch-baro"></canvas></div>
+    </div>
+    <div class="blk" id="b-3d"><div class="btitle">即時姿態 3D ATTITUDE<button id="r3d-home" title="回到預設視角（方位角 45°、俯角 15°）">預設視角</button></div><canvas id="rocket3d"></canvas></div>
     <div class="blk" id="b-alerts"><div class="btitle">錯誤碼與重要通知 ALERTS</div><div id="alerts"><div class="none">沒有通知</div></div></div>
-    <div class="blk" id="b-3d"><div class="btitle">即時姿態 3D ATTITUDE</div><canvas id="rocket3d"></canvas><div id="r3d-info"></div></div>
   </section>
 
   <!-- 中央控制台：直立面板 -->
@@ -43,7 +45,7 @@
 
   <!-- 中央控制台：桌面（參數按鍵、直接控制項、真正的終端機） -->
   <svg id="desk" viewBox="0 0 1920 120"></svg>
-  <div id="rail"><span>NCKU ISP · 115-1 小火箭公版航電 AVIONICS-SMALL-1151</span><span id="rail-mission"></span><span>FLIGHT CONTROL ROOM · MCC <a class="home" href="/" title="回到大廳">⌂ 大廳</a></span></div>
+  <!-- 最下方的橫幅（shared.js banner）：專案名稱、目前位置、導航 -->
 </div>
 
 <!-- 終端機視窗（點桌面中央的終端機或按 `） -->

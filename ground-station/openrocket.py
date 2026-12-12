@@ -1,6 +1,6 @@
 """OpenRocket CSV → 感測器層級數據（docs/design/06-archive.md §3），供 HIL / SIL 注入。
 
-    python ground-station/openrocket.py simulation/example/openrocket/sim-deploy-delay.csv --plot
+    python ground-station/openrocket.py simulation/small-rocket-1151/openrocket/<名稱>.csv --plot
     python ground-station/openrocket.py <csv> --extend-descent 6   # 模擬中止（沒有 GROUND_HIT）時，以 6 m/s 等速補齊下降段
 
 輸入：simulation/<模擬>/openrocket/<名稱>.csv（OpenRocket 匯出，不修改）
@@ -133,7 +133,8 @@ def convert(c, ev, hz, axis_up, axis_fwd, noise=True, seed=1, still_s=10.0, pick
 
     # 4. 機體 → IMU 軸向；加雜訊（MPU6050 / BMP280 datasheet 典型值）
     acc = fu[:, None] * eu + ff[:, None] * ef + fs[:, None] * es
-    gyr = gyro[:, :1] * eu + gyro[:, 1:2] * ef + gyro[:, 2:] * es
+    # 角速度：滾轉繞箭軸 u；俯仰（OpenRocket Pitch rate ≈ −d(仰角)/dt）在 u–f 平面內轉動，也就是繞 s 軸（與發射架上的側向比力 f 一致）；偏航繞 f
+    gyr = gyro[:, :1] * eu - gyro[:, 1:2] * es + gyro[:, 2:] * ef
     rng = np.random.default_rng(seed)
     bias = np.zeros(3)
     if noise:

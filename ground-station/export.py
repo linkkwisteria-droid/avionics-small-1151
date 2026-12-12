@@ -15,7 +15,7 @@ from pathlib import Path
 import codec
 from codec import ENUM, P
 
-FORMAT_JSON = "mission-json 1"
+FORMAT_JSON = "mission-json 2"   # v2（2026-12-12）：altitude_m、最高高度改為海拔
 CSV_COLUMNS = ["t_s", "pc_time", "state", "ax_g", "ay_g", "az_g", "gx_dps", "gy_dps", "gz_dps",
                "pressure_hpa", "temperature_c", "altitude_m", "vbat_v"]
 TF = {v["id"]: v["name"] for v in P["enums"]["text_field"]}
@@ -105,9 +105,6 @@ def export(bin_path, meta_extra=None):
     segs = time_map(boots, syncs, max_t)
     rows.sort(key=lambda x: x[0])   # 發射前緩衝補寫的 SENSOR 時間戳較早
 
-    # 地面基準：沒有 GROUND_ZERO（沒有 ARM）時用第一筆氣壓
-    if units.ground_pa is None and rows:
-        units.ground_pa = rows[0][3]["pressure"] / 256
     tz = timezone(timedelta(minutes=(header or {}).get("utc_offset_min", 480)))
 
     def pc_time(t):
@@ -124,16 +121,18 @@ def export(bin_path, meta_extra=None):
         for t, st, vb, r in rows:
             u = units.sensor(r)
             w.writerow([f"{t / 1000:.3f}", pc_time(t), ST.get(st, {}).get("name", st), *u["acc_g"], *u["gyro_dps"],
-                        u["pressure_hpa"], u["temp_c"], u["agl_m"], "" if vb is None else vb / 1000])
+                        u["pressure_hpa"], u["temp_c"], u["alt_m"], "" if vb is None else vb / 1000])
             stats["max_acc_g"] = max(stats["max_acc_g"], u["g_total"])
-            if u["agl_m"] is not None:
-                stats["max_alt_m"] = max(stats["max_alt_m"] or 0, u["agl_m"])
-                stats["max_vel_ms"] = max(stats["max_vel_ms"] or 0, u["vel_ms"])
+            stats["max_alt_m"] = u["alt_m"] if stats["max_alt_m"] is None else max(stats["max_alt_m"], u["alt_m"])
+            stats["max_vel_ms"] = max(stats["max_vel_ms"] or 0, u["vel_ms"])
 
     for i, s in enumerate(states):
         s["end_ms"] = states[i + 1]["t_ms"] if i + 1 < len(states) else max_t
         s["zh"] = ST.get(ENUM_STATE_ID.get(s["state"], -1), {}).get("zh", "")
+    # APOGEE_ALT 是航電的離地高度（飛行判斷用）；加上地面（GROUND_ZERO）的海拔 → 頂點海拔
     apogee = next((e["value"] / 100 for e in events if e["name"] == "APOGEE_ALT"), None)
+    if apogee is not None and units.ground_pa:
+        apogee = round(apogee + units.msl(units.ground_pa), 2)
     pname = lambda d: {codec.PARAM_BY_ID[k]["name"]: v for k, v in (d or {}).items() if k in codec.PARAM_BY_ID}  # noqa: E731
     purpose = ENUM["purpose"].get((header or {}).get("purpose"), {})
     json_path = bin_path.with_suffix(".json")

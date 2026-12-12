@@ -47,10 +47,12 @@ UTF-8（含 BOM，Excel 不會亂碼），每列一筆 `SENSOR`，依任務時�
 | `gx_dps` `gy_dps` `gz_dps` | °/s | 角速度（已扣零點） |
 | `pressure_hpa` | hPa | 氣壓 |
 | `temperature_c` | °C | 溫度 |
-| `altitude_m` | m | 離地高度（有 `GROUND_ZERO` 之後） |
+| `altitude_m` | m | 海拔（以任務的 `QNH` 用標準大氣公式換算；2026-12-12 起，之前是離地高度） |
 | `vbat_v` | V | 最近一筆電池電壓 |
 
-### 2.2 JSON（`mission-json 1`）
+### 2.2 JSON（`mission-json 2`）
+`mission-json 2`（2026-12-12）：`altitude_m`、`summary` 的最高高度與頂點改為海拔。舊任務由 `.bin` 重新轉出即可（`.bin` 不變）。
+
 | Key | 內容 |
 | :--- | :--- |
 | `mission` | 名稱、地點、負責人、裝置名稱、任務類型、建立時間、天氣 |
@@ -80,4 +82,4 @@ UTF-8（含 BOM，Excel 不會亂碼），每列一筆 `SENSOR`，依任務時�
 
 | Mission | Description |
 | :--- | :--- |
-| `sil/20261212071744` | SIL 範例（2026-12-12，地面站 UI 完整流程測試）：模擬 `example/sim-deploy-delay`，頂點 43.3 m，`RECOVERY_ENABLE` 關閉 → `RECOVERY_WOULD_FIRE`。可直接在任務檔案室回放。 |
+| `sil/20261212071744` | SIL 範例（2026-12-12，地面站 UI 完整流程測試）：模擬 `example/sim-deploy-delay`（已移除，見 git 歷史；回放不受影響），頂點 43.3 m，`RECOVERY_ENABLE` 關閉 → `RECOVERY_WOULD_FIRE`。可直接在任務檔案室回放。 |

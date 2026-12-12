@@ -20,16 +20,19 @@
     <p>連線航電、建立任務（實際飛行 / 實際測試 / HIL / SIL）、即時監控、ARM 與結束任務。未連線時自動尋找航電。</p>
   </a>
   <a class="room" href="/archive">
-    <svg viewBox="0 0 300 150"><rect x="110" y="14" width="80" height="54" fill="var(--D)" stroke="var(--k5)" stroke-width="3"/><rect x="144" y="68" width="12" height="12" fill="var(--k4)"/>
-      <rect x="30" y="80" width="240" height="12" fill="var(--A)"/>
-      <g fill="var(--B)" stroke="var(--k5)" stroke-width="2"><rect x="40" y="96" width="50" height="22"/><rect x="40" y="120" width="50" height="22"/><rect x="210" y="96" width="50" height="22"/><rect x="210" y="120" width="50" height="22"/></g></svg>
+    <svg viewBox="0 0 300 150"><rect x="70" y="10" width="160" height="104" rx="6" fill="var(--D)" stroke="var(--k5)" stroke-width="3"/>
+      <rect x="80" y="20" width="140" height="12" fill="var(--A)"/>
+      <g fill="var(--B)"><rect x="84" y="40" width="40" height="30"/><rect x="130" y="40" width="40" height="30"/><rect x="176" y="40" width="40" height="30"/><rect x="84" y="76" width="40" height="30"/><rect x="130" y="76" width="40" height="30"/></g>
+      <rect x="140" y="114" width="20" height="16" fill="var(--k4)"/><rect x="110" y="130" width="80" height="8" rx="3" fill="var(--k4)"/></svg>
     <b>任務檔案室</b><span>MISSION &amp; DATA ARCHIVE</span>
-    <p>4 類任務的原始檔與 CSV / JSON、移動與重新命名、回放；OpenRocket 模擬的轉換與比對圖。</p>
+    <p>4 類任務的回放、移動、刪除與資料夾；OpenRocket 模擬檔案管理。</p>
   </a>
 </div>
+<div class="hint">回到首頁請點右下角</div>
 <div class="lobby-foot" id="foot"></div>
 <script src="shared.js"></script>
 <script>
+document.body.append(banner("lobby"));
 http("counts").then((r) => { if (r.counts) $("#foot").textContent = Object.entries(r.counts).map(([k, n]) => `${k} ${n}`).join("　·　") + "　個任務"; });
 </script>
 </body>

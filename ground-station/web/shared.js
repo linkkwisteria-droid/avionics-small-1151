@@ -17,7 +17,18 @@ const http = async (op, q = {}) => {
   try { return await (await fetch(`/api/${op}?${new URLSearchParams(q)}`)).json(); }
   catch { return { result: "FAIL", zh: "地面站沒有回應（start.py 是否還在執行？）" }; }
 };
-const homeLink = () => el("a", { class: "home", href: "/", title: "回到大廳" }, "⌂ 大廳");
+// 每一頁最下方的橫幅：左＝專案名稱；右＝目前位置與導航（大廳、飛行控制室、任務檔案室；目前所在的那一頁停用）
+const PLACES = { lobby: ["/", "大廳"], fcr: ["/fcr", "飛行控制室 FCR"], archive: ["/archive", "任務檔案室"] };
+// 橫幅與飛行控制室同大小：1920 寬的畫面依視窗等比例縮放（--k）
+const fitK = () => { window.K = Math.min(innerWidth / 1920, innerHeight / 1080); document.documentElement.style.setProperty("--k", K); };
+fitK(); addEventListener("resize", fitK);
+const banner = (here) => el("div", { class: "banner" },
+  el("span", { class: "proj" }, "NCKU ISP · 115-1 小火箭公版航電 AVIONICS-SMALL-1151"),
+  el("span", { class: "where" }, `地面站 · ${PLACES[here][1]}`),
+  Object.entries(PLACES).map(([k, [href, zh]]) => k === here ? el("span", { class: "nav here" }, zh) : el("a", { class: "nav", href }, zh)));
+// 標準大氣（與 codec.Units.msl 相同）：海拔 ↔ 氣壓。QNH 由一組（氣壓、海拔）反推，換算刻度時用
+const altToHpa = (h, qnh) => qnh * Math.pow(1 - h / 44330, 1 / 0.190295);
+const hpaToQnh = (p, h) => p / Math.pow(1 - h / 44330, 1 / 0.190295);
 const fmtId = (id) => id ? `${id.slice(0, 4)}-${id.slice(4, 6)}-${id.slice(6, 8)} ${id.slice(8, 10)}:${id.slice(10, 12)}:${id.slice(12, 14)}` : "—";
 
 // 視窗（每頁都有 #modal > #modal-box）

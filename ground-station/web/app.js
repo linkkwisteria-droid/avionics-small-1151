@@ -74,7 +74,7 @@ function onItem(it) {
 }
 
 // ---------------------------------------------------------------------------
-// 警報（05 §5）：環境光＋主警示燈；CAUTION 提示音、WARNING 持續警報直到確認
+// 警報（05 §5）：環境光＋主警示燈；CAUTION 提示音、WARNING 持續警報直到按「警報確認」（沒有靜音）
 // ---------------------------------------------------------------------------
 const SEV = ["INFO", "ADVISORY", "CAUTION", "WARNING"];
 let ambient = 0, audio, alarmTimer;
@@ -92,7 +92,6 @@ function alarm(sev) {
   ambient = lv;
   document.body.className = `amb-${sev}`;
   renderControls();
-  if (muted) return;
   if (lv === 2) { beep(880, 120); setTimeout(() => beep(660, 160), 160); }
   if (lv === 3 && !alarmTimer) alarmTimer = setInterval(() => { beep(1000, 180); setTimeout(() => beep(750, 180), 220); }, 700);
 }
@@ -107,10 +106,11 @@ function ackAlarm() {
 // ---------------------------------------------------------------------------
 const PROFILE_POS = [[30, 130], [80, 130], [130, 130], [190, 95], [250, 45], [300, 25], [350, 45], [410, 95], [470, 130], [520, 130], [570, 130]];
 const STATE_T = {};   // 各狀態的進入時間（任務時間 ms，來自 STATE_CHANGE 事件）
-function buildProfile(svg = $("#profile")) {
+// 大螢幕的小剖面圖只有線與圓（不寫字）；點進去的大剖面圖才標狀態名稱
+function buildProfile(svg = $("#profile"), labels = false) {
   svg.innerHTML = `<path class="line" d="M10 130 H130 Q300 -70 470 130 H590"/>` +
-    PR.enums.state.map((s, i) => `<g class="st" data-id="${s.id}"><circle cx="${PROFILE_POS[i][0]}" cy="${PROFILE_POS[i][1]}" r="8"/>` +
-      `<text x="${PROFILE_POS[i][0]}" y="${PROFILE_POS[i][1] + (i >= 3 && i <= 7 ? -14 : 22)}">${esc(s.zh.replace("下降：", ""))}</text></g>`).join("");
+    PR.enums.state.map((s, i) => `<g class="st" data-id="${s.id}"><circle cx="${PROFILE_POS[i][0]}" cy="${PROFILE_POS[i][1]}" r="${labels ? 8 : 13}"/>` +
+      (labels ? `<text x="${PROFILE_POS[i][0]}" y="${PROFILE_POS[i][1] + (i >= 3 && i <= 7 ? -14 : 22)}">${esc(s.zh.replace("下降：", ""))}</text>` : "") + `</g>`).join("");
 }
 function renderProfile() {
   const now = stateId();
@@ -130,22 +130,27 @@ function renderProfile() {
 // 圖表（canvas，最近 WINDOW_MS）
 // ---------------------------------------------------------------------------
 // 每張圖的顯示設定（大螢幕區塊點進去修改，存在瀏覽器 localStorage）：顯示哪些軸、地面站平滑、更新頻率、時間長度
-// 顏色固定：x / y / z ＝ 紅 / 綠 / 藍（XYZ），氣壓＝黃
+// 顏色固定：x / y / z ＝ 紅 / 綠 / 藍（XYZ）；氣壓＝黃、海拔＝白（各自的縱軸：氣壓在左、海拔在右）
 const VIEW_DEFAULT = {
   charts: {
     acc: { show: [1, 1, 1], smooth: 0, hz: 30, window: 30 },
     gyro: { show: [1, 1, 1], smooth: 0, hz: 30, window: 30 },
     baro: { show: [1], smooth: 0, hz: 30, window: 30 },
   },
-  r3d: { az: -35, el: 15, zoom: 1, bg: "grid", axes: false, fx: true, vec: true },
 };
-const VIEW = (() => { try { const v = JSON.parse(localStorage.getItem("mcc.view")); return v?.charts && v?.r3d ? v : structuredClone(VIEW_DEFAULT); } catch { return structuredClone(VIEW_DEFAULT); } })();
+const VIEW = (() => {
+  try {
+    const v = JSON.parse(localStorage.getItem("mcc.view"));
+    return Object.keys(VIEW_DEFAULT.charts).every((k) => v?.charts?.[k]?.show?.length === VIEW_DEFAULT.charts[k].show.length) ? v : structuredClone(VIEW_DEFAULT);
+  } catch { return structuredClone(VIEW_DEFAULT); }
+})();
 const saveView = () => localStorage.setItem("mcc.view", JSON.stringify(VIEW));
 const KEEP_MS = 120000;   // 最長可顯示的時間
 class Chart {
-  constructor(key, id, names, dec) { this.key = key; this.dec = dec; this.c = $(id); this.names = names; this.data = []; this.last = 0; }
+  // 三軸共用一條縱軸。baro：只畫一條海拔的線，右軸寫海拔（m），左軸在同一條格線寫對應的氣壓（hPa，由目前的 QNH 換算，上低下高）
+  constructor(key, id, names, dec, baro = false) { this.key = key; this.dec = dec; this.c = $(id); this.names = names; this.baro = baro; this.data = []; this.last = 0; this.qnh = null; }
   get v() { return VIEW.charts[this.key]; }
-  get colors() { return this.names.length === 3 ? XYZ() : [col("amber")]; }
+  get colors() { return this.names.length === 3 ? XYZ() : [col("text")]; }
   push(t, vals) {
     if (this.data.length && t < this.data[this.data.length - 1][0]) this.data = [];   // 重開機 / 新任務
     this.data.push([t, vals]);
@@ -168,29 +173,41 @@ class Chart {
     let f = null;
     const pts = [];
     for (const [t, x] of this.data) { f = f ? f.map((y, i) => y * v.smooth + x[i] * (1 - v.smooth)) : x.slice(); if (t >= t0) pts.push([t, f]); }
-    let lo = Infinity, hi = -Infinity;
-    for (const [, x] of pts) x.forEach((y, i) => { if (v.show[i]) { lo = Math.min(lo, y); hi = Math.max(hi, y); } });
-    if (!isFinite(lo)) return;
-    if (hi - lo < 1e-6) { hi += 1; lo -= 1; }
-    // 縱軸：放大立刻、縮小慢慢來，避免畫面一直跳
-    const r = this.range?.[c === this.c ? 0 : 1];
-    if (r) { lo = Math.min(lo, r[0] + (lo - r[0]) * 0.05); hi = Math.max(hi, r[1] + (hi - r[1]) * 0.05); }
-    (this.range ??= [])[c === this.c ? 0 : 1] = [lo, hi];
-    const pad = (hi - lo) * 0.1, L = lo - pad, H = hi + pad;
-    const X = (t) => (t - t0) / win * (w - 68) + 68, Y = (y) => h - 12 - (y - L) / (H - L) * (h - 22);
-    g.font = `${col("fs-g")} monospace`; g.fillStyle = col("dim"); g.strokeStyle = col("k3");
-    for (const y of [lo, (lo + hi) / 2, hi]) { g.beginPath(); g.moveTo(68, Y(y)); g.lineTo(w, Y(y)); g.stroke(); g.fillText(y.toFixed(this.dec ?? (Math.abs(y) < 10 ? 2 : 0)), 0, Y(y) + 5); }
-    this.names.forEach((n, i) => {
-      if (!v.show[i]) return;
-      g.strokeStyle = this.colors[i]; g.lineWidth = 1.4; g.beginPath();
-      pts.forEach(([t, y], k) => (k ? g.lineTo : g.moveTo).call(g, X(t), Y(y[i])));
-      g.stroke(); g.fillStyle = this.colors[i]; g.fillText(n, w - 20 * (this.names.length - i), 16);
+    const axes = [this.names.map((_, i) => i)];
+    const PL = 68, PR_ = this.baro ? 68 : 0, X = (t) => (t - t0) / win * (w - PL - PR_) + PL, k = c === this.c ? 0 : 1;
+    g.font = `${col("fs-g")} monospace`; g.strokeStyle = col("k3");
+    axes.forEach((idx, a) => {
+      if (!idx.some((i) => v.show[i])) return;
+      let lo = Infinity, hi = -Infinity;
+      for (const [, x] of pts) for (const i of idx) if (v.show[i] && x[i] != null) { lo = Math.min(lo, x[i]); hi = Math.max(hi, x[i]); }
+      if (!isFinite(lo)) return;
+      if (hi - lo < 1e-6) { hi += 1; lo -= 1; }
+      // 縱軸：放大立刻、縮小慢慢來，避免畫面一直跳
+      const rs = ((this.range ??= [[], []])[k]), r = rs[a];
+      if (r) { lo = Math.min(lo, r[0] + (lo - r[0]) * 0.05); hi = Math.max(hi, r[1] + (hi - r[1]) * 0.05); }
+      rs[a] = [lo, hi];
+      const pad = (hi - lo) * 0.1, L = lo - pad, H = hi + pad, Y = (y) => h - 12 - (y - L) / (H - L) * (h - 22);
+      for (const y of [lo, (lo + hi) / 2, hi]) {
+        g.beginPath(); g.moveTo(PL, Y(y)); g.lineTo(w - PR_, Y(y)); g.stroke();
+        if (this.baro) {   // 左：氣壓（黃），右：海拔（白）
+          const p = this.qnh ? altToHpa(y, this.qnh).toFixed(1) : "—", s = y.toFixed(1);
+          g.fillStyle = col("amber"); g.fillText(p, 0, Y(y) + 5); g.fillStyle = col("text"); g.fillText(s, w - g.measureText(s).width, Y(y) + 5);
+        } else { g.fillStyle = col("dim"); g.fillText(y.toFixed(this.dec ?? (Math.abs(y) < 10 ? 2 : 0)), 0, Y(y) + 5); }
+      }
+      for (const i of idx) {
+        if (!v.show[i]) continue;
+        g.strokeStyle = this.colors[i]; g.lineWidth = 1.4; g.beginPath();
+        pts.forEach(([t, y], j) => (j ? g.lineTo : g.moveTo).call(g, X(t), Y(y[i])));
+        g.stroke(); g.lineWidth = 1; g.strokeStyle = col("k3");
+      }
     });
+    if (this.baro) { g.fillStyle = col("amber"); g.fillText("氣壓 hPa", PL + 4, 16); const s = "海拔 m"; g.fillStyle = col("text"); g.fillText(s, w - PR_ - g.measureText(s).width - 4, 16); }
+    else this.names.forEach((n, i) => { if (v.show[i]) { g.fillStyle = this.colors[i]; g.fillText(n, w - PR_ - g.measureText(this.names.slice(i).join("  ")).width - 4, 16); } });
   }
 }
 let charts;
 function onSensor(r, u) {
-  if (u.pressure_hpa != null) charts.baro.push(r.t, [u.pressure_hpa]);
+  if (u.pressure_hpa != null && u.alt_m != null) { charts.baro.push(r.t, [u.alt_m]); charts.baro.qnh = hpaToQnh(u.pressure_hpa, u.alt_m); }
   R3D.feed(r.t, u);
   charts.acc.push(r.t, u.acc_g);
   charts.gyro.push(r.t, u.gyro_dps);
@@ -201,45 +218,52 @@ function onSensor(r, u) {
 let frameErr = false;
 function frame() {
   requestAnimationFrame(frame);
-  try { for (const c of Object.values(charts)) c.draw(); R3D.draw(stateId() === 3); if (gaugesDirty) { gaugesDirty = false; renderGauges(); } }
+  try { for (const c of Object.values(charts)) c.draw(); R3D.draw(stateId() === ENI.state.BOOST); if (gaugesDirty) { gaugesDirty = false; renderGauges(); } }
   catch (e) { if (!frameErr) { frameErr = true; console.error(e); termLog("WARNING", `大螢幕繪圖錯誤：${e.message}（畫面會繼續更新）`); } }
 }
 
 // ---------------------------------------------------------------------------
 // 儀表盤
 // ---------------------------------------------------------------------------
-let gaugesDirty = false;   // 高度：有 GROUND_ZERO 時為離地高度，否則為 QNH 標準大氣高度
-// 圓形儀表 4 顆＋姿態球（rocket3d.js）；其餘數值改成面板上的數字顯示（READOUTS），和狀態燈放在一起
+let gaugesDirty = false;
+// 儀表盤（05 §4.2）：高度、速度、G 值、姿態球；說明牌在儀表上方（與指示燈相同），儀表內上方寫單位、下方只有數值
+// 高度＝海拔（氣壓計＋天氣的 QNH）；高度計式：指針一圈 100 m。速度、G 值：指針朝上為 0，左負右正
 const GAUGES = [
-  ["alt", "高度", "m", 0, 1000, (u) => u.agl_m ?? u.alt_m, 1],
-  ["vel", "垂直速度", "m/s", -100, 300, (u) => u.vel_ms, 1],
-  ["vacc", "垂直加速度", "g", -5, 15, (u) => R3D.vertAcc(u.acc_g), 2],   // 世界座標的垂直加速度（扣掉重力），用姿態估算
-  ["g", "G 值", "g", 0, 16, (u) => u.g_total, 2],
+  ["alt", "高度", "m", "alti", 100, (u) => u.alt_m, 1],
+  ["spd", "速度", "m/s", "pm", 60, () => R3D.motion().speed, 1],     // 地面站估算（垂直速度＋姿態積分），上升正、下降負
+  ["g", "G 值", "g", "pm", 10, (u) => u.axial_g, 2],                // 箭身軸向比力：靜止 +1 g
 ];
 const READOUTS = [
-  ["baro", "氣壓", "hPa", () => S.sensor?.pressure_hpa, 1],
+  ["vbat", "電池電壓", "V", () => S.vbat == null ? null : S.vbat / 1000, 2],
   ["temp", "溫度", "°C", () => S.sensor?.temp_c, 1],
-  ["vbat", "電池", "V", () => S.vbat == null ? null : S.vbat / 1000, 2],
+  ["vel", "垂直速度", "m/s", () => S.sensor?.vel_ms, 1],
+  ["vacc", "垂直加速度", "g", () => R3D.vertAcc(S.sensor?.acc_g), 2],   // 世界座標的垂直加速度（扣掉重力），用姿態估算
+  ["baro", "氣壓", "hPa", () => S.sensor?.pressure_hpa, 1],
+  ["aoa", "攻角", "°", () => R3D.motion().aoa, 1],
 ];
 function buildGauges() {
-  const html = GAUGES.map(([id, label, unit]) => {
-    const ticks = Array.from({ length: 11 }, (_, i) => { const a = (-135 + i * 27) * Math.PI / 180; return `<line class="tick" x1="${50 + 40 * Math.sin(a)}" y1="${50 - 40 * Math.cos(a)}" x2="${50 + 45 * Math.sin(a)}" y2="${50 - 45 * Math.cos(a)}"/>`; }).join("");
-    // 說明文字在儀表盤內、指針中央正上方的空位
-    return `<div class="gauge"><svg viewBox="0 0 100 100"><circle class="face" cx="50" cy="50" r="47"/>${ticks}
-      <text class="lbl" x="50" y="34">${label}</text>
-      <line class="needle" id="n-${id}" x1="50" y1="50" x2="50" y2="12" style="transform-origin:50px 50px;transform:rotate(-135deg)"/>
+  const pol = (a, r) => [50 + r * Math.sin(a * Math.PI / 180), 50 - r * Math.cos(a * Math.PI / 180)];
+  const tick = (a, r0, r1) => { const [x1, y1] = pol(a, r0), [x2, y2] = pol(a, r1); return `<line class="tick" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`; };
+  const html = GAUGES.map(([id, label, unit, kind]) => {
+    // 高度計：10 格一圈（每格 10 m，標 0–9）；±：−135°…0°（朝上）…+135°，中間的 0 刻度較長
+    const ticks = kind === "alti"
+      ? Array.from({ length: 10 }, (_, i) => tick(i * 36, 38, 45) + `<text class="tn" x="${pol(i * 36, 31)[0]}" y="${pol(i * 36, 31)[1] + 3}">${i}</text>`).join("")
+      : Array.from({ length: 11 }, (_, i) => tick(-135 + i * 27, i === 5 ? 34 : 40, 45)).join("");
+    return `<div class="gauge"><div class="plate">${label}</div><svg viewBox="0 0 100 100"><circle class="face" cx="50" cy="50" r="47"/>${ticks}
+      <text class="u" x="50" y="${kind === "alti" ? 42 : 30}">${unit}</text>
+      <line class="needle" id="n-${id}" x1="50" y1="50" x2="50" y2="12" style="transform-origin:50px 50px;transform:rotate(0deg)"/>
       <circle class="hub" cx="50" cy="50" r="4"/>
-      <text class="num" id="v-${id}" x="46" y="77">—</text><text class="u" x="84" y="77">${unit}</text></svg></div>`;
+      <text class="num" id="v-${id}" x="50" y="80">—</text></svg></div>`;
   });
-  html.splice(2, 0, `<div class="gauge"><canvas id="fdai"></canvas></div>`);   // 姿態球放中間（不加文字）
+  html.push(`<div class="gauge"><div class="plate">姿態</div><canvas id="fdai"></canvas></div>`);
   $("#gauges").innerHTML = html.join("");
 }
 function renderGauges() {
   const u = S.sensor;
-  for (const [id, , , lo, hi, f, d] of GAUGES) {
+  for (const [id, , , kind, max, f, d] of GAUGES) {
     const v = u ? f(u) : null;
     $(`#v-${id}`).textContent = v == null ? "—" : v.toFixed(d);
-    const a = v == null ? -135 : -135 + 270 * Math.min(1, Math.max(0, (v - lo) / (hi - lo)));
+    const a = v == null ? 0 : kind === "alti" ? (((v % max) + max) % max) / max * 360 : 135 * Math.max(-1, Math.min(1, v / max));
     $(`#n-${id}`).style.transform = `rotate(${a}deg)`;
   }
   for (const [id, , , f, d] of READOUTS) { const v = f(); $(`#ro-${id}`).textContent = v == null ? "—" : v.toFixed(d); }
@@ -247,9 +271,7 @@ function renderGauges() {
 function renderDash() {
   renderLamps();
   renderDesk();
-  const name = S.texts.find((t) => t.field === 0)?.text ?? (S.header ? "（未命名任務）" : "沒有任務");
-  $("#m-name").textContent = name;
-  $("#rail-mission").textContent = name;
+  $("#m-name").textContent = S.texts.find((t) => t.field === 0)?.text ?? (S.header ? "（未命名任務）" : "沒有任務");
 }
 function fmtT(t) {
   const s = Math.floor(t / 1000), ms = String(t % 1000).padStart(3, "0");
@@ -269,53 +291,77 @@ function missionRows() {
     ["協定", h && h.format_version !== PR.version ? `⚠ 任務 v${h.format_version} ≠ MCC v${PR.version}` : `v${PR.version}`],
   ];
 }
-// 大螢幕 1：名稱、時間、天氣、任務持續多久（每秒更新）
+// 大螢幕「任務狀態」：名稱、時間、連線、天氣與 QNH、模擬（每秒更新）；點進去是任務設定（screen.js missionDialog）
 function renderInfo() {
   const h = S.header, loc = S.texts.find((t) => t.field === 1)?.text;
-  $("#m-sub").textContent = h ? `${EN.purpose[h.purpose]?.zh ?? ""}${loc ? " · " + loc : ""}` : S.link.active === "NONE" ? "未連線：自動尋找航電中；也可直接建立 SIL 任務" : "建立任務：點「任務設定」或輸入 mission new";
+  $("#m-sub").textContent = h ? `${EN.purpose[h.purpose]?.zh ?? ""}${loc ? " · " + loc : ""}` : S.link.active === "NONE" ? "未連線：自動尋找航電中；也可直接建立 SIL 任務" : "建立任務：點這個區塊或輸入 mission new";
   const mode = S.status ? EN.mode[S.status.mode]?.name : null;
   const link = S.link.active === "NONE" ? (S.scan?.state === "scanning" ? "尋找航電中…" : "未連線") : `${S.link.active}${S.is_mcc ? "" : "（非 MCC）"}${mode ? " · " + mode : ""}`;
-  const hp = S.hil && S.hil.phase !== "idle" ? `HIL ${HIL_PHASE[S.hil.phase]} ${S.hil.t_s ?? ""} s` : null;
+  const hm = S.hil?.meta, hp = S.hil?.file ? `${HIL_PHASE[S.hil.phase] ?? "—"}${S.hil.t_s != null ? ` ${S.hil.t_s} / ${S.hil.duration_s} s` : ""}` : null;
   const rows = [
     ["電腦時間", new Date().toLocaleTimeString("zh-TW", { hour12: false })],
     ["任務時間", S.t != null ? fmtT(S.t).slice(0, -4) : "—"],
     ["已進行", S.t != null ? `${Math.floor(S.t / 60000)} 分 ${Math.floor(S.t / 1000) % 60} 秒` : "—"],
-    ["連線", hp ? `${link} · ${hp}` : link],
-    ["天氣", WX.text],
+    ["連線", link],
+    ["天氣", WX.paused ? "HIL / SIL 任務：停止更新" : WX.text],
+    ["QNH", `${pv("QNH") != null ? fmtParam(PN.QNH, pv("QNH")) : "—"}（${WX.manual ? "手動" : "自動"}）`],
+    ["模擬", hp ? `${hp}` : "—"],
+    ["模擬數據", S.hil?.file ? `${S.hil.file}${hm?.apogee_m != null ? `　頂點 ${hm.apogee_m} m` : ""}` : "—"],
   ];
-  $("#m-grid").replaceChildren(...rows.flatMap(([k, v]) => [el("span", {}, k), el("b", { class: k === "天氣" ? "click" : "", onclick: k === "天氣" ? getWeather : null }, v)]));
+  $("#m-grid").replaceChildren(...rows.flatMap(([k, v]) => [el("span", {}, k), el("b", {}, v)]));
 }
-// 天氣（05 §1）：點一下才向瀏覽器要位置，再查 Open-Meteo（免 API key）；只顯示，QNH 仍需手動設定
-const WX = { text: "點擊取得" };
+
+// 天氣（05 §1）：Open-Meteo（免 API key），位置向瀏覽器要一次。開頁先抓一次、之後每 10 分鐘；
+// 沒抓到且 QNH 不是手動時每分鐘重試。HIL / SIL 任務不抓（注入的是 OpenRocket 的標準大氣，QNH 應維持 1013.2 hPa）。
+// 抓到後自動把海平面氣壓寫進 QNH（連線中、ARMED 前、相差 ≥ 0.1 hPa）；手動改過 QNH 就不覆蓋，直到按「改回自動」。
+const WX = { text: "取得中…", got: false, qnh: null, manual: localStorage.getItem("mcc.qnhManual") === "1", pos: null, next: 0, busy: false, paused: false, tried: null };
 const WMO = [[0, "☀"], [3, "⛅"], [48, "🌫"], [67, "🌧"], [77, "🌨"], [82, "🌦"], [99, "⛈"]];
-function getWeather() {
-  if (!navigator.geolocation) { WX.text = "瀏覽器不支援定位"; return renderInfo(); }
-  WX.text = "定位中…"; renderInfo();
-  navigator.geolocation.getCurrentPosition(async (pos) => {
-    try {
-      const { latitude: la, longitude: lo } = pos.coords;
-      const j = await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${la.toFixed(2)}&longitude=${lo.toFixed(2)}&current=temperature_2m,wind_speed_10m,wind_direction_10m,pressure_msl,weather_code&wind_speed_unit=ms`)).json();
-      const c = j.current, icon = WMO.find(([k]) => c.weather_code <= k)?.[1] ?? "";
-      WX.got = true;
-      WX.text = `${icon} ${c.temperature_2m.toFixed(0)}°C  風 ${c.wind_speed_10m.toFixed(1)} m/s ${c.wind_direction_10m}°  ${c.pressure_msl.toFixed(1)} hPa`;
-    } catch { WX.text = "無法取得天氣（沒有網路？）"; }
-    renderInfo();
-  }, () => { WX.text = "無法定位"; renderInfo(); }, { timeout: 10000 });
+const simMission = () => S.link.active === "SIL" || ["HIL", "SIL"].includes(EN.purpose?.[S.header?.purpose]?.name);
+function weatherTick() {
+  WX.paused = simMission();
+  if (WX.paused) return;
+  if (!WX.busy && Date.now() >= WX.next) getWeather();
+  applyQnh();
+}
+function setQnhManual(on) {
+  WX.manual = on; localStorage.setItem("mcc.qnhManual", on ? "1" : "0");
+  if (!on) { WX.tried = null; WX.next = 0; weatherTick(); }
+  renderInfo();
+}
+const locate = () => WX.pos ? Promise.resolve(WX.pos) : new Promise((res, rej) => navigator.geolocation
+  ? navigator.geolocation.getCurrentPosition((p) => res(WX.pos = p.coords), rej, { timeout: 10000 }) : rej(new Error("no geolocation")));
+async function getWeather() {
+  WX.busy = true;
+  try {
+    const { latitude: la, longitude: lo } = await locate();
+    const j = await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${la.toFixed(2)}&longitude=${lo.toFixed(2)}&current=temperature_2m,wind_speed_10m,wind_direction_10m,pressure_msl,weather_code&wind_speed_unit=ms`)).json();
+    const c = j.current, icon = WMO.find(([k]) => c.weather_code <= k)?.[1] ?? "";
+    WX.got = true; WX.qnh = c.pressure_msl; WX.tried = null;
+    WX.text = `${icon} ${c.temperature_2m.toFixed(0)}°C  風 ${c.wind_speed_10m.toFixed(1)} m/s ${c.wind_direction_10m}°  ${c.pressure_msl.toFixed(1)} hPa`;
+    WX.next = Date.now() + 600000;
+  } catch {
+    WX.text = WX.pos ? "無法取得天氣（沒有網路？）" : "無法定位（瀏覽器未允許位置？）";
+    WX.next = Date.now() + (WX.manual ? 600000 : 60000);
+  }
+  WX.busy = false; renderInfo(); applyQnh();
+}
+// 把天氣的海平面氣壓寫進 QNH（不需確認；航電記錄一筆 PARAM）。同一個值失敗過就不重送，等下一次天氣
+async function applyQnh() {
+  const p = PN.QNH, raw = WX.qnh == null ? null : Math.round(WX.qnh * 10), cur = S.params[p.id];
+  if (WX.manual || WX.paused || raw == null || WX.tried === raw || cur == null || raw === cur || locked(p) || !S.is_mcc || raw < p.min || raw > p.max) return;
+  WX.tried = raw;
+  await run(`QNH = ${(raw / 10).toFixed(1)} hPa（天氣自動）`, "SET_PARAM", { param_id: p.id, value: raw }, {});
 }
 
 // ---------------------------------------------------------------------------
-// 控制台區塊：小螢幕＋點擊開啟參數視窗
+// 控制台區塊：桌面上的參數按鍵（左 2、右 2），點擊開啟參數視窗
 // ---------------------------------------------------------------------------
-// 參數按鍵（桌面上的黑色長方形）：左 4、右 4
+// top：放在參數表上方的工具；tools：放在下方的工具（system.js）
 const BLOCKS = [
-  { id: "mission", zh: "任務設定", en: "MISSION", open: missionDialog },
-  { id: "data", zh: "數據設定", en: "DATA LOG", groups: ["log"], tools: () => sdTools() },
-  { id: "hil", zh: "模擬狀態", en: "HIL / SIL", open: hilDialog },
-  { id: "safety", zh: "安全設定", en: "SAFETY", groups: ["safety"], tools: () => fireTools() },
-  { id: "flight", zh: "飛行邏輯", en: "FLIGHT", groups: ["flight"], tools: (rows) => simPicker(rows) },
-  { id: "filter", zh: "濾波器", en: "FILTER", groups: ["filter"] },
+  { id: "data", zh: "數據與濾波", en: "DATA", groups: ["log", "filter"], tools: () => sdTools() },
   { id: "link", zh: "通訊設定", en: "LINK", groups: ["link"], open: linkDialog },
-  { id: "cal", zh: "校準系統", en: "CAL / SYS", groups: ["cal", "sys"], tools: () => calTools(), toolsTop: true },   // tools：工具區（system.js）；toolsTop = 放在參數表上方
+  { id: "flight", zh: "飛行與安全", en: "FLIGHT", groups: ["flight", "safety"], top: (rows) => simPicker(rows), tools: () => fireTools() },
+  { id: "cal", zh: "校準系統", en: "CAL / SYS", groups: ["cal", "sys"], top: () => [calTools(), qnhTools()] },
 ];
 const groupParams = (g) => { const G = PR.param_groups.find((x) => x.name === g); return PR.params.filter((p) => p.id >= G.from && p.id <= G.to); };
 
@@ -415,37 +461,20 @@ async function paramDialog(b) {
     closeModal();
     await setParams(changes);
   };
-  const tools = b.tools?.(rows);
-  await openModal(el("h2", {}, `${b.zh} ${b.en}`), b.toolsTop ? tools : null, el("div", { class: "msg" }, "黃色名稱 = 仍為預設值的校準參數；🔑 = 危險參數，有任務時需要任務密碼；🔒 = ARMED 後鎖定"), table, m, b.toolsTop ? null : tools, el("div", { class: "actions" }, cancel, ok));
+  await openModal(el("h2", {}, `${b.zh} ${b.en}`), b.top?.(rows), el("div", { class: "msg" }, "黃色名稱 = 仍為預設值的校準參數；🔑 = 危險參數，有任務時需要任務密碼；🔒 = ARMED 後鎖定"), table, m, b.tools?.(rows), el("div", { class: "actions" }, cancel, ok));
 }
 
 // 修改參數：一般參數直接送出（參數視窗已按過確認）；危險參數各自要確認＋任務密碼
+// 使用者改 QNH（參數視窗、終端機）= 手動：之後天氣不再自動覆蓋
 async function setParams(changes) {
+  if (changes.some(({ p }) => p === PN.QNH)) setQnhManual(true);
   for (const { p, v } of [...changes.filter((c) => !c.p.password), ...changes.filter((c) => c.p.password)]) {
     const a = p.password ? await authorize({ title: `修改 ${p.name}`, danger: true, body: [el("div", {}, `${p.zh}：${fmtParam(p, S.params[p.id])} → ${fmtParam(p, v)}`)] }) : {};
     if (a) await run(`${p.name} = ${fmtParam(p, v)}`, "SET_PARAM", { param_id: p.id, value: v }, a);
   }
 }
 
-// --- 任務 ---
-async function missionDialog() {
-  const st = stateId(), m = msgBox();
-  const btn = (label, fn, c, cls = "") => {
-    const b = el("button", { class: cls, onclick: async () => { closeModal(); await fn(); } }, label);
-    if (c && !allowed(c)) { b.disabled = true; b.title = `${st == null ? "未連線" : stateName(st) + " 狀態"}不可使用`; }
-    return b;
-  };
-  const acts = el("div", { class: "actions" },
-    btn("建立任務", missionNewDialog, null, "primary"),
-    btn("結束任務", endMission, "MISSION_END", "danger"),
-    st === EN_STATE("COMPLETE") ? btn("下載並存檔", finishDialog, null, "primary") : null,
-    btn("修改密碼", passwordDialog, "MISSION_PASSWORD"),
-    btn("恢復預設參數", () => doCommand("PARAM_DEFAULT", "恢復預設參數"), "PARAM_DEFAULT"),
-    btn("載入上次參數", () => doCommand("PARAM_LAST", "載入上次參數"), "PARAM_LAST"),
-    el("button", { onclick: () => closeModal() }, "關閉"));
-  const info = el("div", { class: "form" }, missionRows().flatMap(([k, v]) => [el("label", {}, k), el("span", {}, v)]));
-  await openModal(el("h2", {}, "任務設定 MISSION"), info, m, acts);
-}
+// --- 任務（任務設定在大螢幕「任務狀態」區塊裡，見 screen.js missionDialog） ---
 const EN_STATE = (n) => ENI.state[n];
 
 // 建立任務（05 §2）：實際飛行 / 實際測試 / HIL / SIL；未連線時只能 SIL。開著時暫停自動掃描，關閉後恢復
@@ -534,7 +563,7 @@ function onJob() {
     openModal(el("h2", {}, done ? "任務已存檔" : "存檔失敗"),
       el("div", { class: done ? "msg good" : "warnbox" }, done ? `任務 ${j.id} 已存到 data/${j.cat}/${j.id}/（.bin＋CSV＋JSON），航電已回到 IDLE。${j.bad ? `（有 ${j.bad} 個損壞的 frame）` : ""}` : j.error),
       el("div", { class: "actions" },
-        done ? el("a", { class: "button primary", href: `/replay?id=${j.id}` }, "到任務檔案室回放") : el("button", { class: "primary", onclick: () => { api({ k: "job_clear" }); closeModal(); finishDialog(); } }, "重試"),
+        done ? el("a", { class: "button primary", href: `/archive?id=${j.id}`, onclick: () => api({ k: "job_clear" }) }, "到任務檔案室回放") : el("button", { class: "primary", onclick: () => { api({ k: "job_clear" }); closeModal(); finishDialog(); } }, "重試"),
         el("button", { onclick: () => { api({ k: "job_clear" }); closeModal(); } }, "關閉")));
   }
   jobShown = phase;
@@ -602,7 +631,7 @@ function calDialog() {
 const nogo = () => run("NO-GO", "NOGO", undefined, {});
 
 // ---------------------------------------------------------------------------
-// 模擬狀態（05 §3.2）：HIL / SIL 在建立任務時選 OpenRocket 模擬；這裡只顯示數據與播放狀態
+// 模擬狀態（05 §3.2）：HIL / SIL 在建立任務時選 OpenRocket 模擬；顯示在大螢幕「任務狀態」與任務設定視窗
 // ARMED 後 MCC 倒數 3 s 自動播放飛行段（hil.py）
 // ---------------------------------------------------------------------------
 const HIL_PHASE = { idle: "停止", pad: "發射架段", countdown: "發射倒數", flight: "飛行播放", hold: "播放完畢" };
@@ -618,31 +647,30 @@ function hilSummary(h = S.hil) {
   return [el("table", { class: "wrap" }, rows.map(([k, v]) => el("tr", {}, el("td", {}, k), el("td", {}, String(v ?? "—"))))),
     m.synthetic_descent_mps ? el("div", { class: "warnbox" }, `⚠ 下降段為人工補齊（${m.synthetic_descent_mps} m/s），不是 OpenRocket 的模擬結果`) : null];
 }
-function hilDialog() {
-  const h = S.hil ?? {};
-  openModal(el("h2", {}, "模擬狀態 HIL / SIL"),
-    el("div", { class: "form" }, el("label", {}, "播放"), el("span", {}, `${HIL_PHASE[h.phase] ?? "—"}${h.t_s != null ? `　${h.t_s} / ${h.duration_s} s` : ""}`)),
-    hilSummary(h),
-    el("div", { class: "msg" }, "HIL / SIL 任務在「任務設定 → 建立任務」選擇模擬；OpenRocket 匯出檔的管理與轉換在任務檔案室。"),
-    el("div", { class: "actions" }, el("a", { class: "button", href: "/archive#sim", target: "_blank" }, "任務檔案室：模擬…"), el("button", { onclick: () => closeModal() }, "關閉")));
-}
 
-// 飛行邏輯參數：從 OpenRocket 模擬帶入建議值（填進參數表，按確認才送出）
+// 飛行與安全：最上方「從 OpenRocket 模擬帶入」— 選了就自動轉換（還沒轉換時）並把建議值填進參數表（黃底），按確認才送出
 function simPicker(rows) {
   const sel = el("select", {}, el("option", { value: "" }, "（選擇模擬）")), info = el("div", { class: "msg" });
   let sims = [];
-  api({ k: "sims" }).then((r) => { sims = (r.sims ?? []).filter((x) => x.sensor); sel.append(...sims.map((x, i) => el("option", { value: i }, `${x.folder} / ${x.sim}`))); });
-  sel.onchange = () => {
-    const x = sims[+sel.value];
+  api({ k: "sims" }).then((r) => { sims = r.sims ?? []; sel.append(...sims.map((x, i) => el("option", { value: i }, `${x.folder} / ${x.sim}${x.sensor ? "" : "（尚未轉換）"}`))); });
+  sel.onchange = async () => {
+    let x = sims[+sel.value];
     if (!x) return info.replaceChildren();
-    const i = x.info ?? {}, sug = Object.entries(i.suggest ?? {});
-    info.replaceChildren(`頂點 ${i.apogee_m ?? "—"} m、最大軸向 ${i.max_axial_g ?? "—"} g、開傘下降 ${i.chute_descent_ms ?? "—"} m/s。`,
-      ...sug.map(([k, v]) => el("button", { onclick: () => {
-        const r = rows.find((y) => y.p.name === k); if (!r) return;
-        r.inp.value = +(v * (r.p.scale ?? 1)).toFixed(decimals(r.p.scale ?? 1)); r.inp.oninput();
-      } }, `${k} ← ${v}`)));
+    if (!x.sensor) {
+      setMsg(info, "轉換 OpenRocket 數據中…", true);
+      const c = await api({ k: "sim_convert", folder: x.folder, sim: x.sim });
+      if (c.result !== "OK") return setMsg(info, `${c.result}：${c.zh}`);
+      x = sims[+sel.value] = (await api({ k: "sims" })).sims.find((y) => y.folder === x.folder && y.sim === x.sim) ?? x;
+    }
+    const i = x.info ?? {}, filled = [];
+    for (const [k, v] of Object.entries(i.suggest ?? {})) {
+      const r = rows.find((y) => y.p.name === k); if (!r || locked(r.p)) continue;
+      r.inp.value = +(v * (r.p.scale ?? 1)).toFixed(decimals(r.p.scale ?? 1)); r.inp.oninput(); filled.push(`${k} ${v}`);
+    }
+    setMsg(info, `頂點 ${i.apogee_m ?? "—"} m、最大軸向 ${i.max_axial_g ?? "—"} g、開傘下降 ${i.chute_descent_ms ?? "—"} m/s。` +
+      (filled.length ? `已填入：${filled.join("、")}（黃底；按確認才送出）` : "沒有可以填入的建議值"), true);
   };
-  return el("div", { class: "tools" }, el("h3", {}, "從 OpenRocket 模擬帶入"), el("div", { class: "row wrap" }, sel, info));
+  return el("div", { class: "tools" }, el("h3", {}, "從 OpenRocket 模擬帶入"), el("div", { class: "row wrap" }, sel), info);
 }
 
 // ---------------------------------------------------------------------------
@@ -678,7 +706,7 @@ function countRecord(it) { if (it.r) STATS[it.r.type] = (STATS[it.r.type] ?? 0) 
 setInterval(() => { rxRate = Object.values(STATS).reduce((a, b) => a + b, 0); for (const k in STATS) delete STATS[k]; }, 1000);
 
 // 舞台：1920×1080 等比例縮放到視窗
-function fitStage() { window.K = Math.min(innerWidth / 1920, innerHeight / 1080); document.documentElement.style.setProperty("--k", K); for (const c of Object.values(charts ?? {})) c.dirty = true; R3D.touch(); }
+function fitStage() { fitK(); for (const c of Object.values(charts ?? {})) c.dirty = true; R3D.touch(); }
 
 // 終端機視窗：桌面中央的終端機、` 開啟；Esc 關閉
 function openTerm() { $("#term").hidden = false; $("#term-input").focus(); const o = $("#term-out"); o.scrollTop = o.scrollHeight; }
@@ -689,10 +717,13 @@ function closeTerm() { $("#term").hidden = true; $("#term-input").blur(); }
 async function boot() {
   PR = await (await fetch("/protocol.json")).json();
   indexProtocol();
-  charts = { baro: new Chart("baro", "#ch-baro", ["p"], 1), acc: new Chart("acc", "#ch-acc", ["x", "y", "z"]), gyro: new Chart("gyro", "#ch-gyro", ["x", "y", "z"]) };
+  charts = { baro: new Chart("baro", "#ch-baro", ["海拔"], 1, true), acc: new Chart("acc", "#ch-acc", ["x", "y", "z"]), gyro: new Chart("gyro", "#ch-gyro", ["x", "y", "z"]) };
   fitStage(); addEventListener("resize", fitStage);
   $("#term-close").onclick = closeTerm;
   buildProfile(); buildGauges(); buildConsole(); buildScreen();
+  $("#stage").append(banner("fcr"));
+  R3D.bind($("#rocket3d"));   // 3D 姿態：拖曳旋轉；標題列按鈕回到預設視角
+  $("#r3d-home").onclick = (e) => { e.stopPropagation(); R3D.home(); };
   $("#modal").onclick = (e) => { if (e.target.id === "modal") closeModal(); };   // 不可回傳 false：會取消視窗內 checkbox 的點擊
   document.addEventListener("keydown", (e) => {
     const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName);
@@ -703,7 +734,7 @@ async function boot() {
   document.addEventListener("click", () => { audio ??= new AudioContext(); }, { once: true });
   renderAll();
   connectBackend();
-  setInterval(renderInfo, 1000);
+  setInterval(() => { weatherTick(); renderInfo(); }, 1000);
   requestAnimationFrame(frame);
 }
 window.addEventListener("load", boot);

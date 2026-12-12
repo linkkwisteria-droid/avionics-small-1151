@@ -390,8 +390,8 @@ class MCC:
             self.hil.on_status(r["state"], r["mode"])
             if r["state"] == ST["COMPLETE"] and old != ST["COMPLETE"]:
                 self.on_complete()
-            if r["state"] == ST["IDLE"]:
-                self.st["header"], self.st["mission"] = None, None
+            if r["state"] == ST["IDLE"]:   # 任務結束（或沒有任務）：任務名稱等文字一起清掉，畫面回到預設
+                self.st["header"], self.st["mission"], self.st["texts"] = None, None, []
         elif typ == "POWER":
             self.st["vbat"] = r["vbat"]
         elif typ in ("SENSOR", "TLM"):
@@ -402,8 +402,10 @@ class MCC:
                 self.st["status"] = {"state": r["state"], "mode": old["mode"], "flags": r["flags"]}
         elif typ == "EVENT":
             item["ev"] = codec.describe_event(r["code"], r["value"])
-            if r["code"] == codec.EVENT_ID["GROUND_ZERO"]:   # 之後的高度以此為地面
+            if r["code"] == codec.EVENT_ID["GROUND_ZERO"]:   # 地面氣壓（頂點離地高度換成海拔用）
                 self.units.ground_pa = r["value"]
+            if r["code"] == codec.EVENT_ID["APOGEE_ALT"] and self.units.ground_pa:
+                item["ev"]["zh"] += f"（海拔 {r['value'] / 100 + self.units.msl(self.units.ground_pa):.1f} m）"
             if r["code"] == codec.EVENT_ID["BOOT"]:          # 航電重開機：重新握手（並記錄這次開機的電腦時間）
                 self.loop.create_task(self.hello())
                 self.dl_end("航電重開機，下載暫停（已收到的部分保留，會續傳）", "CAUTION")
@@ -490,6 +492,13 @@ class MCC:
                 if ri["result"] != "OK":
                     return {**ri, "zh": f"任務已建立，但寫入「{text}」失敗：{ri['zh']}"}
         if purpose in ("HIL", "SIL"):
+            if self.hil.qnh:   # QNH 依模擬的大氣（hil.load 反推），否則海拔會差一截（例如 1020 hPa 的發射場變成 −50 m）
+                p_q = codec.PARAM["QNH"]
+                raw = max(p_q["min"], min(p_q["max"], round(self.hil.qnh * 10)))
+                rq = await self.command("SET_PARAM", args={"param_id": p_q["id"], "value": raw})
+                self.log("INFO" if rq["result"] == "OK" else "CAUTION",
+                         f"HIL / SIL：QNH = {raw / 10:.1f} hPa（依模擬的發射架氣壓與發射場海拔 {self.hil.launch_alt or 0:g} m）"
+                         + ("" if rq["result"] == "OK" else f" 設定失敗：{rq['zh']}"))
             self.hil.start()
         return {**r, "zh": f"任務 {mid} 已建立"}
 
@@ -540,8 +549,11 @@ class MCC:
             self.job_set("done", bad=v["bad"])
             self.log("INFO", f"任務 {mid} 已存檔：data/{cat}/{mid}/（可到任務檔案室回放）")
             self.end_pw = ""
-            if self.active and self.active.name == "SIL":   # SIL 任務結束：關閉虛擬航電，回到未連線
+            if self.active and self.active.name == "SIL":   # SIL 任務結束：關閉虛擬航電，回到未連線；畫面清回「沒有任務」（模擬、狀態、指示燈）
                 self.disconnect()
+                self.hil.unload()
+                self.reset_state()
+                self.st["job"] = self.job   # 「任務已存檔」視窗要留著
             return {"result": "OK", "zh": "已存檔"}
         except OSError as e:
             return self.job_fail(f"存檔失敗：{e}")

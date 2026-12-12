@@ -110,6 +110,46 @@ def rename(mid, name):
     return {"result": "OK", "zh": "已重新命名（原始 .bin 內的名稱不變）"}
 
 
+def delete(ids):
+    """刪除任務：整個資料夾移到 data/.trash/<類別>/<任務編號>/（不在檔案室顯示，需要時手動搬回來）。"""
+    done = []
+    for mid in ids:
+        d = find(mid)
+        if not d:
+            continue
+        dest = DATA / ".trash" / d.parent.name / mid
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        if dest.exists():
+            shutil.rmtree(dest)
+        shutil.move(str(d), str(dest))
+        done.append(mid)
+    if not done:
+        return {"result": "FAIL", "zh": "找不到任務"}
+    return {"result": "OK", "zh": f"已刪除 {len(done)} 個任務（移到 data/.trash/，可手動救回）"}
+
+
+def reveal(path):
+    """用這台電腦的預設程式開啟（資料夾 → 檔案總管；CSV → Excel 等）。地面站只在本機執行。"""
+    import os
+    import subprocess
+    import sys
+    if sys.platform.startswith("win"):
+        os.startfile(path)  # noqa: S606
+    else:
+        subprocess.Popen(["open" if sys.platform == "darwin" else "xdg-open", str(path)])
+    return {"result": "OK", "zh": f"已開啟 {path.name}"}
+
+
+def open_mission(mid):
+    d = find(mid)
+    return reveal(d) if d else {"result": "FAIL", "zh": "找不到任務"}
+
+
+def open_sim(folder, sim):
+    p = sim_paths(folder, sim)
+    return reveal(p["csv"]) if p else {"result": "FAIL", "zh": "找不到 OpenRocket 匯出檔"}
+
+
 def convert(mid):
     d = find(mid)
     if not d or not (d / f"{mid}.bin").exists():
@@ -150,7 +190,7 @@ def sims():
     for cat in ("hil", "sil"):
         for r in listing(cat):
             if r["sim_folder"]:
-                used.setdefault((r["sim_folder"], r["sim_name"]), []).append({"id": r["id"], "cat": cat})
+                used.setdefault((r["sim_folder"], r["sim_name"]), []).append({"id": r["id"], "cat": cat, "name": r["name"]})
     out = []
     for folder in sorted(p for p in SIM.iterdir() if p.is_dir()) if SIM.is_dir() else []:
         orks = [p.name for p in folder.glob("*.ork")]

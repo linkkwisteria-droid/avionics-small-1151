@@ -29,24 +29,24 @@
 | `param refresh` | 向航電重新讀取全部參數（畫面與航電不同步時用；連線時航電本來就會主動送） | — | `GET_ALL` | 通訊設定 → 重新讀取參數 |
 | `param get <參數>` | 顯示單一參數 | — | — | 點各區塊的參數按鍵 |
 | `param set <參數> <值>` | 修改參數（危險參數另開確認視窗） | 依參數 | `SET_PARAM` | 參數視窗 |
-| `param default` | 全部恢復預設值 | ✓ | `PARAM_DEFAULT` | 任務設定 → 恢復預設參數 |
-| `param last` | 載入上次的參數（NVS） | — | `PARAM_LAST` | 任務設定 → 載入上次參數 |
+| `param default` | 全部恢復預設值 | ✓ | `PARAM_DEFAULT` | 任務狀態 → 恢復預設參數 |
+| `param last` | 載入上次的參數（NVS） | — | `PARAM_LAST` | 任務狀態 → 載入上次參數 |
 | `param export <檔名>` / `param import <檔名>` | 匯出 / 匯入 MCC 參數檔 | — | — / `SET_PARAM` × N | （之後） |
 | `param diff` | 列出與預設值不同的參數；未校準的項目以顏色標示 | — | — | 「未校準」燈（只列校準參數） |
-| `mission new` | 開啟建立任務精靈 | — | `MISSION_NEW` → `MISSION_INFO` × N | 任務設定 → 建立任務 |
-| `mission info` | 任務名稱、目的、地點、名單、開始時間、任務時長 | — | — | 任務設定；點「任務狀態」 |
-| `mission end` | 結束任務（確認視窗），之後自動下載、檢查、存檔 | ✓ | `MISSION_END` → `FILE_GET` → `MISSION_DONE` | 桌面 END 按鈕；任務設定 → 結束任務 |
-| `mission save` | `COMPLETE` 時手動下載並存檔（地面站重開後用） | ✓ | `FILE_GET` → `MISSION_DONE` | 任務設定 → 下載並存檔 |
-| `mission password` | 修改任務密碼（忘記密碼時用，不需舊密碼） | — | `MISSION_PASSWORD` | 任務設定 → 修改密碼；密碼欄旁「忘記密碼」 |
+| `mission new` | 開啟建立任務精靈 | — | `MISSION_NEW` → `MISSION_INFO` × N | 任務狀態 → 建立任務 |
+| `mission info` | 任務名稱、目的、地點、名單、開始時間、任務時長 | — | — | 點大螢幕「任務狀態」 |
+| `mission end` | 結束任務（確認視窗），之後自動下載、檢查、存檔 | ✓ | `MISSION_END` → `FILE_GET` → `MISSION_DONE` | 桌面 END 按鈕；任務狀態 → 結束任務 |
+| `mission save` | `COMPLETE` 時手動下載並存檔（地面站重開後用） | ✓ | `FILE_GET` → `MISSION_DONE` | 任務狀態 → 下載並存檔 |
+| `mission password` | 修改任務密碼（忘記密碼時用，不需舊密碼） | — | `MISSION_PASSWORD` | 任務狀態 → 修改密碼；密碼欄旁「忘記密碼」 |
 | `arm` / `disarm` | 進入 / 解除待射 | ✓ / — | `ARM` / `DISARM` | 桌面 ARM 按鈕（ARMED 時為 DISARM） |
 | `nogo` | 中止（立即生效，同快捷鍵 `Space`） | — | `NOGO` | 桌面 NO-GO 按鈕、`Space` |
-| `recovery on` / `recovery off` | 回收致能（= `param set RECOVERY_ENABLE`） | ✓ | `SET_PARAM` | 桌面紅色 REC 按鈕；安全設定 → `RECOVERY_ENABLE` |
-| `fire test` | 測試點火（只在 `STANDBY`，離架插銷必須已拔出） | ✓ | `TEST_FIRE` | 安全設定 → 測試點火 |
-| `file list` | SD 卡任務檔清單（下載改由結束任務流程自動進行） | — | `FILE_LIST` | 數據設定 → SD 卡檔案 |
+| `recovery on` / `recovery off` | 回收致能（= `param set RECOVERY_ENABLE`） | ✓ | `SET_PARAM` | 桌面紅色 REC 按鈕；飛行與安全 → `RECOVERY_ENABLE` |
+| `fire test` | 測試點火（只在 `STANDBY`，離架插銷必須已拔出） | ✓ | `TEST_FIRE` | 桌面測試點火按鈕；飛行與安全 → 測試點火 |
+| `file list` | SD 卡任務檔清單（下載改由結束任務流程自動進行） | — | `FILE_LIST` | 數據與濾波 → SD 卡檔案 |
 | `cal gyro` | 陀螺儀零點校正（須靜止） | — | `CAL_GYRO` | 校準系統 → 校準精靈 |
 | `cal acc` | 開啟加速度計六面校準精靈 | — | `CAL_ACC_SAMPLE` × 6 | 校準系統 → 校準精靈 |
 | `cal vbat` | 開啟電池電壓校準精靈（取樣後輸入三用電表讀值，算出 `VBAT_K`、`VBAT_B`） | — | `CAL_VBAT_SAMPLE` | 校準系統 → 校準精靈 |
-| `hil status` | HIL / SIL 數據與播放狀態（模擬數據在建立任務時選擇） | — | — | 模擬狀態 |
+| `hil status` | HIL / SIL 數據與播放狀態（模擬數據在建立任務時選擇） | — | — | 任務狀態（模擬） |
 | `reboot` | 重新開機 | ✓ | `REBOOT` | 校準系統 → 校準精靈 |
 | `link serial <port>` / `link wifi` / `link off` | 手動連線 serial（例如 `COM5`）/ 航電熱點（固定 IP `192.168.4.1`）/ 中斷（之後自動重新尋找） | — | — | 連線視窗 |
 | `clear` | 清除畫面 | — | — | — |

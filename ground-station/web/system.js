@@ -1,4 +1,4 @@
-// 參數視窗的工具區（05 §3）：安全設定＝測試點火；數據設定＝SD 卡檔案清單；校準系統＝校準精靈（放在最上方）、重開機。
+// 參數視窗的工具區（05 §3）：飛行與安全＝測試點火；數據與濾波＝SD 卡檔案清單；校準系統＝校準精靈、QNH 自動／手動、重開機（放在最上方）。
 // 終端機的 fire test、file list、cal gyro / acc / vbat、reboot 呼叫同一組函式。
 "use strict";
 
@@ -11,18 +11,29 @@ function toolBtn(label, fn, cmdName, cls = "") {
 }
 
 // ---------------------------------------------------------------------------
-// 安全設定：測試點火
+// 測試點火（桌面的「測試點火」按鈕、飛行與安全視窗、終端機 fire test）
 // ---------------------------------------------------------------------------
 const fireTools = () => toolBox("測試點火 TEST FIRE",
   toolBtn("測試點火…", fireTest, "TEST_FIRE", "danger"),
   el("span", { class: "u" }, `只在 STANDBY；離架插銷目前${flag("LIFTOFF_PIN") ? "已拔出" : "插著（會回 SAFETY）"}；輸出 ${fmtParam(PN.PYRO_FIRE_MS, pv("PYRO_FIRE_MS"))}；不需要 RECOVERY_ENABLE`));
 async function fireTest() {
   if (!flag("LIFTOFF_PIN")) termLog("CAUTION", "離架插銷目前未拔出，航電會回 SAFETY");
-  await doCommand("TEST_FIRE", "測試點火 TEST_FIRE", undefined, [el("div", { class: "warnbox" }, `⚠ 點火輸出 ${fmtParam(PN.PYRO_FIRE_MS, pv("PYRO_FIRE_MS"))}，確認 e-match / 假負載已接好、人員已遠離`)]);
+  await doCommand("TEST_FIRE", "測試點火 TEST_FIRE", undefined, [
+    el("div", { class: "msg" }, `這個按鈕會讓回收點火腳（RECOVERY）輸出 ${fmtParam(PN.PYRO_FIRE_MS, pv("PYRO_FIRE_MS"))}，用來在地面確認點火電路與 e-match 是否正常（也可以接燈泡或電阻代替 e-match）。`),
+    el("div", { class: "msg" }, `只在 STANDBY 可用；離架插銷必須已拔出（目前${flag("LIFTOFF_PIN") ? "已拔出" : "插著，航電會回 SAFETY"}）；不需要 RECOVERY_ENABLE。航電記錄 TEST_FIRE 事件。`),
+    el("div", { class: "warnbox" }, `⚠ 確認 e-match / 假負載已接好、人員已遠離`)]);
 }
 
 // ---------------------------------------------------------------------------
-// 數據設定：SD 卡檔案清單（任務檔在結束任務後由地面站自動下載、檢查、存檔，見 app.js finish）
+// 校準系統：QNH（海平面氣壓）自動／手動。自動 = 天氣抓到後寫入；在參數表手動改過就變成手動，不再被天氣覆蓋
+// ---------------------------------------------------------------------------
+const qnhTools = () => toolBox("QNH 海平面氣壓",
+  el("span", {}, `目前 ${pv("QNH") != null ? fmtParam(PN.QNH, pv("QNH")) : "—"}（${WX.manual ? "手動" : "自動"}）　天氣：${WX.paused ? "HIL / SIL 任務停止更新" : WX.text}`),
+  WX.manual ? el("button", { onclick: () => { closeModal(); setQnhManual(false); } }, "改回自動") : null,
+  el("span", { class: "u" }, "所有高度都是海拔：氣壓計讀值以 QNH 換算（標準大氣）。手動修改參數表的 QNH 後，天氣不再自動覆蓋。"));
+
+// ---------------------------------------------------------------------------
+// 數據與濾波：SD 卡檔案清單（任務檔在結束任務後由地面站自動下載、檢查、存檔，見 app.js finish）
 // ---------------------------------------------------------------------------
 const kb = (n) => `${(n / 1024).toFixed(1)} kB`;
 const sdTools = () => toolBox("SD 卡", toolBtn("檔案清單…", fileDialog, "FILE_LIST"),
