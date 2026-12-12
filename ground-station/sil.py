@@ -52,11 +52,11 @@ class SilDevice:
         self.t_base, self.t_ref = 0, time.perf_counter()
         self.synced = False
         self.sample = {"ax": 0, "ay": IMU["acc_lsb_per_g"], "az": 0, "gx": 0, "gy": 0, "gz": 0,
-                       "pressure": 101325 * 256, "temperature": 2500}
+                       "pressure": 0, "temperature": 2500}   # pressure 0 = 尚未注入（同 readBaro 回 false）
         self.nav = dict(axial=1000.0, mag=1000.0, p=0.0, pg=0.0, alt=0.0, alt_max=0.0, vel=0.0, tb=0, init=False)
         self.t_state = self.t_boost = self.t_hold = self.t_landed = self.t_touch = 0
         self.land_ref = 0.0
-        self.still, self.win = False, None
+        self.still, self.win, self.gbuf = False, None, []
         self.nogo = self.pyro_done = self.pyro_on = False
         self.pyro_off_at = 0
         self.logging = False
@@ -101,7 +101,8 @@ class SilDevice:
     def flags(self):
         on = {"LIFTOFF_PIN": False, "RECOVERY_OUT": self.pyro_on, "RECOVERY_ENABLE": self.pv("RECOVERY_ENABLE"),
               "LOGGING": self.logging, "NOGO_LATCHED": self.nogo, "SD_OK": True, "IMU_OK": True, "BARO_OK": True,
-              "CAL_DEFAULT": any(self.params[p["id"]] == p["default"] for p in P["params"] if p.get("cal")),
+              "CAL_DEFAULT": any(self.params[p["id"]] == p["default"] for p in P["params"]
+                                 if p.get("cal") and not p["name"].startswith(("ACC_", "VBAT_"))),   # HIL 模式不看加速度計校準（params.h）；SIL 沒有電池
               "PYRO_DONE": self.pyro_done, "LED_STATUS": self.state > 0}
         return sum(1 << i for i, b in enumerate(BITS) if b and on.get(b))
 
@@ -143,7 +144,7 @@ class SilDevice:
                 s = self.sample
                 self.nav_imu(s, 1 / imu_hz)
                 self.still_step(s, now)
-                if now >= next_baro:
+                if now >= next_baro and s["pressure"]:
                     next_baro = now + 1000 // baro_hz
                     self.nav_baro(s, now)
                     self.log_step(s, now)
@@ -172,8 +173,7 @@ class SilDevice:
         return 44330 * (1 - (pa / (self.pv("QNH") * 10)) ** 0.190295)
 
     def nav_imu(self, s, dt):
-        mg = [(s[k] - self.pv(f"ACC_OFS_{k[1].upper()}")) * self.pv(f"ACC_GAIN_{k[1].upper()}") / 10000 * 1000 / IMU["acc_lsb_per_g"]
-              for k in ("ax", "ay", "az")]
+        mg = [s[k] * 1000 / IMU["acc_lsb_per_g"] for k in ("ax", "ay", "az")]   # HIL 模式不套用加速度計校準（fsm.h accMg）
         up = self.pv("IMU_AXIS_UP")
         ax = -mg[up // 2] if up & 1 else mg[up // 2]
         n = self.nav
@@ -204,18 +204,32 @@ class SilDevice:
     def still_step(self, s, now):
         acc_still = abs(self.nav["mag"] - 1000) < self.pv("STILL_ACC_TOL_MG")
         g = [s["gx"], s["gy"], s["gz"]]
+        self.gbuf = (self.gbuf + [g])[-200:]                        # 最近約 1 s（CAL_GYRO 取平均）
         if self.state > ST["ARMED"] or not acc_still or self.win is None:
             self.still = self.still and self.state <= ST["ARMED"] and acc_still
-            self.win = (now, g, g)
+            self.win = (now, g, g, g, 1)
             return
-        t0, mn, mx = self.win
+        t0, mn, mx, sm, n = self.win
         mn, mx = [min(a, b) for a, b in zip(mn, g)], [max(a, b) for a, b in zip(mx, g)]
+        sm, n = [a + b for a, b in zip(sm, g)], n + 1
         if any(b - a > STILL_GYRO_LSB for a, b in zip(mn, mx)):
-            self.still, self.win = False, (now, g, g)
+            self.still, self.win = False, (now, g, g, g, 1)
         elif now - t0 >= STILL_TIME_MS:
-            self.still, self.win = True, (now, g, g)
+            self.still, self.win = True, (now, g, g, g, 1)
+            b = [max(-511, min(511, int(v / n))) for v in sm]         # 靜止就更新陀螺儀零點（fsm.h stillStep）
+            if self.state != ST["ARMED"] and any(abs(v - self.pv(f"GYRO_BIAS_{a}")) >= 2 for v, a in zip(b, "XYZ")):
+                self.set_gyro_bias(b)
         else:
-            self.win = (t0, mn, mx)
+            self.win = (t0, mn, mx, sm, n)
+
+    def set_gyro_bias(self, b):
+        for v, a in zip(b, "XYZ"):
+            pid, v = PARAM[f"GYRO_BIAS_{a}"]["id"], max(-511, min(511, v))
+            if self.params[pid] != v:                                 # 同 paramSet：有變才送 PARAM
+                self.emit("PARAM", param_id=pid, old=self.params[pid], new=v)
+                self.params[pid] = v
+        self.dirty = True
+        self.event("GYRO_BIAS", sum((v & 0x3FF) << (10 * i) for i, v in enumerate(b)))
 
     # --- 狀態機（fsm.h setState / fsmStep） ---
     def held(self, cond, now, ms):
@@ -396,6 +410,8 @@ class SilDevice:
             self.dump()
             self.event("MISSION_START")
             self.event("HIL_START")
+            self.sample["pressure"] = 0                             # 同 mission.h：清掉上一次的注入值，地面氣壓用這次的第一筆
+            self.nav.update(p=0.0, pg=0.0, init=False)
             fn = fname.encode()
             self.ack(seq, cid, res, bytes([len(fn)]) + fn)
             return self.set_state(ST["STANDBY"])
@@ -444,10 +460,12 @@ class SilDevice:
                 data, self.dl = struct.pack("<I", len(self.sd)), [offset]
         elif name == "FILE_STOP":
             self.dl = None
-        elif name in ("CAL_GYRO", "CAL_ACC_SAMPLE"):
-            s = self.sample
-            k = ("gx", "gy", "gz") if name == "CAL_GYRO" else ("ax", "ay", "az")
-            data = struct.pack("<hhh", *(s[x] for x in k))
+        elif name == "CAL_GYRO":                                   # 最近 1 s 平均 → 寫入零點（fsm.h calStep）
+            b = [int(sum(g[i] for g in self.gbuf) / max(1, len(self.gbuf))) for i in range(3)]
+            self.set_gyro_bias(b)
+            data = struct.pack("<hhh", *b)
+        elif name == "CAL_ACC_SAMPLE":
+            data = struct.pack("<hhh", *(self.sample[x] for x in ("ax", "ay", "az")))
         elif name == "CAL_VBAT_SAMPLE":
             data = struct.pack("<HH", round(VBAT_MV * 10000 / self.pv("VBAT_K")), VBAT_MV)
         elif name == "REBOOT":

@@ -238,6 +238,7 @@ class Units:
         self.vel = 0.0
         self.ground_pa = None         # EVENT GROUND_ZERO（地面氣壓基準）
         self.last_t = None
+        self.hil = False              # HIL / SIL：注入理想數據，不套用加速度計校準（同 fsm.h accMg）
 
     def pv(self, name):
         p = PARAM[name]
@@ -248,7 +249,7 @@ class Units:
         return 44330.0 * (1 - (pa / (self.pv("QNH") * 10)) ** 0.190295) if pa > 0 else 0.0
 
     def sensor(self, r):
-        ax = [(r[k] - self.pv(f"ACC_OFS_{k[1].upper()}")) * self.pv(f"ACC_GAIN_{k[1].upper()}") * 1e-4
+        ax = [(r[k] if self.hil else (r[k] - self.pv(f"ACC_OFS_{k[1].upper()}")) * self.pv(f"ACC_GAIN_{k[1].upper()}") * 1e-4)
               / IMU["acc_lsb_per_g"] for k in ("ax", "ay", "az")]
         gy = [(r[k] - self.pv(f"GYRO_BIAS_{k[1].upper()}")) / IMU["gyro_lsb_per_dps"] for k in ("gx", "gy", "gz")]
         up = self.pv("IMU_AXIS_UP")

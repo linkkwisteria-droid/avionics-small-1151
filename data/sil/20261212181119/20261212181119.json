@@ -1,17 +1,17 @@
 {
  "format": "mission-json 2",
- "id": "20261212174417",
+ "id": "20261212181119",
  "category": "sil",
  "mission": {
   "name": "05",
   "device": "SIL",
-  "weather": "⛅ 25°C  風 1.8 m/s 292°  1016.7 hPa",
+  "weather": "",
   "location": "05",
   "lead": "05",
   "purpose": "SIL",
   "purpose_zh": "軟體迴路模擬",
-  "created_unix_ms": 1797068657781,
-  "created": "2026-12-12T17:44:17+08:00",
+  "created_unix_ms": 1797070279417,
+  "created": "2026-12-12T18:11:19+08:00",
   "utc_offset_min": 480,
   "format_version": 7
  },
@@ -20,16 +20,16 @@
   "sim": "small-rocket-1151"
  },
  "files": {
-  "bin": "20261212174417.bin",
-  "csv": "20261212174417.csv",
-  "bin_size": 22721,
-  "bin_crc32": 47198118,
+  "bin": "20261212181119.bin",
+  "csv": "20261212181119.csv",
+  "bin_size": 21840,
+  "bin_crc32": 1315125474,
   "bad_frames": 0,
-  "sensor_rows": 756
+  "sensor_rows": 741
  },
  "header": {
   "format_version": 7,
-  "mission_created": 1797068657781,
+  "mission_created": 1797070279417,
   "utc_offset_min": 480,
   "purpose": 5,
   "acc_fs_g": 16,
@@ -139,10 +139,10 @@
    "ACC_GAIN_X": 10000,
    "ACC_GAIN_Y": 10000,
    "ACC_GAIN_Z": 10000,
-   "GYRO_BIAS_X": 0,
-   "GYRO_BIAS_Y": 0,
-   "GYRO_BIAS_Z": 0,
-   "QNH": 10132,
+   "GYRO_BIAS_X": 24,
+   "GYRO_BIAS_Y": 18,
+   "GYRO_BIAS_Z": 15,
+   "QNH": 10203,
    "VBAT_K": 31277,
    "VBAT_B": 0,
    "BUZZER_ENABLE": 1,
@@ -151,72 +151,150 @@
   },
   "changes": [
    {
-    "t_ms": 35100,
+    "t_ms": 399,
+    "param": "QNH",
+    "old": 10132,
+    "new": 10203
+   },
+   {
+    "t_ms": 1900,
+    "param": "GYRO_BIAS_X",
+    "old": 0,
+    "new": 16
+   },
+   {
+    "t_ms": 1900,
+    "param": "GYRO_BIAS_Y",
+    "old": 0,
+    "new": 12
+   },
+   {
+    "t_ms": 1900,
+    "param": "GYRO_BIAS_Z",
+    "old": 0,
+    "new": 10
+   },
+   {
+    "t_ms": 3901,
+    "param": "GYRO_BIAS_X",
+    "old": 16,
+    "new": 24
+   },
+   {
+    "t_ms": 3902,
+    "param": "GYRO_BIAS_Y",
+    "old": 12,
+    "new": 18
+   },
+   {
+    "t_ms": 3903,
+    "param": "GYRO_BIAS_Z",
+    "old": 10,
+    "new": 15
+   },
+   {
+    "t_ms": 4702,
+    "param": "GYRO_BIAS_X",
+    "old": 24,
+    "new": 20
+   },
+   {
+    "t_ms": 4702,
+    "param": "GYRO_BIAS_Y",
+    "old": 18,
+    "new": 15
+   },
+   {
+    "t_ms": 4702,
+    "param": "GYRO_BIAS_Z",
+    "old": 15,
+    "new": 12
+   },
+   {
+    "t_ms": 5299,
     "param": "RECOVERY_ENABLE",
     "old": 0,
     "new": 1
+   },
+   {
+    "t_ms": 5901,
+    "param": "GYRO_BIAS_X",
+    "old": 20,
+    "new": 24
+   },
+   {
+    "t_ms": 5901,
+    "param": "GYRO_BIAS_Y",
+    "old": 15,
+    "new": 18
+   },
+   {
+    "t_ms": 5902,
+    "param": "GYRO_BIAS_Z",
+    "old": 12,
+    "new": 15
    }
   ]
  },
  "states": [
   {
-   "t_ms": 3,
+   "t_ms": 5,
    "state": "STANDBY",
-   "end_ms": 46601,
+   "end_ms": 11603,
    "zh": "待發"
   },
   {
-   "t_ms": 46601,
+   "t_ms": 11603,
    "state": "ARMED",
-   "end_ms": 49752,
+   "end_ms": 14753,
    "zh": "待射"
   },
   {
-   "t_ms": 49752,
+   "t_ms": 14753,
    "state": "BOOST",
-   "end_ms": 50520,
+   "end_ms": 15528,
    "zh": "動力飛行"
   },
   {
-   "t_ms": 50520,
+   "t_ms": 15528,
    "state": "COAST",
-   "end_ms": 53662,
+   "end_ms": 18658,
    "zh": "慣性爬升"
   },
   {
-   "t_ms": 53662,
+   "t_ms": 18658,
    "state": "APOGEE",
-   "end_ms": 53966,
+   "end_ms": 18988,
    "zh": "頂點"
   },
   {
-   "t_ms": 53966,
+   "t_ms": 18988,
    "state": "DESCENT_CHUTE",
-   "end_ms": 62980,
+   "end_ms": 28001,
    "zh": "下降：開傘"
   },
   {
-   "t_ms": 62980,
+   "t_ms": 28001,
    "state": "LANDED",
-   "end_ms": 68282,
+   "end_ms": 33303,
    "zh": "落地"
   },
   {
-   "t_ms": 68282,
+   "t_ms": 33303,
    "state": "RECOVERED",
-   "end_ms": 68682,
+   "end_ms": 34402,
    "zh": "已回收"
   },
   {
-   "t_ms": 68682,
+   "t_ms": 34402,
    "state": "COMPLETE",
-   "end_ms": 68682,
+   "end_ms": 34402,
    "zh": "任務結束"
   }
  ],
  "events": [
   {
-   "t_ms": 2,
+   "t_ms": 4,
    "code": 12,
    "value": 0,
    "name": "MISSION_START",
@@ -225,7 +303,7 @@
    "domain": "EVENT"
   },
   {
-   "t_ms": 2,
+   "t_ms": 5,
    "code": 15,
    "value": 0,
    "name": "HIL_START",
@@ -234,7 +312,7 @@
    "domain": "EVENT"
   },
   {
-   "t_ms": 3,
+   "t_ms": 5,
    "code": 2,
    "value": 1,
    "name": "STATE_CHANGE",
@@ -243,7 +321,43 @@
    "domain": "EVENT"
   },
   {
-   "t_ms": 46601,
+   "t_ms": 1901,
+   "code": 10,
+   "value": 10498064,
+   "name": "GYRO_BIAS",
+   "zh": "陀螺儀零點更新 x=16 y=12 z=10 LSB",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 3903,
+   "code": 10,
+   "value": 15747096,
+   "name": "GYRO_BIAS",
+   "zh": "陀螺儀零點更新 x=24 y=18 z=15 LSB",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 4703,
+   "code": 10,
+   "value": 12598292,
+   "name": "GYRO_BIAS",
+   "zh": "陀螺儀零點更新 x=20 y=15 z=12 LSB",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 5902,
+   "code": 10,
+   "value": 15747096,
+   "name": "GYRO_BIAS",
+   "zh": "陀螺儀零點更新 x=24 y=18 z=15 LSB",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 11603,
    "code": 2,
    "value": 2,
    "name": "STATE_CHANGE",
@@ -252,16 +366,16 @@
    "domain": "EVENT"
   },
   {
-   "t_ms": 46601,
+   "t_ms": 11604,
    "code": 9,
-   "value": 101985,
+   "value": 102001,
    "name": "GROUND_ZERO",
-   "zh": "地面歸零 101985",
+   "zh": "地面歸零 102001",
    "severity": "INFO",
    "domain": "EVENT"
   },
   {
-   "t_ms": 49752,
+   "t_ms": 14753,
    "code": 2,
    "value": 3,
    "name": "STATE_CHANGE",
@@ -270,7 +384,7 @@
    "domain": "EVENT"
   },
   {
-   "t_ms": 50520,
+   "t_ms": 15528,
    "code": 2,
    "value": 4,
    "name": "STATE_CHANGE",
@@ -279,7 +393,7 @@
    "domain": "EVENT"
   },
   {
-   "t_ms": 53662,
+   "t_ms": 18658,
    "code": 2,
    "value": 5,
    "name": "STATE_CHANGE",
@@ -288,16 +402,16 @@
    "domain": "EVENT"
   },
   {
-   "t_ms": 53662,
+   "t_ms": 18658,
    "code": 19,
-   "value": 4468,
+   "value": 4493,
    "name": "APOGEE_ALT",
-   "zh": "最高高度 44.7 m",
+   "zh": "最高高度 44.9 m",
    "severity": "INFO",
    "domain": "EVENT"
   },
   {
-   "t_ms": 53666,
+   "t_ms": 18664,
    "code": 5,
    "value": 1000,
    "name": "RECOVERY_FIRE",
@@ -306,7 +420,7 @@
    "domain": "EVENT"
   },
   {
-   "t_ms": 53966,
+   "t_ms": 18988,
    "code": 2,
    "value": 7,
    "name": "STATE_CHANGE",
@@ -315,7 +429,7 @@
    "domain": "EVENT"
   },
   {
-   "t_ms": 62980,
+   "t_ms": 28001,
    "code": 2,
    "value": 8,
    "name": "STATE_CHANGE",
@@ -324,7 +438,7 @@
    "domain": "EVENT"
   },
   {
-   "t_ms": 68282,
+   "t_ms": 33303,
    "code": 2,
    "value": 9,
    "name": "STATE_CHANGE",
@@ -333,7 +447,7 @@
    "domain": "EVENT"
   },
   {
-   "t_ms": 68682,
+   "t_ms": 34402,
    "code": 2,
    "value": 10,
    "name": "STATE_CHANGE",
@@ -345,27 +459,27 @@
  "boots": [],
  "time_syncs": [
   {
-   "t_ms": 0,
-   "unix_ms": 1797068657781
+   "t_ms": 1,
+   "unix_ms": 1797070279417
   }
  ],
  "time_segments": [
   {
    "from_ms": 0,
-   "offset_ms": 1797068657781
+   "offset_ms": 1797070279416
   }
  ],
  "summary": {
-  "duration_s": 68.7,
-  "apogee_m": -10.54,
-  "max_acc_g": 7.273,
-  "max_alt_m": -11.24,
-  "max_vel_ms": 26.07,
-  "boost_t_ms": 49752,
+  "duration_s": 34.4,
+  "apogee_m": 47.33,
+  "max_acc_g": 7.286,
+  "max_alt_m": 47.69,
+  "max_vel_ms": 26.24,
+  "boost_t_ms": 14753,
   "pyro": {
    "name": "RECOVERY_FIRE",
    "value": 1000
   }
  },
- "exported": "2026-12-12T17:45:27+08:00"
+ "exported": "2026-12-12T18:11:54+08:00"
 }

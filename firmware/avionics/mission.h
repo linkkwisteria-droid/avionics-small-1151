@@ -90,6 +90,11 @@ uint8_t missionNew(const ArgsMissionNew& a, uint32_t password, char* nameOut) {
   g_mission.purpose = a.purpose;
   missionSaveNv();
   g_mode = a.purpose == PURPOSE_HIL ? MODE_HIL : MODE_LIVE;
+  if (g_mode == MODE_HIL) {   // 清掉上一次 HIL 留下的注入值：收到第一筆 HIL_BARO 前不做氣壓導航（readBaro 回 false）
+    portENTER_CRITICAL(&g_hilMux);
+    memset(&g_hil, 0, sizeof g_hil);
+    portEXIT_CRITICAL(&g_hilMux);
+  }
 
   lockEmit();
   setMissionTime(0);

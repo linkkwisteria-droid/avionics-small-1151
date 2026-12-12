@@ -387,6 +387,7 @@ class MCC:
         elif typ == "STATUS":
             old = (self.st["status"] or {}).get("state")
             self.st["status"] = {"state": r["state"], "mode": r["mode"], "flags": r["flags"]}
+            self.units.hil = r["mode"] == codec.ENUM_ID["mode"]["HIL"]
             self.hil.on_status(r["state"], r["mode"])
             if r["state"] == ST["COMPLETE"] and old != ST["COMPLETE"]:
                 self.on_complete()

@@ -33,6 +33,8 @@ float altitudeOf(float pa) {   // ISA：以 QNH 為基準的氣壓高度 m
 }
 
 float accMg(const Sample& s, uint8_t i) {   // 扣偏移、乘比例後的 mg（P_ACC_OFS_X..Z、P_ACC_GAIN_X..Z 為連續編號）
+  // HIL：注入的是模擬的理想數據，不套用這塊板子的加速度計校準（03 §4）
+  if (g_mode == MODE_HIL) return s.a[i] * (1000.f / SENS_IMU_ACC_LSB_PER_G);
   return (s.a[i] - g_param[P_ACC_OFS_X + i]) * (g_param[P_ACC_GAIN_X + i] / 10000.f) * (1000.f / SENS_IMU_ACC_LSB_PER_G);
 }
 
@@ -48,6 +50,9 @@ void navImu(const Sample& s, float dt) {
 
 bool g_still;
 void navBaro(const Sample& s, uint32_t now) {
+  static uint8_t lastMode = 0xFF;   // 開機（含任務續寫）時不重設，之後切換 LIVE ↔ HIL 才重設
+  if (lastMode != 0xFF && lastMode != g_mode) g_nav.baroInit = false, g_nav.pGround = 0;   // HIL：地面氣壓改用注入的第一筆，不沿用實體 BMP280
+  lastMode = g_mode;
   float p = s.p / 256.f;
   if (!g_nav.baroInit) {
     g_nav.pFilt = p;

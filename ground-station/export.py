@@ -72,6 +72,7 @@ def export(bin_path, meta_extra=None):
             continue
         if typ == "HEADER":
             header = {k: v for k, v in r.items() if k not in ("type", "t")}
+            units.hil = header.get("purpose") in (codec.ENUM_ID["purpose"]["HIL"], codec.ENUM_ID["purpose"]["SIL"])
         elif typ == "HEADER_TEXT":
             texts[TF.get(r["field"], str(r["field"]))] = r["text"]
         elif typ == "PARAM_DUMP":

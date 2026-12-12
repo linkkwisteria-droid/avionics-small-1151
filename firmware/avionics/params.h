@@ -19,9 +19,10 @@ bool paramLocked(int i) {   // ARMED..RECOVERED 時鎖定
   return (PARAM_DEFS[i].flags & PF_LOCK) && g_state >= STATE_ARMED && g_state <= STATE_RECOVERED;
 }
 
-bool calDefault() {         // 還有校準參數等於預設值
+bool calDefault() {         // 還有校準參數等於預設值（HIL 不套用加速度計校準，不列入）
   for (int i = 0; i < PARAM_COUNT; i++)
-    if ((PARAM_DEFS[i].flags & PF_CAL) && g_param[i] == PARAM_DEFS[i].def) return true;
+    if ((PARAM_DEFS[i].flags & PF_CAL) && g_param[i] == PARAM_DEFS[i].def
+        && !(g_mode == MODE_HIL && i >= P_ACC_OFS_X && i <= P_ACC_GAIN_Z)) return true;
   return false;
 }
 
