@@ -852,15 +852,15 @@ z
     <text style="font-style: italic; font-size: 11px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'; text-anchor: start; fill: #333333" x="59" y="120.791504" transform="rotate(-0 59 120.791504)">Cells &amp; Harness</text>
    </g>
    <g id="text_4">
-    <text style="font-size: 11px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'" transform="translate(221.545703 150.445234)">BT1 電芯 A 30×42</text>
+    <text style="font-size: 11px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'" transform="translate(221.545703 150.445234)">BT1 電芯 A 303040</text>
     <text style="font-size: 11px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'" transform="translate(220.490391 163.106406)">1S 3 mm · 含 PCM</text>
    </g>
    <g id="text_5">
-    <text style="font-size: 11px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'" transform="translate(221.545703 255.445234)">BT1 電芯 B 30×42</text>
+    <text style="font-size: 11px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'" transform="translate(221.545703 255.445234)">BT1 電芯 B 303040</text>
     <text style="font-size: 11px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'" transform="translate(220.490391 268.106406)">1S 3 mm · 含 PCM</text>
    </g>
    <g id="text_6">
-    <text style="font-size: 11px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'" transform="translate(75.073594 202.873047)">J5 JST-SYP 充電口</text>
+    <text style="font-size: 11px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'" transform="translate(75.073594 202.873047)">J2 腳 2 / 3 充電</text>
     <text style="font-size: 11px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'" transform="translate(79.060000 215.595234)">A− / B+ 中間點</text>
    </g>
    <g id="text_7">
@@ -916,7 +916,7 @@ z
     <text style="font-style: italic; font-size: 11px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'; text-anchor: start; fill: #333333" x="549" y="120.791504" transform="rotate(-0 549 120.791504)">Power Input</text>
    </g>
    <g id="text_22">
-    <text style="font-size: 11px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'; text-anchor: middle" x="635" y="159.170547" transform="rotate(-0 635 159.170547)">J2 XT30 充電口 · +BATT</text>
+    <text style="font-size: 11px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'; text-anchor: middle" x="635" y="159.170547" transform="rotate(-0 635 159.170547)">J2 Molex 4P 充電口 · 腳 1 / 4</text>
    </g>
    <g id="text_23">
     <text style="font-size: 11px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'" transform="translate(608.101797 210.345547)">+5V 直接焊線</text>
@@ -995,19 +995,19 @@ z
     <text style="font-size: 11px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'; text-anchor: middle" x="1055" y="501.751328" transform="rotate(-0 1055 501.751328)">BZ1 主動蜂鳴器</text>
    </g>
    <g id="text_43">
-    <text style="font-weight: 700; font-size: 12px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'; text-anchor: start; fill: #333333" x="48" y="686.681641" transform="rotate(-0 48 686.681641)">充電方式（地面設備，不畫入原理圖）</text>
+    <text style="font-weight: 700; font-size: 12px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'; text-anchor: start; fill: #333333" x="48" y="686.681641" transform="rotate(-0 48 686.681641)">充電方式（地面設備，選配電路見 charger.kicad_sch）</text>
    </g>
    <g id="text_44">
-    <text style="font-size: 12px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'; text-anchor: start; fill: #333333" x="48" y="705.681641" transform="rotate(-0 48 705.681641)">• 兩個 Type-C 充電模組，各充一顆電芯</text>
+    <text style="font-size: 12px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'; text-anchor: start; fill: #333333" x="48" y="705.681641" transform="rotate(-0 48 705.681641)">• 兩個 Type-C 充電模組（各自獨立的 USB 電源），各充一顆電芯</text>
    </g>
    <g id="text_45">
     <text style="font-size: 12px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'; text-anchor: start; fill: #333333" x="48" y="724.681641" transform="rotate(-0 48 724.681641)">• 先把 SW1 切到 OFF，並拔掉 e-match</text>
    </g>
    <g id="text_46">
-    <text style="font-size: 12px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'; text-anchor: start; fill: #333333" x="48" y="743.681641" transform="rotate(-0 48 743.681641)">• 充電器 A：+ → J2-1，− → J5-1（電芯 A）</text>
+    <text style="font-size: 12px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'; text-anchor: start; fill: #333333" x="48" y="743.681641" transform="rotate(-0 48 743.681641)">• 充電器 A：+ → J2-1，− → J2-2（電芯 A）</text>
    </g>
    <g id="text_47">
-    <text style="font-size: 12px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'; text-anchor: start; fill: #333333" x="48" y="762.681641" transform="rotate(-0 48 762.681641)">• 充電器 B：+ → J5-2，− → J2-2（電芯 B）</text>
+    <text style="font-size: 12px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'; text-anchor: start; fill: #333333" x="48" y="762.681641" transform="rotate(-0 48 762.681641)">• 充電器 B：+ → J2-3，− → J2-4（電芯 B）</text>
    </g>
    <g id="text_48">
     <text style="font-size: 12px; font-family: 'Microsoft JhengHei', 'DejaVu Sans'; text-anchor: start; fill: #333333" x="48" y="781.681641" transform="rotate(-0 48 781.681641)">• 禁止在 SW1 ON 時充電；電流 ≤ 1C</text>

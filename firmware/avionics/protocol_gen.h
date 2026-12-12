@@ -2,9 +2,17 @@
 #pragma once
 #include <stdint.h>
 
-#define PROTOCOL_VERSION 4
+#define PROTOCOL_VERSION 7
 #define PROTO_SYNC 0xA5
 #define PROTO_SERIAL_BAUD 921600
+
+// ---- 網路（network：固定 IP，不在 config.h 設定） ----
+#define NET_AP_IP 192, 168, 4, 1   // 192.168.4.1
+#define NET_AP_IP_STR "192.168.4.1"
+#define NET_HTTP_PORT 80
+#define NET_WS_PORT 81
+#define NET_HEARTBEAT_MS 1000
+#define NET_LINK_TIMEOUT_MS 3000
 
 // ---- 感測器設定（sensors） ----
 #define SENS_IMU_AFS_SEL 3
@@ -31,11 +39,12 @@ enum : uint8_t { MODE_LIVE = 0, MODE_HIL = 1 };
 #define MODE_COUNT 2
 enum : uint8_t { LINK_NONE = 0, LINK_SERIAL = 1, LINK_WIFI = 2 };
 #define LINK_COUNT 3
-enum : uint8_t { PURPOSE_TEST = 0, PURPOSE_FLIGHT = 1, PURPOSE_SIM = 2, PURPOSE_OTHER = 3 };
-#define PURPOSE_COUNT 4
-enum : uint8_t { TF_MISSION_NAME = 0, TF_LOCATION = 1, TF_LEAD = 4 };
-#define TF_COUNT 5
-#define TF_VALID 0x13u
+enum : uint8_t { PURPOSE_FLIGHT = 1, PURPOSE_TEST = 0, PURPOSE_HIL = 4, PURPOSE_SIL = 5 };
+#define PURPOSE_COUNT 6
+#define PURPOSE_VALID 0x33u
+enum : uint8_t { TF_MISSION_NAME = 0, TF_LOCATION = 1, TF_LEAD = 4, TF_DEVICE_NAME = 5 };
+#define TF_COUNT 6
+#define TF_VALID 0x33u
 enum : uint8_t { PSRC_DEFAULT = 0, PSRC_CURRENT = 1 };
 #define PSRC_COUNT 2
 enum : uint8_t { AXIS_X_POS = 0, AXIS_X_NEG = 1, AXIS_Y_POS = 2, AXIS_Y_NEG = 3, AXIS_Z_POS = 4, AXIS_Z_NEG = 5 };
@@ -44,11 +53,12 @@ enum : uint8_t { SEVERITY_INFO = 0, SEVERITY_ADVISORY = 1, SEVERITY_CAUTION = 2,
 #define SEVERITY_COUNT 4
 enum : uint8_t { DOMAIN_SYS = 0, DOMAIN_PWR = 1, DOMAIN_SENSOR = 2, DOMAIN_SD = 3, DOMAIN_LINK = 4, DOMAIN_PYRO = 5, DOMAIN_FSM = 6, DOMAIN_CONFIG = 7 };
 #define DOMAIN_COUNT 8
-enum : uint8_t { RES_OK = 0, RES_DENIED = 1, RES_BAD_CONFIRM = 2, RES_LOCKED = 3, RES_OUT_OF_RANGE = 4, RES_BAD_STATE = 5, RES_UNKNOWN = 6, RES_BUSY = 7, RES_SAFETY = 8, RES_NOT_STILL = 9, RES_NO_SD = 10 };
-#define RES_COUNT 11
+enum : uint8_t { RES_OK = 0, RES_DENIED = 1, RES_LOCKED = 3, RES_OUT_OF_RANGE = 4, RES_BAD_STATE = 5, RES_UNKNOWN = 6, RES_BUSY = 7, RES_SAFETY = 8, RES_NOT_STILL = 9, RES_NO_SD = 10, RES_MISMATCH = 11 };
+#define RES_COUNT 12
+#define RES_VALID 0xFFBu
 
 // ---- STATUS.flags ----
-enum : uint16_t { SF_LIFTOFF_PIN = 1u << 0, SF_LED_LIFTOFF = 1u << 1, SF_LED_STATUS = 1u << 2, SF_RECOVERY_OUT = 1u << 3, SF_RECOVERY_ENABLE = 1u << 4, SF_LOGGING = 1u << 5, SF_NOGO_LATCHED = 1u << 6, SF_SD_OK = 1u << 7, SF_IMU_OK = 1u << 8, SF_BARO_OK = 1u << 9, SF_CAL_DEFAULT = 1u << 11, SF_PYRO_DONE = 1u << 12 };
+enum : uint16_t { SF_LIFTOFF_PIN = 1u << 0, SF_LED_LIFTOFF = 1u << 1, SF_LED_STATUS = 1u << 2, SF_RECOVERY_OUT = 1u << 3, SF_RECOVERY_ENABLE = 1u << 4, SF_LOGGING = 1u << 5, SF_NOGO_LATCHED = 1u << 6, SF_SD_OK = 1u << 7, SF_IMU_OK = 1u << 8, SF_BARO_OK = 1u << 9, SF_CAL_DEFAULT = 1u << 11, SF_PYRO_DONE = 1u << 12, SF_WIFI_ON = 1u << 14 };
 
 // ---- Records ----
 enum : uint8_t { REC_HEADER = 0x01, REC_HEADER_TEXT = 0x04, REC_PARAM = 0x02, REC_PARAM_DUMP = 0x03, REC_SENSOR = 0x10, REC_POWER = 0x12, REC_STATUS = 0x13, REC_TLM = 0x14, REC_EVENT = 0x20, REC_TIME_SYNC = 0x21, REC_CMD = 0x80, REC_HEARTBEAT = 0x81, REC_ACK = 0x82, REC_HIL_IMU = 0x83, REC_HIL_BARO = 0x84, REC_FILE_CHUNK = 0x85 };
@@ -83,7 +93,7 @@ struct __attribute__((packed)) RecStatus { uint8_t state; uint8_t mode; uint16_t
 struct __attribute__((packed)) RecTlm { int16_t ax; int16_t ay; int16_t az; int16_t gx; int16_t gy; int16_t gz; uint32_t pressure; int16_t temperature; uint16_t vbat; uint8_t state; uint16_t flags; };
 struct __attribute__((packed)) RecEvent { uint8_t code; int32_t value; };
 struct __attribute__((packed)) RecTimeSync { uint64_t unix_ms; };
-struct __attribute__((packed)) RecCmd { uint8_t seq; uint8_t cmd_id; uint32_t password; uint32_t confirm; };
+struct __attribute__((packed)) RecCmd { uint8_t seq; uint8_t cmd_id; uint32_t password; };
 struct __attribute__((packed)) RecHeartbeat { uint8_t link; };
 struct __attribute__((packed)) RecAck { uint8_t seq; uint8_t cmd_id; uint8_t result; };
 struct __attribute__((packed)) RecHilImu { int16_t ax; int16_t ay; int16_t az; int16_t gx; int16_t gy; int16_t gz; };
@@ -91,26 +101,26 @@ struct __attribute__((packed)) RecHilBaro { uint32_t pressure; int16_t temperatu
 struct __attribute__((packed)) RecFileChunk { uint32_t offset; };
 
 // ---- 參數 ----
-enum : uint8_t { P_RECOVERY_ENABLE, P_PYRO_FIRE_MS, P_PYRO_DELAY_MS, P_BACKUP_TIMER_ENABLE, P_APOGEE_PREDICT_MS, P_BACKUP_DELAY_MS, P_LAUNCH_ACC_MG, P_LAUNCH_HOLD_MS, P_BURNOUT_ACC_MG, P_BURNOUT_HOLD_MS, P_APOGEE_LOCKOUT_MS, P_APOGEE_DROP_CM, P_APOGEE_HOLD_MS, P_DESCENT_CONFIRM_CM, P_CHUTE_SPEED_CMS, P_CHUTE_HYST_CMS, P_LANDED_ALT_CM, P_LANDED_ACC_TOL_MG, P_LANDED_HOLD_MS, P_RECOVERED_ACC_MG, P_STILL_ACC_TOL_MG, P_BARO_FILTER_ALPHA, P_ACC_FILTER_ALPHA, P_VEL_FUSION_ALPHA, P_LOG_ENABLE, P_IMU_HZ_GROUND, P_BARO_HZ_GROUND, P_IMU_HZ_ARMED, P_BARO_HZ_ARMED, P_IMU_HZ_FLIGHT, P_BARO_HZ_FLIGHT, P_ARMED_LOG_HZ, P_PRETRIGGER_MS, P_FLUSH_GROUND_S, P_FLUSH_FLIGHT_MS, P_WIFI_MAX_CLIENTS, P_TLM_HZ_GROUND, P_TLM_HZ_ARMED, P_TLM_HZ_FLIGHT, P_IMU_AXIS_UP, P_IMU_AXIS_FWD, P_ACC_OFS_X, P_ACC_OFS_Y, P_ACC_OFS_Z, P_ACC_GAIN_X, P_ACC_GAIN_Y, P_ACC_GAIN_Z, P_GYRO_BIAS_X, P_GYRO_BIAS_Y, P_GYRO_BIAS_Z, P_QNH, P_VBAT_R_TOP, P_VBAT_R_BOTTOM, P_VBAT_ADC_GAIN, P_VBAT_ADC_OFS, P_BUZZER_ENABLE, P_SLEEP_WAKE_S, P_VBAT_CAUTION_MV, P_VBAT_WARNING_MV, PARAM_COUNT };
+enum : uint8_t { P_RECOVERY_ENABLE, P_PYRO_FIRE_MS, P_PYRO_DELAY_MS, P_BACKUP_TIMER_ENABLE, P_APOGEE_PREDICT_MS, P_BACKUP_DELAY_MS, P_LAUNCH_ACC_MG, P_LAUNCH_HOLD_MS, P_BURNOUT_ACC_MG, P_BURNOUT_HOLD_MS, P_APOGEE_LOCKOUT_MS, P_APOGEE_DROP_CM, P_APOGEE_HOLD_MS, P_DESCENT_CONFIRM_CM, P_CHUTE_SPEED_CMS, P_CHUTE_HYST_CMS, P_LANDED_ALT_CM, P_LANDED_ACC_TOL_MG, P_LANDED_HOLD_MS, P_RECOVERED_ACC_MG, P_STILL_ACC_TOL_MG, P_BARO_FILTER_ALPHA, P_ACC_FILTER_ALPHA, P_VEL_FUSION_ALPHA, P_IMU_HZ_GROUND, P_BARO_HZ_GROUND, P_IMU_HZ_ARMED, P_BARO_HZ_ARMED, P_IMU_HZ_FLIGHT, P_BARO_HZ_FLIGHT, P_PRETRIGGER_MS, P_POSTLAND_LOG_MS, P_FLUSH_GROUND_S, P_FLUSH_FLIGHT_MS, P_WIFI_MAX_CLIENTS, P_TLM_HZ_GROUND, P_TLM_HZ_ARMED, P_TLM_HZ_FLIGHT, P_TLM_HZ_IDLE, P_IMU_AXIS_UP, P_IMU_AXIS_FWD, P_ACC_OFS_X, P_ACC_OFS_Y, P_ACC_OFS_Z, P_ACC_GAIN_X, P_ACC_GAIN_Y, P_ACC_GAIN_Z, P_GYRO_BIAS_X, P_GYRO_BIAS_Y, P_GYRO_BIAS_Z, P_QNH, P_VBAT_K, P_VBAT_B, P_BUZZER_ENABLE, P_VBAT_CAUTION_MV, P_VBAT_WARNING_MV, PARAM_COUNT };
 #define PF_LOCK 0x01     // ARMED 後鎖定
 #define PF_NVS 0x02      // 存 NVS
-#define PF_CONFIRM 0x04  // 危險參數：密碼＋確認碼
+#define PF_PASSWORD 0x04 // 危險參數：有任務時需要任務密碼
 #define PF_CAL 0x08      // 校準參數
 struct ParamDef { uint8_t id; uint8_t flags; int32_t min; int32_t max; int32_t def; };
 static const ParamDef PARAM_DEFS[PARAM_COUNT] = {
-  {1, PF_LOCK|PF_NVS|PF_CONFIRM, 0, 1, 0},  // RECOVERY_ENABLE
+  {1, PF_LOCK|PF_NVS|PF_PASSWORD, 0, 1, 0},  // RECOVERY_ENABLE
   {2, PF_LOCK|PF_NVS, 100, 3000, 1000},  // PYRO_FIRE_MS
   {3, PF_LOCK|PF_NVS, 0, 5000, 0},  // PYRO_DELAY_MS
   {4, PF_LOCK|PF_NVS, 0, 1, 1},  // BACKUP_TIMER_ENABLE
-  {5, PF_LOCK|PF_NVS, 1000, 60000, 8000},  // APOGEE_PREDICT_MS
-  {6, PF_LOCK|PF_NVS, 0, 10000, 2000},  // BACKUP_DELAY_MS
-  {20, PF_LOCK|PF_NVS, 1500, 16000, 3000},  // LAUNCH_ACC_MG
-  {21, PF_LOCK|PF_NVS, 20, 1000, 100},  // LAUNCH_HOLD_MS
+  {5, PF_LOCK|PF_NVS, 1000, 60000, 3400},  // APOGEE_PREDICT_MS
+  {6, PF_LOCK|PF_NVS, 0, 10000, 1000},  // BACKUP_DELAY_MS
+  {20, PF_LOCK|PF_NVS, 1500, 16000, 2500},  // LAUNCH_ACC_MG
+  {21, PF_LOCK|PF_NVS, 20, 1000, 50},  // LAUNCH_HOLD_MS
   {22, PF_LOCK|PF_NVS, -2000, 2000, 500},  // BURNOUT_ACC_MG
   {23, PF_LOCK|PF_NVS, 20, 1000, 100},  // BURNOUT_HOLD_MS
-  {24, PF_LOCK|PF_NVS, 0, 30000, 1500},  // APOGEE_LOCKOUT_MS
-  {25, PF_LOCK|PF_NVS, 10, 2000, 150},  // APOGEE_DROP_CM
-  {26, PF_LOCK|PF_NVS, 0, 2000, 200},  // APOGEE_HOLD_MS
+  {24, PF_LOCK|PF_NVS, 0, 30000, 2000},  // APOGEE_LOCKOUT_MS
+  {25, PF_LOCK|PF_NVS, 10, 2000, 100},  // APOGEE_DROP_CM
+  {26, PF_LOCK|PF_NVS, 0, 2000, 100},  // APOGEE_HOLD_MS
   {27, PF_LOCK|PF_NVS, 50, 5000, 300},  // DESCENT_CONFIRM_CM
   {28, PF_LOCK|PF_NVS, 100, 5000, 1500},  // CHUTE_SPEED_CMS
   {29, PF_LOCK|PF_NVS, 0, 1000, 200},  // CHUTE_HYST_CMS
@@ -122,21 +132,21 @@ static const ParamDef PARAM_DEFS[PARAM_COUNT] = {
   {50, PF_LOCK|PF_NVS, 1, 255, 51},  // BARO_FILTER_ALPHA
   {51, PF_LOCK|PF_NVS, 1, 255, 128},  // ACC_FILTER_ALPHA
   {52, PF_LOCK|PF_NVS, 1, 255, 230},  // VEL_FUSION_ALPHA
-  {60, PF_LOCK|PF_NVS, 0, 1, 0},  // LOG_ENABLE
   {61, PF_LOCK|PF_NVS, 1, 1000, 10},  // IMU_HZ_GROUND
   {62, PF_LOCK|PF_NVS, 1, 100, 10},  // BARO_HZ_GROUND
   {63, PF_LOCK|PF_NVS, 10, 1000, 100},  // IMU_HZ_ARMED
   {64, PF_LOCK|PF_NVS, 10, 100, 50},  // BARO_HZ_ARMED
   {65, PF_LOCK|PF_NVS, 50, 1000, 200},  // IMU_HZ_FLIGHT
   {66, PF_LOCK|PF_NVS, 10, 100, 50},  // BARO_HZ_FLIGHT
-  {67, PF_LOCK|PF_NVS, 1, 50, 1},  // ARMED_LOG_HZ
-  {68, PF_LOCK|PF_NVS, 0, 5000, 1000},  // PRETRIGGER_MS
+  {68, PF_LOCK|PF_NVS, 0, 5000, 2000},  // PRETRIGGER_MS
+  {71, PF_LOCK|PF_NVS, 0, 30000, 3000},  // POSTLAND_LOG_MS
   {69, PF_LOCK|PF_NVS, 5, 60, 20},  // FLUSH_GROUND_S
   {70, PF_LOCK|PF_NVS, 200, 5000, 1000},  // FLUSH_FLIGHT_MS
   {81, PF_LOCK|PF_NVS, 1, 8, 4},  // WIFI_MAX_CLIENTS
-  {82, PF_LOCK|PF_NVS, 1, 20, 10},  // TLM_HZ_GROUND
+  {82, PF_LOCK|PF_NVS, 1, 20, 5},  // TLM_HZ_GROUND
   {83, PF_LOCK|PF_NVS, 1, 20, 5},  // TLM_HZ_ARMED
   {84, PF_LOCK|PF_NVS, 1, 10, 2},  // TLM_HZ_FLIGHT
+  {85, PF_LOCK|PF_NVS, 1, 20, 1},  // TLM_HZ_IDLE
   {90, PF_LOCK|PF_NVS, 0, 5, 2},  // IMU_AXIS_UP
   {91, PF_LOCK|PF_NVS, 0, 5, 0},  // IMU_AXIS_FWD
   {92, PF_LOCK|PF_NVS|PF_CAL, -2000, 2000, 0},  // ACC_OFS_X
@@ -149,68 +159,58 @@ static const ParamDef PARAM_DEFS[PARAM_COUNT] = {
   {99, PF_LOCK, -511, 511, 0},  // GYRO_BIAS_Y
   {100, PF_LOCK, -511, 511, 0},  // GYRO_BIAS_Z
   {101, PF_LOCK|PF_NVS, 9000, 11000, 10132},  // QNH
-  {102, PF_LOCK|PF_NVS|PF_CAL, 100, 65000, 10000},  // VBAT_R_TOP
-  {103, PF_LOCK|PF_NVS|PF_CAL, 100, 65000, 4700},  // VBAT_R_BOTTOM
-  {104, PF_LOCK|PF_NVS|PF_CAL, 9000, 11000, 10000},  // VBAT_ADC_GAIN
-  {105, PF_LOCK|PF_NVS|PF_CAL, -500, 500, 0},  // VBAT_ADC_OFS
+  {106, PF_LOCK|PF_NVS|PF_CAL, 20000, 45000, 31277},  // VBAT_K
+  {107, PF_LOCK|PF_NVS, -2000, 2000, 0},  // VBAT_B
   {120, PF_LOCK|PF_NVS, 0, 1, 1},  // BUZZER_ENABLE
-  {121, PF_LOCK|PF_NVS, 2, 3600, 10},  // SLEEP_WAKE_S
   {122, PF_LOCK|PF_NVS, 6000, 8400, 7000},  // VBAT_CAUTION_MV
   {123, PF_LOCK|PF_NVS, 6000, 8400, 6600},  // VBAT_WARNING_MV
 };
 
 // ---- 指令 ----
-enum : uint8_t { CMD_HELLO = 0x01, CMD_GET_ALL = 0x02, CMD_SET_PARAM = 0x03, CMD_PARAM_DEFAULT = 0x04, CMD_PARAM_LAST = 0x05, CMD_MISSION_NEW = 0x10, CMD_MISSION_INFO = 0x13, CMD_MISSION_END = 0x11, CMD_TIME_SYNC = 0x12, CMD_ARM = 0x20, CMD_DISARM = 0x21, CMD_NOGO = 0x22, CMD_TEST_FIRE = 0x23, CMD_REQUEST_CONFIRM = 0x24, CMD_FILE_LIST = 0x30, CMD_FILE_GET = 0x31, CMD_FILE_STOP = 0x32, CMD_SLEEP = 0x40, CMD_SLEEP_TIMED = 0x41, CMD_REBOOT = 0x42, CMD_CAL_GYRO = 0x50, CMD_CAL_ACC_SAMPLE = 0x51, CMD_CAL_VBAT_SAMPLE = 0x52, CMD_HIL_START = 0x60, CMD_HIL_STOP = 0x61 };
-#define CF_CONFIRM 0x01  // 危險指令：密碼＋確認碼
+enum : uint8_t { CMD_HELLO = 0x01, CMD_GET_ALL = 0x02, CMD_SET_PARAM = 0x03, CMD_PARAM_DEFAULT = 0x04, CMD_PARAM_LAST = 0x05, CMD_MISSION_NEW = 0x10, CMD_MISSION_INFO = 0x13, CMD_MISSION_END = 0x11, CMD_MISSION_DONE = 0x15, CMD_MISSION_PASSWORD = 0x14, CMD_ARM = 0x20, CMD_DISARM = 0x21, CMD_NOGO = 0x22, CMD_TEST_FIRE = 0x23, CMD_FILE_LIST = 0x30, CMD_FILE_GET = 0x31, CMD_FILE_STOP = 0x32, CMD_REBOOT = 0x42, CMD_CAL_GYRO = 0x50, CMD_CAL_ACC_SAMPLE = 0x51, CMD_CAL_VBAT_SAMPLE = 0x52 };
+#define CF_PASSWORD 0x01 // 危險指令：有任務時需要任務密碼
 struct CmdDef { uint8_t id; uint8_t flags; uint16_t states; };  // states：bit = 狀態 id
-#define CMD_COUNT 25
+#define CMD_COUNT 21
 static const CmdDef CMD_DEFS[CMD_COUNT] = {
   {CMD_HELLO, 0, 0xFFFF},
   {CMD_GET_ALL, 0, 0xFFFF},
   {CMD_SET_PARAM, 0, 0xFFFF},
-  {CMD_PARAM_DEFAULT, CF_CONFIRM, 0x0003},
+  {CMD_PARAM_DEFAULT, CF_PASSWORD, 0x0003},
   {CMD_PARAM_LAST, 0, 0x0003},
   {CMD_MISSION_NEW, 0, 0x0001},
   {CMD_MISSION_INFO, 0, 0x0003},
-  {CMD_MISSION_END, CF_CONFIRM, 0x03FE},
-  {CMD_TIME_SYNC, 0, 0xFFFF},
-  {CMD_ARM, CF_CONFIRM, 0x0002},
+  {CMD_MISSION_END, CF_PASSWORD, 0x03FE},
+  {CMD_MISSION_DONE, CF_PASSWORD, 0x0400},
+  {CMD_MISSION_PASSWORD, 0, 0x07FE},
+  {CMD_ARM, CF_PASSWORD, 0x0002},
   {CMD_DISARM, 0, 0x0004},
   {CMD_NOGO, 0, 0x0004},
-  {CMD_TEST_FIRE, CF_CONFIRM, 0x0002},
-  {CMD_REQUEST_CONFIRM, 0, 0xFFFF},
+  {CMD_TEST_FIRE, CF_PASSWORD, 0x0002},
   {CMD_FILE_LIST, 0, 0x0703},
   {CMD_FILE_GET, 0, 0x0703},
   {CMD_FILE_STOP, 0, 0xFFFF},
-  {CMD_SLEEP, 0, 0x0003},
-  {CMD_SLEEP_TIMED, CF_CONFIRM, 0x0003},
-  {CMD_REBOOT, CF_CONFIRM, 0x0703},
+  {CMD_REBOOT, CF_PASSWORD, 0x0703},
   {CMD_CAL_GYRO, 0, 0x0003},
   {CMD_CAL_ACC_SAMPLE, 0, 0x0003},
   {CMD_CAL_VBAT_SAMPLE, 0, 0x0003},
-  {CMD_HIL_START, CF_CONFIRM, 0x0002},
-  {CMD_HIL_STOP, 0, 0xFFFF},
 };
-struct __attribute__((packed)) ArgsHello { uint16_t protocol_version; };
-struct __attribute__((packed)) ReplyHello { uint8_t is_mcc; };
+struct __attribute__((packed)) ArgsHello { uint16_t protocol_version; uint64_t unix_ms; };
+struct __attribute__((packed)) ReplyHello { uint8_t is_mcc; uint16_t protocol_version; uint8_t state; uint8_t purpose; uint64_t mission_created; };
 struct __attribute__((packed)) ArgsSetParam { uint8_t param_id; int32_t value; };
 struct __attribute__((packed)) ArgsMissionNew { uint64_t unix_ms; int16_t utc_offset_min; uint8_t purpose; uint8_t param_source; };
 struct __attribute__((packed)) ArgsMissionInfo { uint8_t field; };
-struct __attribute__((packed)) ArgsTimeSync { uint64_t unix_ms; };
-struct __attribute__((packed)) ArgsRequestConfirm { uint8_t for_cmd; };
-struct __attribute__((packed)) ReplyRequestConfirm { uint32_t code; };
+struct __attribute__((packed)) ArgsMissionDone { uint32_t size; uint32_t crc32; uint8_t keep; };
 struct __attribute__((packed)) ArgsFileList { uint8_t start; };
 struct __attribute__((packed)) ReplyFileList { uint8_t total; };
 struct __attribute__((packed)) ArgsFileGet { uint32_t offset; };
 struct __attribute__((packed)) ReplyFileGet { uint32_t size; };
-struct __attribute__((packed)) ArgsSleepTimed { uint32_t seconds; };
 struct __attribute__((packed)) ReplyCalGyro { int16_t gx; int16_t gy; int16_t gz; };
 struct __attribute__((packed)) ArgsCalAccSample { uint8_t face; };
 struct __attribute__((packed)) ReplyCalAccSample { int16_t ax; int16_t ay; int16_t az; };
 struct __attribute__((packed)) ReplyCalVbatSample { uint16_t pin_mv; uint16_t vbat_mv; };
 
 // ---- 事件 ----
-enum : uint8_t { EV_BOOT = 1, EV_STATE_CHANGE = 2, EV_LINK_CHANGE = 3, EV_ERROR = 4, EV_RECOVERY_FIRE = 5, EV_RECOVERY_WOULD_FIRE = 6, EV_TEST_FIRE = 7, EV_NOGO = 8, EV_GROUND_ZERO = 9, EV_GYRO_BIAS = 10, EV_LOG_DROPPED = 11, EV_MISSION_START = 12, EV_MISSION_END = 13, EV_BACKUP_TIMER = 14, EV_HIL_START = 15, EV_HIL_STOP = 16, EV_MCC_CLAIM = 17, EV_FLIGHT_RESUMED = 18, EV_APOGEE_ALT = 19 };
+enum : uint8_t { EV_BOOT = 1, EV_STATE_CHANGE = 2, EV_LINK_CHANGE = 3, EV_ERROR = 4, EV_RECOVERY_FIRE = 5, EV_RECOVERY_WOULD_FIRE = 6, EV_TEST_FIRE = 7, EV_NOGO = 8, EV_GROUND_ZERO = 9, EV_GYRO_BIAS = 10, EV_LOG_DROPPED = 11, EV_MISSION_START = 12, EV_MISSION_END = 13, EV_BACKUP_TIMER = 14, EV_HIL_START = 15, EV_MCC_CLAIM = 17, EV_FLIGHT_RESUMED = 18, EV_APOGEE_ALT = 19, EV_PASSWORD_CHANGED = 20, EV_MISSION_DONE = 21, EV_WIFI = 22 };
 
 // ---- 錯誤碼：[domain 4][severity 2][code 10] ----
 enum : uint8_t { E_RESET_IN_FLIGHT, E_VBAT_LOW, E_VBAT_CRITICAL, E_IMU_INIT_FAIL, E_BARO_INIT_FAIL, E_IMU_READ_FAIL, E_BARO_READ_FAIL, E_NOT_STILL, E_SD_MOUNT_FAIL, E_SD_WRITE_FAIL, E_LOG_OVERFLOW, E_MISSION_FILE_MISSING, E_SD_SPACE_LOW, E_FILE_CRC_ERROR, E_MCC_LOST, E_MCC_CLAIM_REJECTED, E_SERIAL_TX_DROP, E_PYRO_STUCK, E_LIFTOFF_PIN_IN, E_BACKUP_TIMER_FIRED, E_UNEXPECTED_BOOST, E_NVS_INVALID, E_AXIS_INVALID, E_PROTOCOL_MISMATCH, ERR_COUNT };

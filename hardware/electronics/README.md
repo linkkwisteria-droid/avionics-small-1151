@@ -7,12 +7,13 @@
 - 使用 KiCad 10.0 編輯，舊版 KiCad 無法開啟。
 - 原理圖分兩層：**實線框**為電路板（Battery Module、HATCH BOARD、MAIN BOARD），**虛線框**為板內功能區塊。
 - 原理圖使用的所有符號（含電源符號）皆存放於專案符號庫 `avionics.kicad_sym`，footprint 存放於 `avionics.pretty/`，3D 模型存放於 `3dmodels/`，皆不依賴全域庫；新增元件時請一併存入。
-- Battery Module 的元件（BT1、BT2、U3）與所有接頭（J1–J7）設為 **不放上電路板**（`on_board no`），不會出現在 PCB 編輯器中；接頭以飛線焊在洞洞板上。
+- 電池 BT1 與降壓模組 U3 **黏在主板上**並放進 PCB：BT1 是兩顆電芯疊成的一個符號／封裝（四隻腳：1 = A+、2 = A−、3 = B+、4 = B−），U3 的焊盤對到最近的洞洞板孔，用短線穿過模組孔與板孔焊接。接頭 J1（e-match）、J2（充電口，Molex 4P 母）是飛線接頭，設為 **不放上電路板**（`on_board no`）。
 - 四大模組（U1 NodeMCU-32S、U2 GY-BMP280、U5 GY-521、U4 MicroSD）以排母插在洞洞板上，footprint 只保留排母腳位，模組外形畫在 F.Fab 層供擺位參考。
 - 修改原理圖後，須重新匯出 PDF / SVG / DXF / PS 至 `exports/`，確保與原始檔一致；ERC 應為 0 錯誤、0 警告。
-- 回收點火為 **Active-High**：`RECOVERY`（IO32）為 HIGH 時 Q2 導通，+BATT 經 J1 驅動 e-match；R5 10k 將閘極下拉，ESP32 開機或未插電時 Q2 保持關閉。
-- 點火保險為離架插銷 SW2：插銷插入時 `HATCH_LIFTOFF` 為 LOW，拔出（離架）後由 R4 上拉為 HIGH。
-- SW1 串在 BT1− 與 BT2+ 之間（經 J5 ↔ J7），OFF 時 2S 斷開，5V 與點火電源同時切斷。
+- 回收點火為 **Active-High**：`RECOVERY`（IO32）直接驅動 Q2 閘極，HIGH 時 Q2 導通，+BATT 經 J1 驅動 e-match；R5 10k 將閘極下拉，ESP32 開機或未插電時 Q2 保持關閉。
+- 點火保險為離架插銷 SW2：插銷插入時 `HATCH_LIFTOFF` 為 LOW，拔出（離架）後由 IO26 內建上拉為 HIGH。
+- **減重原則**：除點火閘極下拉 R5 外不用外部上下拉（改用 ESP32 內建），不用電容，閘極不串電阻，板間不用接頭；感測器只接 VCC、GND、SCL、SDA。
+- SW1 串在電芯 A− 與 B+ 之間（BT1 腳 2、3；直接焊線），OFF 時 2S 斷開，5V 與點火電源同時切斷。
 
 ## Links
 - [KiCad 下載](https://www.kicad.org/download/)
@@ -37,6 +38,7 @@ electronics
 │  ├─avionics.kicad_sch         # 原理圖
 │  ├─avionics.kicad_pcb         # PCB（洞洞板元件擺放與 3D 檢視）
 │  ├─avionics.kicad_sym         # 專案符號庫
+│  ├─charger.kicad_pro / .kicad_sch  # 選配充電器（Molex 4P 公頭＋兩個 USB-C 1S 充電模組）
 │  ├─avionics.pretty            # 專案 footprint 庫（2.54 mm 洞洞板格點）
 │  ├─3dmodels                   # 元件 3D 模型（STEP），以 ${KIPRJMOD}/3dmodels 引用
 │  ├─sym-lib-table              # 專案符號庫設定
@@ -45,32 +47,26 @@ electronics
 │  ├─avionics.pdf
 │  ├─avionics.svg
 │  ├─avionics.dxf
-│  └─avionics.ps
-├─perfboard                     # 洞洞板佈線規劃，用 tools/perfboard 編輯
+│  ├─avionics.ps
+│  ├─charger.pdf / charger.svg  # 選配充電器
+├─perfboard                     # 洞洞板佈線規劃（舊 perfboard 工具已移除，檔案保留作紀錄）
 │  ├─main.perfboard.json        # MAIN BOARD（已匯入元件與網路，尚未擺放）
 │  └─hatch.perfboard.json       # HATCH BOARD（同上）
-├─claude_perfboard              # Claude 自己擺放與佈線的版本，僅供參考，見 claude_perfboard/README.md
-│  ├─main.perfboard.json
-│  └─hatch.perfboard.json
 ├─datasheets                    # 元件原廠規格書，見 datasheets/README.md
 └─README.md
 ```
 
 ## 2. Circuit Overview
 
-### Battery Module（不進 PCB）
+### Battery Module（黏在主板上）
 | Block | Ref | Value | Description |
 | :--- | :--- | :--- | :--- |
-| Cells & Harness | BT1, BT2 | LiPo_304040 | 1S 300 mAh 鋰電池，保護板（PCM）內建於電芯，經 SW1 串聯為 2S |
-| Cells & Harness | J4 | XT30_M | 2S 輸出（+BATT / GND），接主板 J2 |
-| Cells & Harness | J5 | JST_SYP_M | 電源開關迴路（`BAT_SW_A` = BT1−、`BAT_SW_B` = BT2+），接 HATCH J7 |
-| 5V Buck | U3 | Mini560_5V | 2S → 5V 降壓模組 |
-| 5V Buck | J6 | JST_SM_M | 5V 輸出，接主板 J3 |
+| Cells & Harness | BT1 | LiPo_2S_30x42 | 兩顆 303040 1S 鋰電池（各 3.7 V 300 mAh 1.11 Wh、3 × 30 × 40 mm，內建 PCM）疊成 6 mm 一組，經 SW1 串聯為 2S；A 為下層、B 為上層 |
+| 5V Buck | U3 | Mini560_5V | 2S → 5V 降壓模組，元件面朝上黏在主板上；**必須是 5 V 版**（3.3 V 版會讓 NodeMCU 開不了機） |
 
 ### HATCH BOARD
 | Block | Ref | Value | Description |
 | :--- | :--- | :--- | :--- |
-| Power Switch | J7 | JST_SYP_F | 接電池模組 J5 |
 | Power Switch | SW1 | SW_Power | 主電源開關，串在兩顆電芯之間 |
 | Lift-off Pin | SW2 | Liftoff_Pin | 離架插銷，兼作點火保險；腳 2 = SIG，腳 1、3 = GND |
 | Indicator LEDs | D1 | LED_Red | 離架指示燈（`HATCH_LED_LIFTOFF`） |
@@ -81,23 +77,17 @@ HATCH 與主板之間以飛線連接 `HATCH_LIFTOFF`、`HATCH_LED_LIFTOFF`、`HA
 ### MAIN BOARD
 | Block | Ref | Value | Description |
 | :--- | :--- | :--- | :--- |
-| Power Input | J2 | XT30_F | 2S 輸入（+BATT），接電池模組 J4 |
-| Power Input | J3 | JST_SM_F | 5V 輸入，接電池模組 J6 |
-| Power Input | C2, C3 | 47µ/16V, 100n | +5V 儲能與去耦 |
-| MCU | U1 | NodeMCU-32S | 主控制器（ESP32），5V 輸入，板載 LDO 輸出 3.3V 給 U2、U5 與上拉電阻 |
+| Charge Port | J2 | Molex_4P_F | 唯一的外接接頭：1 = A+（+BATT）、2 = A−（`BAT_SW_A`）、3 = B+（`BAT_SW_B`）、4 = B−（GND）；兩顆電芯各自充電 |
+| MCU | U1 | NodeMCU-32S | 主控制器（ESP32），5V 輸入，板載 LDO 輸出 3.3V 給 U2、U5 |
 | Hatch I/O | R1, R2 | 220 | D1、D2 限流電阻 |
-| Hatch I/O | R4, C4 | 10k, 100n | `HATCH_LIFTOFF` 上拉與去彈跳濾波 |
-| Barometer | U2 | GY-BMP280 | 氣壓計，I2C；CSB 接 3.3V 選 I2C，SDO 接 GND → 位址 0x76 |
-| IMU | U5 | GY-521 | MPU6050 六軸 IMU，I2C；AD0 接 GND → 位址 0x68 |
+| Barometer | U2 | GY-BMP280 | 氣壓計，I2C；只接 VCC、GND、SCL、SDA；CSB / SDO 不接（靠模組板載電阻）→ 位址 0x76 |
+| IMU | U5 | GY-521 | MPU6050 六軸 IMU，I2C；AD0 不接（模組板載下拉）→ 位址 0x68 |
 | Micro SD Card | U4 | MicroSD_Module | 飛行資料記錄，SPI，5V 供電 |
-| Micro SD Card | R8 | 10k | `SPI_CS` 上拉，開機時 SD 卡不被選取 |
 | Buzzer | BZ1 | Buzzer_Active | 主動式蜂鳴器，GPIO 直接驅動 |
-| Recovery Driver | Q2 | IRLU8721 | I-PAK（TO-251）邏輯準位 N-MOS，低側點火開關，源極接 GND |
-| Recovery Driver | R7 | 100 | 閘極串聯電阻 |
+| Recovery Driver | Q2 | IRLZ44N | TO-220 邏輯準位 N-MOS，低側點火開關，源極接 GND |
 | Recovery Driver | R5 | 10k | 閘極下拉電阻 |
 | Recovery Driver | J1 | PIN_2_M | e-match 接頭，腳 1 接 +BATT、腳 2 接 Q2 汲極 |
 | Battery Voltage Sense | R3, R6 | 100k, 47k | +BATT 分壓（× 0.32，8.4V → 2.69V） |
-| Battery Voltage Sense | C1 | 100n | ADC 輸入濾波 |
 
 ## 3. Pin Assignment
 
@@ -108,13 +98,13 @@ HATCH 與主板之間以飛線連接 `HATCH_LIFTOFF`、`HATCH_LED_LIFTOFF`、`HA
 | IO23 | 37 | `SPI_MOSI` | 輸出 | U4 |
 | IO19 | 31 | `SPI_MISO` | 輸入 | U4 |
 | IO18 | 30 | `SPI_SCK` | 輸出 | U4 |
-| IO5 | 29 | `SPI_CS` | 輸出 | U4，R8 上拉 |
-| IO32 | 7 | `RECOVERY` | 輸出 | R7 → Q2 閘極，HIGH 點火 |
-| IO4 | 26 | `BUZZER` | 輸出 | BZ1 |
+| IO5 | 29 | `SPI_CS` | 輸出 | U4（開機時內建上拉） |
+| IO32 | 7 | `RECOVERY` | 輸出 | Q2 閘極（R5 下拉），HIGH 點火 |
+| IO25 | 9 | `BUZZER` | 輸出 | BZ1 |
 | IO27 | 11 | `LED_LIFTOFF` | 輸出 | R1 → D1（紅） |
 | IO13 | 15 | `LED_STATUS` | 輸出 | R2 → D2（綠） |
-| IO25 | 9 | `HATCH_LIFTOFF` | 輸入 | SW2 腳 2，R4 上拉 |
-| IO34 | 5 | `VBAT_SENSE` | 輸入（ADC1） | R3 / R6 分壓 |
+| IO26 | 10 | `HATCH_LIFTOFF` | 輸入 | SW2 腳 2，內建上拉（`INPUT_PULLUP`） |
+| IO33 | 8 | `VBAT_SENSE` | 輸入（ADC1_CH5） | R3 / R6 分壓 |
 
 其餘 GPIO 標示為不連接（no-connect）；IO6–IO11（SD0–SD3、CMD、CLK）接模組內部 flash，不可使用。
 
@@ -130,9 +120,9 @@ HATCH 與主板之間以飛線連接 `HATCH_LIFTOFF`、`HATCH_LED_LIFTOFF`、`HA
 | `GY-BMP280` | U | `Module_GY-BMP280_Socket`（1 × 6 排母） | `PinSocket_1x06` |
 | `GY-521_MPU6050` | U | `Module_GY-521_Socket`（1 × 8 排母） | `PinSocket_1x08` |
 | `MicroSD_Card_Module` | U | `Module_MicroSD_SPI_Socket`（1 × 6 排母） | `PinSocket_1x06` |
-| `Mini560` | U | `Module_Mini560`（不進 PCB） | `Module_Mini560`（自製簡化） |
-| `Battery_Cell_PCM` | BT | `Battery_LiPo_304040_Leads`（不進 PCB） | `Battery_LiPo_304040`（自製簡化） |
-| `IRLU8721PBF` | Q | `TO-251-3_Vertical_P2.54mm`（1 = G、2 = D、3 = S；腳距由 2.29 改為 2.54 mm，腳需稍微扳開） | KiCad 標準 |
+| `Mini560` | U | `Module_Mini560`（黏在板上；焊盤取最近的孔：橫 0 / 25.4、直 0 / 2.54 / 12.7 / 15.24 mm，F.Fab 小圓為模組實際孔位） | `Module_Mini560`（自製簡化） |
+| `Battery_2S_Stack` | BT | `Battery_LiPo_2S_30x42_Leads`（四隻腳在 30 mm 邊，間距 5.08 mm） | `Battery_LiPo_2S_30x42`（自製簡化） |
+| `IRLZ44N` | Q | `TO-220-3_Vertical`（1 = G、2 = D、3 = S，腳距 2.54 mm） | KiCad 標準 |
 | `Liftoff_Pin` | SW | `PinHeader_1x03_P2.54mm_Vertical` | KiCad 標準 |
 | `SW_SPST` | SW | `SW_Slide-03_Wuerth-WS-SLTV_10x2.5x6.4_P2.54mm`（暫定） | 自製簡化 |
 | `R` | R | `R_Axial_DIN0204_L3.6mm_D1.6mm_P2.54mm_Vertical` | KiCad 標準 |
@@ -151,18 +141,21 @@ HATCH 與主板之間以飛線連接 `HATCH_LIFTOFF`、`HATCH_LED_LIFTOFF`、`HA
 | :--- | :--- | :--- |
 | MAIN BOARD | 14 孔（NodeMCU 10 孔 + 邊框與焊接餘裕 4 孔） | 80 mm，實際孔數 TBC |
 | HATCH BOARD | 5 孔 | TBD |
-| Battery Module | — | 不進 PCB |
+| Battery Module | — | 黏在 MAIN BOARD 上（BT1 30 × 40 mm（303040 ×2）、U3 30 × 18 mm） |
 
 ## 6. Charging
 
-充電器為地面設備，不畫入原理圖（原理圖 Battery Module 的 *Charging (off-vehicle)* 區塊與系統方塊圖有相同備註）。
+充電器為地面設備，不在航電原理圖內；選配充電器另畫在 [kicad/charger.kicad_sch](kicad/charger.kicad_sch)（[PDF](exports/charger.pdf)）。
 
 - 使用兩個 Type-C 充電模組，各充一顆電芯。
-- 充電前先把 SW1 切到 OFF，並拔開 J4、J5。
-- 充電器 A（BT1）：+ → J4 腳 1（+BATT），− → J5 腳 1（`BAT_SW_A`）。
-- 充電器 B（BT2）：+ → J5 腳 2（`BAT_SW_B`），− → J4 腳 2（GND）。
-- **禁止在串聯狀態下充電**：兩個充電器若共用 USB 地（同一個充電頭或電腦），串聯時會把 BT2 短路。
-- 充電電流須 ≤ 1C（300 mA）；TP4056 類模組預設 1 A，須確認或更換 R_PROG。
+- 電池直接焊在板上，充電口為 J2（Molex 4P 母），兩顆電芯各自用一個 1S 充電模組充電，不需要平衡板。
+- 充電前先把 SW1 切到 OFF，並拔掉 e-match（J1）。
+- 充電器 A（電芯 A）：+ → J2 腳 1（+BATT），− → J2 腳 2（`BAT_SW_A`）。
+- 充電器 B（電芯 B）：+ → J2 腳 3（`BAT_SW_B`），− → J2 腳 4（GND）。
+- 選配充電器：Molex 4P 公頭接兩個 USB-C 1S 充電模組；材料見 [BOM](../BOM.md#2-optional-charger)。
+- **禁止在 SW1 ON 時充電**：串聯狀態下兩個充電器若共用 USB 地（同一個充電頭或電腦），會把電芯 B 短路。
+- 航電負載一直接在 +BATT / GND 上：兩個充電器共地時，A− 與 GND 相連，航電會由電芯 A（約 4 V）供電、從充電器 A 抽電，可能無法正常結束充電。建議兩個充電器用各自獨立的 USB 電源。
+- 充電電流須 ≤ 1C（300 mA）：TP4056 類模組預設 1 A（R_PROG 1.2 kΩ）超過 3C，**須把 R_PROG 換成 4.7 kΩ（約 250 mA）**，或改用可設定電流的充電模組。
 
 ## 7. Planned
 
@@ -172,7 +165,9 @@ HATCH 與主板之間以飛線連接 `HATCH_LIFTOFF`、`HATCH_LED_LIFTOFF`、`HA
 
 ## 8. Known Issues
 - **SW1 型號未定**：SW1 承載全部電池電流（含 e-match 點火電流），須選額定 ≥ 3 A 的開關；目前 footprint 為暫定。
-- **模組尺寸未實測**：GY-BMP280、GY-521、MicroSD 模組的排針位置與外形，以及 Mini560 焊盤配置（EN 腳未畫）須以實物量測確認。
+- **模組尺寸未實測**：GY-BMP280、GY-521、MicroSD 模組的排針位置與外形須以實物量測確認；Mini560 孔位取自商品圖（EN 腳未畫）。
+- **BT1 封裝尺寸沿用舊值**：實際電芯為 303040（30 × 40 mm），KiCad 封裝、3D 模型與 perfboard 仍是 30 × 42 mm（`LiPo_2S_30x42`），多 2 mm 不影響擺位與干涉檢查；四隻腳的位置（30 mm 邊、間距 5.08 mm）為假設，焊上前對照實物。
 - **蜂鳴器腳距**假設 7.62 mm、LED 假設 5 mm，須以實物確認。
 - **BZ1 由 GPIO 直接驅動**（3.3 V），若蜂鳴器電流 > 12 mA 或音量不足，須加電晶體驅動。
-- **e-match 點火電流與電芯 PCM 過流保護**的關係未確認，點火瞬間可能觸發保護斷電。
+- **e-match 點火電流與電芯 PCM 過流保護**的關係未確認：300 mAh 電芯點火 1–2 A 約為 3–7C，點火瞬間可能觸發保護斷電。
+- **PCB 尚未同步**：原理圖已移除 R4、C4、R7、R8、C1、C2、C3，並斷開 U2 CSB / SDO、U5 AD0，Q2 改為 IRLZ44N（footprint 換成 TO-220，F8 時勾選「更新 footprint」），BT2 併入 BT1（四腳）、BT1 與 U3 改為上板。`avionics.kicad_pcb` 需在 KiCad 中執行「從原理圖更新 PCB」（F8），並清掉這些元件留下的走線、補上 IO32 → Q2 閘極的連線；GY-521 與 Mini560 的 footprint 名稱沒變但內容改了，須再執行「工具 → 從封裝庫更新封裝」。

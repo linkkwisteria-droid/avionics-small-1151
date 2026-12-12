@@ -136,10 +136,10 @@ uint16_t vbatPinMv() {
   return sum / 8;
 }
 
+// 轉換函數 vbat = k × pin + b（k = VBAT_K / 10000，b = VBAT_B mV）；k、b 由 MCC 電池電壓校準算出
 uint16_t vbatFromPin(uint16_t pinMv) {
-  int32_t mv = (int32_t)pinMv * PV(VBAT_ADC_GAIN) / 10000 + PV(VBAT_ADC_OFS);
-  if (mv < 0) mv = 0;
-  return mv * (PV(VBAT_R_TOP) + PV(VBAT_R_BOTTOM)) / PV(VBAT_R_BOTTOM);
+  int32_t mv = (int32_t)pinMv * PV(VBAT_K) / 10000 + PV(VBAT_B);
+  return constrain(mv, 0, 65535);
 }
 
 // ---------------------------------------------------------------------------

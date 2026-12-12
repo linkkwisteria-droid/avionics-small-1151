@@ -6,7 +6,7 @@
 // ---------------------------------------------------------------------------
 // 其他 task 的狀態要求
 // ---------------------------------------------------------------------------
-enum : uint8_t { REQ_MISSION_NEW = 1, REQ_ARM, REQ_DISARM, REQ_NOGO, REQ_END, REQ_HIL_STOP };
+enum : uint8_t { REQ_MISSION_NEW = 1, REQ_ARM, REQ_DISARM, REQ_NOGO, REQ_END, REQ_DONE };
 QueueHandle_t g_reqQ;
 void requestState(uint8_t r) { xQueueSend(g_reqQ, &r, 0); }
 
@@ -24,7 +24,7 @@ struct {
   bool baroInit;
 } g_nav;
 
-uint32_t g_tState, g_tBoost, g_tHold, g_tLanded;
+uint32_t g_tState, g_tBoost, g_tHold, g_tLanded, g_tTouchdown;
 float g_landRef;
 uint8_t g_vbatLevel;   // 0 正常、1 偏低、2 過低（只在變差時報錯）
 
@@ -85,13 +85,13 @@ void rtcSave() {
   g_rtc.crc = crc16((const uint8_t*)&g_rtc, offsetof(RtcState, crc));
 }
 
-void rtcClear() { g_rtc.magic = 0; }   // 主動重開機、休眠前呼叫：不要恢復
+void rtcClear() { g_rtc.magic = 0; }   // 主動重開機前呼叫：不要恢復
 
 void flightResume() {   // setup() 中、missionBoot() 之後
   esp_reset_reason_t r = esp_reset_reason();
   bool valid = g_rtc.magic == RTC_MAGIC && g_rtc.crc == crc16((const uint8_t*)&g_rtc, offsetof(RtcState, crc));
-  // 只在非預期的重開機（看門狗、panic、brownout）恢復；上電、休眠、REBOOT 指令不恢復
-  if (!valid || !g_missionActive || r == ESP_RST_POWERON || r == ESP_RST_DEEPSLEEP || r == ESP_RST_SW) return;
+  // 只在非預期的重開機（看門狗、panic、brownout）恢復；上電、REBOOT 指令不恢復
+  if (!valid || !g_missionActive || g_mission.complete || r == ESP_RST_POWERON || r == ESP_RST_SW) return;
   if (g_rtc.state < STATE_ARMED || g_rtc.state > STATE_RECOVERED) return;
   g_state = g_rtc.state;
   g_mode = g_rtc.mode;
@@ -100,7 +100,7 @@ void flightResume() {   // setup() 中、missionBoot() 之後
   g_nav.altMax = g_rtc.altMax;
   if (g_rtc.t > missionTime()) setMissionTime(g_rtc.t);
   g_tBoost = millis() - (missionTime() - g_rtc.tBoostT);
-  g_tState = millis();
+  g_tState = g_tTouchdown = millis();
   event(EV_FLIGHT_RESUMED, g_state);
   raiseError(E_RESET_IN_FLIGHT);
 }
@@ -123,7 +123,7 @@ void setState(uint8_t s) {
       g_pyroDone = false;
       g_nogoLatched = false;
       event(EV_GROUND_ZERO, (int32_t)g_nav.pGround);
-      if (g_liftoffPulled) raiseError(E_LIFTOFF_PIN_IN);
+      if (g_liftoffPulled && g_mode == MODE_LIVE) raiseError(E_LIFTOFF_PIN_IN);   // HIL 任務不看插銷
       break;
     case STATE_BOOST:
       g_tBoost = now;
@@ -143,8 +143,12 @@ void setState(uint8_t s) {
       g_landRef = g_nav.alt;
       g_tLanded = now;
       break;
+    case STATE_LANDED:
+      g_tTouchdown = now;   // 之後再記錄 POSTLAND_LOG_MS
+      break;
     case STATE_COMPLETE: {
       pyroOff();
+      missionMarkComplete();
       RecPower pw{g_vbat};
       emit(REC_POWER, &pw, sizeof pw);
       g_logEndMask = recoveryPinHigh() ? 0 : 1;
@@ -172,7 +176,12 @@ void handleRequests() {
         setState(STATE_STANDBY);
         break;
       case REQ_END:         if (s != STATE_IDLE && s != STATE_COMPLETE) setState(STATE_COMPLETE); break;
-      case REQ_HIL_STOP:    if (s >= STATE_ARMED && s <= STATE_RECOVERED) setState(STATE_STANDBY); break;
+      case REQ_DONE:        // MISSION_DONE 已確認（link task）→ 關閉任務、回到 IDLE
+        if (s != STATE_COMPLETE) break;
+        missionClose();
+        g_mode = MODE_LIVE;
+        setState(STATE_IDLE);
+        break;
     }
   }
 }
@@ -230,14 +239,7 @@ void fsmStep(uint32_t now) {
     case STATE_LANDED:
       if (held(fabsf(g_nav.mag - 1000) > PV(RECOVERED_ACC_MG), now, RECOVERED_HOLD_MS)) setState(STATE_RECOVERED);
       break;
-    case STATE_COMPLETE:
-      if (g_logEndDone && now - g_tState >= COMPLETE_HOLD_MS) {
-        missionClose();
-        g_mode = MODE_LIVE;
-        setState(STATE_IDLE);
-      }
-      break;
-    default: break;
+    default: break;   // COMPLETE：等 MISSION_DONE（REQ_DONE）
   }
 }
 
@@ -315,27 +317,33 @@ void calStep(const Sample& s, uint32_t now) {
 // ---------------------------------------------------------------------------
 // 記錄、電源、狀態
 // ---------------------------------------------------------------------------
-uint32_t g_nextArmedLog, g_nextPower, g_nextStatus;
+uint32_t g_nextSerialSensor, g_nextPower, g_nextStatus;
+extern uint8_t g_activeLink;   // link.h
 
+// SD 只記錄飛行段的 SENSOR：ARMED 進環形緩衝（BOOST 時補寫 PRETRIGGER_MS），BOOST..DESCENT 與 LANDED 後 POSTLAND_LOG_MS 直接寫入。
+// 其他時間只在 serial 連線時送 serial（顯示用；IDLE 降到 TLM_HZ_IDLE 省電）。
 void logStep(const Sample& s, uint32_t now) {   // 每個氣壓樣本一次 = 記錄率
   uint8_t st = g_state;
-  g_logging = st != STATE_IDLE && st != STATE_COMPLETE && (PV(LOG_ENABLE) || st >= STATE_ARMED);
+  g_logging = (st >= STATE_BOOST && st <= STATE_DESCENT_CHUTE) ||
+              (st == STATE_LANDED && now - g_tTouchdown < (uint32_t)PV(POSTLAND_LOG_MS));
   if (st == STATE_COMPLETE) return;
   RecSensor r;
   memcpy(&r.ax, s.a, 6);
   memcpy(&r.gx, s.g, 6);
   r.pressure = s.p;
   r.temperature = s.temp;
-  if (!g_logging) { emit(REC_SENSOR, &r, sizeof r, D_SERIAL); return; }   // 未記錄（IDLE / STANDBY）：只送 serial，不寫 SD
-  if (st != STATE_ARMED) { emit(REC_SENSOR, &r, sizeof r); return; }
-  if ((int32_t)(now - g_nextArmedLog) >= 0) {   // ARMED：降頻寫入 SD，其餘進環形緩衝
-    g_nextArmedLog = now + 1000 / PV(ARMED_LOG_HZ);
-    emit(REC_SENSOR, &r, sizeof r);
-  } else {
+  if (g_logging) { emit(REC_SENSOR, &r, sizeof r); return; }   // SD + serial
+  if (st == STATE_ARMED) {
     encodeFrame(g_pre[g_preHead], REC_SENSOR, missionTime(), &r, sizeof r);
     g_preHead = (g_preHead + 1) % PRETRIG_SLOTS;
     if (g_preCount < PRETRIG_SLOTS) g_preCount++;
   }
+  if (g_activeLink != LINK_SERIAL) return;
+  if (st == STATE_IDLE) {
+    if ((int32_t)(now - g_nextSerialSensor) < 0) return;
+    g_nextSerialSensor = now + 1000 / PV(TLM_HZ_IDLE);
+  }
+  emit(REC_SENSOR, &r, sizeof r, D_SERIAL);
 }
 
 void powerStep(uint32_t now) {
@@ -363,6 +371,7 @@ uint16_t statusFlags() {
   if (g_baroOk) f |= SF_BARO_OK;
   if (calDefault()) f |= SF_CAL_DEFAULT;
   if (g_pyroDone) f |= SF_PYRO_DONE;
+  if (g_wifiOn) f |= SF_WIFI_ON;
   return f;
 }
 

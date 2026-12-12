@@ -1,8 +1,10 @@
-// wifi_link.h — WiFi AP、HTTP（觀眾網頁、/files 下載）、精簡 WebSocket 伺服器（binary record）。
-// 全部只用 ESP32 Arduino core 內建的函式庫。
+// wifi_link.h — WiFi AP（SSID = DEVICE_NAME，固定 IP）、captive portal（連上就自動開觀眾網頁）、
+// HTTP（觀眾網頁、/files 下載）、精簡 WebSocket 伺服器（binary record）。
+// 全部只用 ESP32 Arduino core 內建的函式庫。WiFi 何時開關見 link.h linkStatusStep（link mode）。
 #pragma once
 #include <WiFi.h>
 #include <WebServer.h>
+#include <DNSServer.h>
 #include <SHA1Builder.h>
 #include <base64.h>
 #include <lwip/sockets.h>
@@ -19,8 +21,10 @@ struct WsClient {
 } g_ws[WS_MAX];
 uint8_t g_wsMcc;               // 取得 MCC 身分的連線（1..8），0 = 無
 
-WebServer g_http(HTTP_PORT);
-NetworkServer g_wsServer(WS_PORT);
+const IPAddress AP_IP(NET_AP_IP);   // protocol.yaml network.ap_ip
+WebServer g_http(NET_HTTP_PORT);
+NetworkServer g_wsServer(NET_WS_PORT);
+DNSServer g_dns;               // captive portal：所有網域都解析到 AP_IP
 RingbufHandle_t g_wsRing;      // 項目 = [目標][record]；目標 bit7 = 廣播（低位為 D_WS_*），否則為連線編號
 
 void handleRecord(uint8_t link, const uint8_t* f);   // link.h
@@ -33,9 +37,9 @@ void wsPush(const uint8_t* f, size_t n, uint8_t dest, uint8_t client) {
   xRingbufferSend(g_wsRing, item, n + 1, 0);   // 滿了就丟（遙測只保留最新值）
 }
 
-void wsClose(uint8_t i) {
+void wsClose(uint8_t i, bool report = true) {
   WsClient& w = g_ws[i];
-  if (w.mcc) { g_wsMcc = 0; raiseError(E_MCC_LOST); }
+  if (w.mcc) { g_wsMcc = 0; if (report) raiseError(E_MCC_LOST); }
   w.c.stop();
   w.open = w.upgraded = w.mcc = false;
   w.rxLen = 0;
@@ -130,7 +134,14 @@ void httpFiles() {   // GET /files：每行「檔名 大小」
   g_http.send(200, "text/plain", out);
 }
 
+// captive portal：手機 / 電腦的連線偵測網址與其他網域一律轉到觀眾網頁
+void httpPortal() {
+  g_http.sendHeader("Location", "http://" NET_AP_IP_STR "/", true);
+  g_http.send(302, "text/plain", "");
+}
+
 void httpFile() {   // GET /files/<name>
+  if (g_http.hostHeader() != NET_AP_IP_STR) return httpPortal();
   String uri = g_http.uri();
   String name = uri.substring(7);
   if (!uri.startsWith("/files/") || !safeName(name)) { g_http.send(404, "text/plain", "not found"); return; }
@@ -158,22 +169,14 @@ void httpFile() {   // GET /files/<name>
 }
 
 // ---------------------------------------------------------------------------
-// AP：開機就啟動，只在休眠前關閉
+// AP：依 link mode 開關（serial 連線中或 HIL 任務時關閉）
 // ---------------------------------------------------------------------------
 void wifiStart() {
-  uint8_t mac[6];
-  char ssid[32];
   WiFi.mode(WIFI_AP);
-  WiFi.softAPmacAddress(mac);
-  snprintf(ssid, sizeof ssid, WIFI_SSID_PREFIX "%02X%02X", mac[4], mac[5]);
-  WiFi.softAP(ssid, WIFI_PASSWORD, WIFI_CHANNEL, 0, PV(WIFI_MAX_CLIENTS));
+  WiFi.softAPConfig(AP_IP, AP_IP, IPAddress(255, 255, 255, 0));
+  WiFi.softAP(DEVICE_NAME, WIFI_PASSWORD, WIFI_CHANNEL, 0, PV(WIFI_MAX_CLIENTS));
   WiFi.setTxPower(WIFI_TX_POWER);
-  g_http.on("/", [] {
-    g_http.sendHeader("Content-Encoding", "gzip");
-    g_http.send_P(200, "text/html", (const char*)VIEWER_HTML_GZ, VIEWER_HTML_GZ_LEN);
-  });
-  g_http.on("/files", httpFiles);
-  g_http.onNotFound(httpFile);
+  g_dns.start(53, "*", AP_IP);
   g_http.begin();
   g_wsServer.begin();
   g_wifiOn = true;
@@ -181,16 +184,23 @@ void wifiStart() {
 
 void wifiStop() {
   g_wifiOn = false;
-  for (uint8_t i = 0; i < WS_MAX; i++) if (g_ws[i].open) wsClose(i);
+  for (uint8_t i = 0; i < WS_MAX; i++) if (g_ws[i].open) wsClose(i, false);   // 主動關閉，不算 MCC 斷線
+  g_dns.stop();
   g_wsServer.end();
   g_http.stop();
   WiFi.softAPdisconnect(true);
   WiFi.mode(WIFI_OFF);
 }
 
-void wifiInit() {
+void wifiInit() {   // 只註冊路由；AP 由 linkStatusStep 開啟
   g_wsRing = xRingbufferCreate(WS_RING_BYTES, RINGBUF_TYPE_NOSPLIT);
-  wifiStart();
+  g_http.on("/", [] {
+    if (g_http.hostHeader() != NET_AP_IP_STR) return httpPortal();
+    g_http.sendHeader("Content-Encoding", "gzip");
+    g_http.send_P(200, "text/html", (const char*)VIEWER_HTML_GZ, VIEWER_HTML_GZ_LEN);
+  });
+  g_http.on("/files", httpFiles);
+  g_http.onNotFound(httpFile);   // 其他網址：captive portal 偵測 → 轉址；/files/<name> → 下載
 }
 
 // link task 每圈呼叫
@@ -201,6 +211,7 @@ void wifiLoop(uint32_t now) {
     while ((item = (uint8_t*)xRingbufferReceive(g_wsRing, &n, 0))) vRingbufferReturnItem(g_wsRing, item);
     return;
   }
+  g_dns.processNextRequest();
   g_http.handleClient();
 
   NetworkClient nc = g_wsServer.accept();

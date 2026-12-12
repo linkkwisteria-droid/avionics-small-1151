@@ -1,6 +1,6 @@
 # 08 Terminal Commands
 
-> 狀態：已實作（`param export` / `param import` 除外，2026-12-09）。MCC 終端機的人類指令；MCC 把它翻譯成 [protocol.yaml](../../firmware/avionics/protocol.yaml) 的 `CMD`。終端機與 GUI 按鈕走同一條路徑，權限、確認視窗、參數表完全相同；每個航電指令都有 GUI 入口（下表「GUI」欄）。
+> 狀態：已實作（`param export` / `param import` 除外，2026-12-12 同步協定 v7：刪除 `time sync`、`log`、`sleep`、`hil load/start/stop`、`file get/stop`，新增 `mission save`）。MCC 終端機的人類指令；MCC 把它翻譯成 [protocol.yaml](../../firmware/avionics/protocol.yaml) 的 `CMD`。終端機與 GUI 按鈕走同一條路徑，任務密碼、確認視窗、參數表完全相同；每個航電指令都有 GUI 入口（下表「GUI」欄）。
 
 ## 1. 設計原則
 | 原則 | 做法 |
@@ -10,7 +10,7 @@
 | 打錯也行 | 模糊比對：`parm set` → 提示「你是不是要輸入 `param set`？」 |
 | 單位友善 | 數值可帶單位：`param set QNH 1013.2hPa`、`param set PYRO_FIRE_MS 1s`；MCC 換算成原始整數 |
 | 錯誤會教人 | 失敗時說明原因與下一步，例如「`LOCKED`：ARMED 中無法修改，先按 NO-GO 回到 STANDBY」 |
-| 危險有門檻 | 危險指令（🔑）一律開啟與 GUI 相同的確認視窗，輸入任務密碼＋確認碼，不能在指令列直接帶密碼 |
+| 危險有門檻 | 危險指令（🔑）一律開啟與 GUI 相同的確認視窗，有任務時輸入任務密碼，不能在指令列直接帶密碼 |
 | 看得出危險 | 候選清單在需要密碼的指令旁標示 🔑（沒有權限分級）；目前狀態不能用的指令顯示為灰色並寫原因 |
 
 ## 2. 輸入輔助
@@ -35,28 +35,27 @@
 | `param diff` | 列出與預設值不同的參數；未校準的項目以顏色標示 | — | — | 「未校準」燈（只列校準參數） |
 | `mission new` | 開啟建立任務精靈 | — | `MISSION_NEW` → `MISSION_INFO` × N | 任務設定 → 建立任務 |
 | `mission info` | 任務名稱、目的、地點、名單、開始時間、任務時長 | — | — | 任務設定；點「任務狀態」 |
-| `mission end` | 結束任務（確認視窗） | ✓ | `MISSION_END` | 任務設定 → 結束任務 |
-| `time sync` | 送出電腦時間（連線時也會自動送） | — | `TIME_SYNC` | 任務設定 → 同步電腦時間 |
+| `mission end` | 結束任務（確認視窗），之後自動下載、檢查、存檔 | ✓ | `MISSION_END` → `FILE_GET` → `MISSION_DONE` | 桌面 END 按鈕；任務設定 → 結束任務 |
+| `mission save` | `COMPLETE` 時手動下載並存檔（地面站重開後用） | ✓ | `FILE_GET` → `MISSION_DONE` | 任務設定 → 下載並存檔 |
+| `mission password` | 修改任務密碼（忘記密碼時用，不需舊密碼） | — | `MISSION_PASSWORD` | 任務設定 → 修改密碼；密碼欄旁「忘記密碼」 |
 | `arm` / `disarm` | 進入 / 解除待射 | ✓ / — | `ARM` / `DISARM` | 桌面 ARM 按鈕（ARMED 時為 DISARM） |
 | `nogo` | 中止（立即生效，同快捷鍵 `Space`） | — | `NOGO` | 桌面 NO-GO 按鈕、`Space` |
-| `recovery on` / `recovery off` | 回收致能（= `param set RECOVERY_ENABLE`） | ✓ | `SET_PARAM` | 安全設定 → `RECOVERY_ENABLE` |
+| `recovery on` / `recovery off` | 回收致能（= `param set RECOVERY_ENABLE`） | ✓ | `SET_PARAM` | 桌面紅色 REC 按鈕；安全設定 → `RECOVERY_ENABLE` |
 | `fire test` | 測試點火（只在 `STANDBY`，離架插銷必須已拔出） | ✓ | `TEST_FIRE` | 安全設定 → 測試點火 |
-| `log on` / `log off` | 開始 / 停止記錄（= `param set LOG_ENABLE`） | — | `SET_PARAM` | 桌面「記錄」按鈕；數據設定 → `LOG_ENABLE` |
-| `file list` / `file get <檔名>` / `file stop` | SD 檔案清單 / 下載 / 停止下載（WiFi 時 MCC 改用 HTTP） | — | `FILE_LIST` / `FILE_GET` / `FILE_STOP` | 數據設定 → SD 卡檔案 |
-| `cal gyro` | 陀螺儀零點校正（須靜止） | — | `CAL_GYRO` | 校準系統 → 陀螺儀零點 |
-| `cal acc` | 開啟加速度計六面校準精靈 | — | `CAL_ACC_SAMPLE` × 6 | 校準系統 → 加速度計六面 |
-| `cal vbat` | 開啟 ADC 兩點校準精靈（輸入三用電表讀值） | — | `CAL_VBAT_SAMPLE` | 校準系統 → 電池電壓 |
-| `sleep` / `sleep timed <秒>` | 一般休眠 / 定時休眠 | — / ✓ | `SLEEP` / `SLEEP_TIMED` | 校準系統 → 休眠 / 定時休眠 |
-| `hil load [檔名]` / `hil start` / `hil stop` / `hil status` | 載入 `data/sim/` 的模擬數據（不加檔名 = 列出檔案）/ 開始（同 GO）/ 停止 / 播放狀態 | — / ✓ / — / — | — / `HIL_START` / `HIL_STOP` / — | 模擬設定 |
-| `reboot` | 重新開機 | ✓ | `REBOOT` | 校準系統 → 重新開機 |
-| `link serial <port>` / `link wifi [位址]` / `link off` | 連線 serial（例如 `COM5`）/ ESP32 熱點（預設 `192.168.4.1`）/ 中斷 | — | — | 通訊設定 |
+| `file list` | SD 卡任務檔清單（下載改由結束任務流程自動進行） | — | `FILE_LIST` | 數據設定 → SD 卡檔案 |
+| `cal gyro` | 陀螺儀零點校正（須靜止） | — | `CAL_GYRO` | 校準系統 → 校準精靈 |
+| `cal acc` | 開啟加速度計六面校準精靈 | — | `CAL_ACC_SAMPLE` × 6 | 校準系統 → 校準精靈 |
+| `cal vbat` | 開啟電池電壓校準精靈（取樣後輸入三用電表讀值，算出 `VBAT_K`、`VBAT_B`） | — | `CAL_VBAT_SAMPLE` | 校準系統 → 校準精靈 |
+| `hil status` | HIL / SIL 數據與播放狀態（模擬數據在建立任務時選擇） | — | — | 模擬狀態 |
+| `reboot` | 重新開機 | ✓ | `REBOOT` | 校準系統 → 校準精靈 |
+| `link serial <port>` / `link wifi` / `link off` | 手動連線 serial（例如 `COM5`）/ 航電熱點（固定 IP `192.168.4.1`）/ 中斷（之後自動重新尋找） | — | — | 連線視窗 |
 | `clear` | 清除畫面 | — | — | — |
 | `show <severity>` | 只顯示某嚴重度以上的訊息：`info` `advisory` `caution` `warning` | — | — | — |
 | `raw on` / `raw off` | 在終端機內同時顯示原始 hex | — | — | — |
 
 `<參數>` 可以是英文名（`PYRO_FIRE_MS`）、編號（`2`）或中文（`點火持續時間`）。
 
-**MCC 最小版尚未實作**：`param export` / `param import`（見 [05 §0](05-mission-control-center.md#0-最小版目前實作)）。
+**尚未實作**：`param export` / `param import`（見 [05 §0](05-mission-control-center.md#0-最小版目前實作)）。
 數值單位目前支援與參數相同的單位，以及 `s`→`ms`、`V`→`mV`、`m`→`cm`、`m/s`→`cm/s`、`kΩ`→`Ω`。
 
 ## 4. 輸出格式

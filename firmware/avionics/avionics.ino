@@ -21,7 +21,7 @@
 #include "link.h"
 
 void setup() {
-  pyroInit();            // ⚠ 第一件事：點火腳輸出 LOW
+  pyroInit();  // ⚠ 第一件事：點火腳輸出 LOW
   indicatorInit();
   setCpuFrequencyMhz(CPU_MHZ);
   Serial.setTxBufferSize(SERIAL_TX_BUF);
@@ -34,8 +34,8 @@ void setup() {
   paramsBoot();
   sensorsInit();
   sdMount();
-  missionBoot();         // 有未結束的任務就續寫（STANDBY）
-  flightResume();        // 飛行中被重開機 → 從 RTC 記憶體恢復狀態
+  missionBoot();   // 有未結束的任務就續寫（STANDBY）
+  flightResume();  // 飛行中被重開機 → 從 RTC 記憶體恢復狀態
   linkInit();
   event(EV_BOOT, esp_reset_reason());
 
@@ -44,4 +44,6 @@ void setup() {
   xTaskCreatePinnedToCore(linkTask, "link", 8192, nullptr, 3, nullptr, 0);
 }
 
-void loop() { vTaskDelete(nullptr); }   // 工作全部在上面三個 task
+void loop() {
+  vTaskDelete(nullptr);
+}  // 工作全部在上面三個 task

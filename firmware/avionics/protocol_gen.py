@@ -7,7 +7,7 @@
     firmware/avionics/protocol_gen.h                    韌體
     firmware/avionics/protocol.md                       文件
     firmware/viewer/protocol.js                         觀眾網頁（只含解碼需要的部分）
-    ground-station/<mission-control-center|data-center>/protocol.py   地面站（資料夾存在時才產生）
+    ground-station/protocol.py                          地面站
 
 需要 PyYAML：pip install pyyaml
 """
@@ -93,8 +93,8 @@ def load():
 
     for key in ("records", "commands", "events"):
         ids = [x["id"] for x in p[key]]
-        if len(ids) != len(set(ids)):
-            die(f"{key} 編號重複")
+        if len(ids) != len(set(ids)) or set(ids) & set(p.get("retired", {}).get(key, [])):
+            die(f"{key} 編號重複或使用已刪除（retired）的編號")
 
     sev = {v["name"]: v["id"] for v in enums["severity"]["values"]}
     dom = {v["name"]: v["id"] for v in enums["domain"]["values"]}
@@ -140,6 +140,14 @@ def gen_c(p):
     L = [f"// {BANNER}", "#pragma once", "#include <stdint.h>", "",
          f"#define PROTOCOL_VERSION {p['version']}", f"#define PROTO_SYNC 0x{p['sync']:02X}",
          f"#define PROTO_SERIAL_BAUD {p['serial_baud']}", ""]
+
+    net = p["network"]
+    L.append("// ---- 網路（network：固定 IP，不在 config.h 設定） ----")
+    L.append(f"#define NET_AP_IP {', '.join(net['ap_ip'].split('.'))}   // {net['ap_ip']}")
+    L.append(f'#define NET_AP_IP_STR "{net["ap_ip"]}"')
+    for k in ("http_port", "ws_port", "heartbeat_ms", "link_timeout_ms"):
+        L.append(f"#define NET_{k.upper()} {net[k]}")
+    L.append("")
 
     L.append("// ---- 感測器設定（sensors） ----")
     for dev, cfg in p["sensors"].items():
@@ -192,27 +200,27 @@ def gen_c(p):
     L.append("enum : uint8_t { " + ", ".join(f"P_{x['name']}" for x in p["params"]) + ", PARAM_COUNT };")
     L.append("#define PF_LOCK 0x01     // ARMED 後鎖定")
     L.append("#define PF_NVS 0x02      // 存 NVS")
-    L.append("#define PF_CONFIRM 0x04  // 危險參數：密碼＋確認碼")
+    L.append("#define PF_PASSWORD 0x04 // 危險參數：有任務時需要任務密碼")
     L.append("#define PF_CAL 0x08      // 校準參數")
     L.append("struct ParamDef { uint8_t id; uint8_t flags; int32_t min; int32_t max; int32_t def; };")
     L.append("static const ParamDef PARAM_DEFS[PARAM_COUNT] = {")
     for x in p["params"]:
         fl = [f for f, on in (("PF_LOCK", x.get("lock")), ("PF_NVS", x.get("store") == "nvs"),
-                               ("PF_CONFIRM", x.get("confirm")), ("PF_CAL", x.get("cal"))) if on] or ["0"]
+                               ("PF_PASSWORD", x.get("password")), ("PF_CAL", x.get("cal"))) if on] or ["0"]
         L.append(f"  {{{x['id']}, {'|'.join(fl)}, {x['min']}, {x['max']}, {x['default']}}},  // {x['name']}")
     L.append("};")
     L.append("")
 
     L.append("// ---- 指令 ----")
     L.append("enum : uint8_t { " + ", ".join(f"CMD_{c['name']} = 0x{c['id']:02X}" for c in p["commands"]) + " };")
-    L.append("#define CF_CONFIRM 0x01  // 危險指令：密碼＋確認碼")
+    L.append("#define CF_PASSWORD 0x01 // 危險指令：有任務時需要任務密碼")
     L.append("struct CmdDef { uint8_t id; uint8_t flags; uint16_t states; };  // states：bit = 狀態 id")
     L.append(f"#define CMD_COUNT {len(p['commands'])}")
     L.append("static const CmdDef CMD_DEFS[CMD_COUNT] = {")
     st = {v["name"]: v["id"] for v in p["enums"]["state"]["values"]}
     for c in p["commands"]:
         mask = sum(1 << st[s] for s in c["states"]) if c.get("states") else 0xFFFF
-        fl = ["CF_CONFIRM"] if c.get("confirm") else ["0"]
+        fl = ["CF_PASSWORD"] if c.get("password") else ["0"]
         L.append(f"  {{CMD_{c['name']}, {'|'.join(fl)}, 0x{mask:04X}}},")
     L.append("};")
     for c in p["commands"]:
@@ -257,7 +265,8 @@ def gen_md(p):
     L = [f"# Protocol v{p['version']}", "", f"> {BANNER}設計說明見 [docs/design/04-protocol.md](../../docs/design/04-protocol.md)。", "",
          f"- Record：`[SYNC 0x{p['sync']:02X}][TYPE u8][LEN u8][PAYLOAD][CRC16]`，{p['crc']}，計算範圍 TYPE..PAYLOAD；{p['endian']}-endian。",
          "- 每筆 payload 開頭都是 `t`（u32，任務時間 ms），下表不重複列出。",
-         f"- Serial：{p['serial_baud']} baud。", "", "## 1. Sensors", ""]
+         f"- Serial：{p['serial_baud']} baud。",
+         "- Network：" + "、".join(f"`{k}` = {v}" for k, v in p["network"].items()) + "。", "", "## 1. Sensors", ""]
     for dev, cfg in p["sensors"].items():
         L.append(f"- **{dev}**：" + "、".join(f"`{k}` = {v}" for k, v in cfg.items()))
     L += ["", "## 2. Records", ""]
@@ -272,13 +281,13 @@ def gen_md(p):
         rows = []
         for x in (x for x in p["params"] if x["group"] == g["name"]):
             flags = "、".join(n for n, on in (("鎖定", x.get("lock")), ("NVS", x.get("store") == "nvs"),
-                                              ("密碼＋確認碼", x.get("confirm")), ("校準", x.get("cal"))) if on)
+                                              ("任務密碼", x.get("password")), ("校準", x.get("cal"))) if on)
             rows.append([x["id"], f"`{x['name']}`", x["zh"], x["type"], x.get("scale", 1), x.get("unit", ""),
                          f"{x['min']}–{x['max']}", x["default"], flags, x.get("note", "")])
         L += [md_table(["ID", "Name", "中文", "Type", "Scale", "Unit", "Range", "Default", "Flags", "Note"], rows), ""]
     L += ["## 4. Commands", ""]
-    L.append(md_table(["ID", "Name", "中文", "密碼＋確認碼", "States", "Args", "Reply", "Note"],
-                      [[f"`0x{c['id']:02X}`", f"`{c['name']}`", c["zh"], "✓" if c.get("confirm") else "",
+    L.append(md_table(["ID", "Name", "中文", "任務密碼", "States", "Args", "Reply", "Note"],
+                      [[f"`0x{c['id']:02X}`", f"`{c['name']}`", c["zh"], "✓" if c.get("password") else "",
                         "、".join(c.get("states", [])) or "全部",
                         "、".join(f"`{k}` {v}" for k, v in (kv(a) for a in c.get("args", []))),
                         "、".join(f"`{k}` {v}" for k, v in (kv(a) for a in c.get("reply", []))),
@@ -300,10 +309,10 @@ def gen_md(p):
 # JS（觀眾網頁）與 Python（地面站）
 # ---------------------------------------------------------------------------
 def model(p, full):
-    m = {"version": p["version"], "sync": p["sync"], "sensors": p["sensors"],
+    m = {"version": p["version"], "sync": p["sync"], "sensors": p["sensors"], "network": p["network"],
          "enums": {k: [v if full else {"id": v["id"], "name": v["name"], "zh": v["zh"]} for v in e["values"]]   # 地面站保留 note / exit
                    for k, e in p["enums"].items() if full or k in ("state", "mode", "severity", "domain")},
-         "records": [{"id": r["id"], "name": r["name"], "zh": r["zh"],
+         "records": [{"id": r["id"], "name": r["name"], "zh": r["zh"], "log": r["log"], "wifi": r["wifi"],
                       "fields": [{k: f[k] for k in ("name", "type", "bits", "of", "scale", "unit") if k in f}
                                  for f in r["fields"]]}
                      for r in p["records"] if full or r["wifi"] == "all"],
@@ -342,12 +351,7 @@ def main():
     write(HERE / "protocol_gen.h", gen_c(p))
     write(HERE / "protocol.md", gen_md(p))
     write(ROOT / "firmware" / "viewer" / "protocol.js", gen_js(p))
-    for d in ("mission-control-center", "data-center"):
-        target = ROOT / "ground-station" / d
-        if target.is_dir():
-            write(target / "protocol.py", gen_py(p))
-        else:
-            print(f"略過 ground-station/{d}（資料夾尚未建立）")
+    write(ROOT / "ground-station" / "protocol.py", gen_py(p))
 
 
 if __name__ == "__main__":

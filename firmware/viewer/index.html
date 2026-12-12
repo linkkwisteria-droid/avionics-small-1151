@@ -105,7 +105,7 @@ function onData(buf) {
 }
 
 function connect() {
-  const ws = new WebSocket('ws://' + (location.hostname || '192.168.4.1') + ':81/');
+  const ws = new WebSocket('ws://' + (location.hostname || PROTOCOL.network.ap_ip) + ':' + PROTOCOL.network.ws_port + '/');
   ws.binaryType = 'arraybuffer';
   ws.onopen = () => { $('link').textContent = '已連線'; $('link').className = ''; };
   ws.onmessage = m => onData(m.data);

@@ -1,10 +1,11 @@
-# Protocol v4
+# Protocol v7
 
 > 由 firmware/avionics/protocol_gen.py 從 protocol.yaml 產生，勿手動修改。設計說明見 [docs/design/04-protocol.md](../../docs/design/04-protocol.md)。
 
 - Record：`[SYNC 0xA5][TYPE u8][LEN u8][PAYLOAD][CRC16]`，CRC-16/CCITT-FALSE，計算範圍 TYPE..PAYLOAD；little-endian。
 - 每筆 payload 開頭都是 `t`（u32，任務時間 ms），下表不重複列出。
 - Serial：921600 baud。
+- Network：`ap_ip` = 192.168.4.1、`http_port` = 80、`ws_port` = 81、`heartbeat_ms` = 1000、`link_timeout_ms` = 3000。
 
 ## 1. Sensors
 
@@ -25,14 +26,14 @@
 | `0x14` | `TLM` | 遙測 | down |  | all | 32 | `ax` i16、`ay` i16、`az` i16、`gx` i16、`gy` i16、`gz` i16、`pressure` u32、`temperature` i16、`vbat` u16、`state` enum:state、`flags` u16 |
 | `0x20` | `EVENT` | 事件 | down | ✓ | all | 14 | `code` u8、`value` i32 |
 | `0x21` | `TIME_SYNC` | 電腦時間同步 | down | ✓ | mcc | 17 | `unix_ms` u64 |
-| `0x80` | `CMD` | 指令 | up |  | none | 可變 | `seq` u8、`cmd_id` u8、`password` u32、`confirm` u32、`args` bytes |
+| `0x80` | `CMD` | 指令 | up |  | none | 可變 | `seq` u8、`cmd_id` u8、`password` u32、`args` bytes |
 | `0x81` | `HEARTBEAT` | MCC 心跳 | up |  | none | 10 | `link` enum:link |
 | `0x82` | `ACK` | 指令回覆 | down |  | reply | 可變 | `seq` u8、`cmd_id` u8、`result` enum:ack_result、`data` bytes |
 | `0x83` | `HIL_IMU` | HIL 注入 IMU | up |  | none | 21 | `ax` i16、`ay` i16、`az` i16、`gx` i16、`gy` i16、`gz` i16 |
 | `0x84` | `HIL_BARO` | HIL 注入氣壓 | up |  | none | 15 | `pressure` u32、`temperature` i16 |
 | `0x85` | `FILE_CHUNK` | 檔案分段 | down |  | reply | 可變 | `offset` u32、`data` bytes |
 
-`STATUS.flags`：bit0 `LIFTOFF_PIN`、bit1 `LED_LIFTOFF`、bit2 `LED_STATUS`、bit3 `RECOVERY_OUT`、bit4 `RECOVERY_ENABLE`、bit5 `LOGGING`、bit6 `NOGO_LATCHED`、bit7 `SD_OK`、bit8 `IMU_OK`、bit9 `BARO_OK`、bit10 保留、bit11 `CAL_DEFAULT`、bit12 `PYRO_DONE`、bit13 保留
+`STATUS.flags`：bit0 `LIFTOFF_PIN`、bit1 `LED_LIFTOFF`、bit2 `LED_STATUS`、bit3 `RECOVERY_OUT`、bit4 `RECOVERY_ENABLE`、bit5 `LOGGING`、bit6 `NOGO_LATCHED`、bit7 `SD_OK`、bit8 `IMU_OK`、bit9 `BARO_OK`、bit10 保留、bit11 `CAL_DEFAULT`、bit12 `PYRO_DONE`、bit13 保留、bit14 `WIFI_ON`
 
 ## 3. Parameters
 
@@ -40,24 +41,24 @@
 
 | ID | Name | 中文 | Type | Scale | Unit | Range | Default | Flags | Note |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| 1 | `RECOVERY_ENABLE` | 回收致能 | bool | 1 |  | 0–1 | 0 | 鎖定、NVS、密碼＋確認碼 | 軟體保險；與離架插銷構成雙保險 |
+| 1 | `RECOVERY_ENABLE` | 回收致能 | bool | 1 |  | 0–1 | 0 | 鎖定、NVS、任務密碼 | 軟體保險；與離架插銷構成雙保險 |
 | 2 | `PYRO_FIRE_MS` | 點火持續時間 | u16 | 1 | ms | 100–3000 | 1000 | 鎖定、NVS |  |
 | 3 | `PYRO_DELAY_MS` | 點火延遲 | u16 | 1 | ms | 0–5000 | 0 | 鎖定、NVS | 進入 APOGEE 後延遲多久點火；點火決定完成前不離開 APOGEE |
 | 4 | `BACKUP_TIMER_ENABLE` | 備援計時器開關 | bool | 1 |  | 0–1 | 1 | 鎖定、NVS |  |
-| 5 | `APOGEE_PREDICT_MS` | 預測頂點時間 | u16 | 1 | ms | 1000–60000 | 8000 | 鎖定、NVS | 從 BOOST 起算；由 OpenRocket 帶入。假設值 |
-| 6 | `BACKUP_DELAY_MS` | 備援延遲 | u16 | 1 | ms | 0–10000 | 2000 | 鎖定、NVS | 備援計時器 = 預測頂點時間 + 備援延遲 |
+| 5 | `APOGEE_PREDICT_MS` | 預測頂點時間 | u16 | 1 | ms | 1000–60000 | 3400 | 鎖定、NVS | 從 BOOST 起算；由 OpenRocket 帶入（2026-12-09 模擬 3443 ms） |
+| 6 | `BACKUP_DELAY_MS` | 備援延遲 | u16 | 1 | ms | 0–10000 | 1000 | 鎖定、NVS | 備援計時器 = 預測頂點時間 + 備援延遲 |
 
 ### 飛行邏輯 `flight`（20–49）
 
 | ID | Name | 中文 | Type | Scale | Unit | Range | Default | Flags | Note |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| 20 | `LAUNCH_ACC_MG` | 發射加速度門檻 | u16 | 1 | mg | 1500–16000 | 3000 | 鎖定、NVS | 軸向比力（含 1 g） |
-| 21 | `LAUNCH_HOLD_MS` | 發射判定持續時間 | u16 | 1 | ms | 20–1000 | 100 | 鎖定、NVS |  |
+| 20 | `LAUNCH_ACC_MG` | 發射加速度門檻 | u16 | 1 | mg | 1500–16000 | 2500 | 鎖定、NVS | 軸向比力（含 1 g） |
+| 21 | `LAUNCH_HOLD_MS` | 發射判定持續時間 | u16 | 1 | ms | 20–1000 | 50 | 鎖定、NVS |  |
 | 22 | `BURNOUT_ACC_MG` | 燃畢加速度門檻 | i16 | 1 | mg | -2000–2000 | 500 | 鎖定、NVS |  |
 | 23 | `BURNOUT_HOLD_MS` | 燃畢判定持續時間 | u16 | 1 | ms | 20–1000 | 100 | 鎖定、NVS |  |
-| 24 | `APOGEE_LOCKOUT_MS` | 頂點判定鎖定時間 | u16 | 1 | ms | 0–30000 | 1500 | 鎖定、NVS | BOOST 起算，這段時間內不判斷頂點 |
-| 25 | `APOGEE_DROP_CM` | 頂點下降門檻 | u16 | 1 | cm | 10–2000 | 150 | 鎖定、NVS | 低於最高高度多少視為過頂點 |
-| 26 | `APOGEE_HOLD_MS` | 頂點判定持續時間 | u16 | 1 | ms | 0–2000 | 200 | 鎖定、NVS |  |
+| 24 | `APOGEE_LOCKOUT_MS` | 頂點判定鎖定時間 | u16 | 1 | ms | 0–30000 | 2000 | 鎖定、NVS | BOOST 起算，這段時間內不判斷頂點 |
+| 25 | `APOGEE_DROP_CM` | 頂點下降門檻 | u16 | 1 | cm | 10–2000 | 100 | 鎖定、NVS | 低於最高高度多少視為過頂點 |
+| 26 | `APOGEE_HOLD_MS` | 頂點判定持續時間 | u16 | 1 | ms | 0–2000 | 100 | 鎖定、NVS |  |
 | 27 | `DESCENT_CONFIRM_CM` | 下降確認門檻 | u16 | 1 | cm | 50–5000 | 300 | 鎖定、NVS | 低於最高高度多少離開 APOGEE |
 | 28 | `CHUTE_SPEED_CMS` | 開傘下降速率門檻 | u16 | 1 | cm/s | 100–5000 | 1500 | 鎖定、NVS | 下降速率低於此值 = DESCENT_CHUTE |
 | 29 | `CHUTE_HYST_CMS` | 開傘判定遲滯 | u16 | 1 | cm/s | 0–1000 | 200 | 鎖定、NVS |  |
@@ -79,15 +80,14 @@
 
 | ID | Name | 中文 | Type | Scale | Unit | Range | Default | Flags | Note |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| 60 | `LOG_ENABLE` | 記錄數據 | bool | 1 |  | 0–1 | 0 | 鎖定、NVS | ARMED 起強制開啟 |
 | 61 | `IMU_HZ_GROUND` | IMU 取樣率（地面） | u16 | 1 | Hz | 1–1000 | 10 | 鎖定、NVS |  |
 | 62 | `BARO_HZ_GROUND` | 氣壓取樣率（地面） | u8 | 1 | Hz | 1–100 | 10 | 鎖定、NVS |  |
 | 63 | `IMU_HZ_ARMED` | IMU 取樣率（待射） | u16 | 1 | Hz | 10–1000 | 100 | 鎖定、NVS |  |
 | 64 | `BARO_HZ_ARMED` | 氣壓取樣率（待射） | u8 | 1 | Hz | 10–100 | 50 | 鎖定、NVS |  |
 | 65 | `IMU_HZ_FLIGHT` | IMU 取樣率（飛行） | u16 | 1 | Hz | 50–1000 | 200 | 鎖定、NVS |  |
 | 66 | `BARO_HZ_FLIGHT` | 氣壓取樣率（飛行） | u8 | 1 | Hz | 10–100 | 50 | 鎖定、NVS |  |
-| 67 | `ARMED_LOG_HZ` | 待射寫入率 | u8 | 1 | Hz | 1–50 | 1 | 鎖定、NVS | ARMED 時寫入 SD 的降頻數據 |
-| 68 | `PRETRIGGER_MS` | 發射前保留時間 | u16 | 1 | ms | 0–5000 | 1000 | 鎖定、NVS | 實際上限 = 環形緩衝筆數 ÷ 待射記錄率，超過時自動截短 |
+| 68 | `PRETRIGGER_MS` | 發射前保留時間 | u16 | 1 | ms | 0–5000 | 2000 | 鎖定、NVS | ARMED 的數據只進環形緩衝，BOOST 時補寫這一段；實際上限 = 環形緩衝筆數 ÷ 待射記錄率 |
+| 71 | `POSTLAND_LOG_MS` | 落地後記錄時間 | u16 | 1 | ms | 0–30000 | 3000 | 鎖定、NVS | 進入 LANDED 後繼續記錄 SENSOR 多久 |
 | 69 | `FLUSH_GROUND_S` | 地面寫入間隔 | u8 | 1 | s | 5–60 | 20 | 鎖定、NVS |  |
 | 70 | `FLUSH_FLIGHT_MS` | 飛行寫入間隔 | u16 | 1 | ms | 200–5000 | 1000 | 鎖定、NVS |  |
 
@@ -96,9 +96,10 @@
 | ID | Name | 中文 | Type | Scale | Unit | Range | Default | Flags | Note |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | 81 | `WIFI_MAX_CLIENTS` | WiFi 最大連線數 | u8 | 1 |  | 1–8 | 4 | 鎖定、NVS | 重開機後生效 |
-| 82 | `TLM_HZ_GROUND` | 遙測頻率（地面） | u8 | 1 | Hz | 1–20 | 10 | 鎖定、NVS |  |
+| 82 | `TLM_HZ_GROUND` | 遙測頻率（地面） | u8 | 1 | Hz | 1–20 | 5 | 鎖定、NVS | STANDBY、LANDED、RECOVERED |
 | 83 | `TLM_HZ_ARMED` | 遙測頻率（待射） | u8 | 1 | Hz | 1–20 | 5 | 鎖定、NVS |  |
 | 84 | `TLM_HZ_FLIGHT` | 遙測頻率（飛行） | u8 | 1 | Hz | 1–10 | 2 | 鎖定、NVS |  |
+| 85 | `TLM_HZ_IDLE` | 遙測頻率（閒置） | u8 | 1 | Hz | 1–20 | 1 | 鎖定、NVS | IDLE 省電；serial 的 SENSOR 也用這個頻率 |
 
 ### 校準 `cal`（90–119）
 
@@ -116,49 +117,42 @@
 | 99 | `GYRO_BIAS_Y` | 陀螺儀零點 Y | i16 | 1 | LSB | -511–511 | 0 | 鎖定 |  |
 | 100 | `GYRO_BIAS_Z` | 陀螺儀零點 Z | i16 | 1 | LSB | -511–511 | 0 | 鎖定 |  |
 | 101 | `QNH` | 海平面氣壓 | u16 | 0.1 | hPa | 9000–11000 | 10132 | 鎖定、NVS | MCC 依 Open-Meteo 自動填入 |
-| 102 | `VBAT_R_TOP` | 分壓上電阻 R3 | u16 | 10 | Ω | 100–65000 | 10000 | 鎖定、NVS、校準 | 預設 100 kΩ，請實測 |
-| 103 | `VBAT_R_BOTTOM` | 分壓下電阻 R6 | u16 | 10 | Ω | 100–65000 | 4700 | 鎖定、NVS、校準 | 預設 47 kΩ，請實測 |
-| 104 | `VBAT_ADC_GAIN` | ADC 比例修正 | u16 | 0.0001 |  | 9000–11000 | 10000 | 鎖定、NVS、校準 |  |
-| 105 | `VBAT_ADC_OFS` | ADC 偏移修正 | i16 | 1 | mV | -500–500 | 0 | 鎖定、NVS、校準 |  |
+| 106 | `VBAT_K` | 電壓換算斜率 k | u16 | 0.0001 |  | 20000–45000 | 31277 | 鎖定、NVS、校準 | vbat = k × 腳位電壓 + b；預設為分壓 (100k+47k)/47k，用「電池電壓校準」或直接輸入 |
+| 107 | `VBAT_B` | 電壓換算截距 b | i16 | 1 | mV | -2000–2000 | 0 | 鎖定、NVS | 單點校準不改 b；兩點以上（腳位差 ≥ 100 mV）才一起算 |
 
 ### 系統 `sys`（120–139）
 
 | ID | Name | 中文 | Type | Scale | Unit | Range | Default | Flags | Note |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | 120 | `BUZZER_ENABLE` | 蜂鳴器開關 | bool | 1 |  | 0–1 | 1 | 鎖定、NVS |  |
-| 121 | `SLEEP_WAKE_S` | 休眠喚醒間隔 | u16 | 1 | s | 2–3600 | 10 | 鎖定、NVS | 一般休眠時多久醒來檢查一次 |
 | 122 | `VBAT_CAUTION_MV` | 電池低電壓警告 | u16 | 1 | mV | 6000–8400 | 7000 | 鎖定、NVS |  |
 | 123 | `VBAT_WARNING_MV` | 電池危險電壓 | u16 | 1 | mV | 6000–8400 | 6600 | 鎖定、NVS |  |
 
 ## 4. Commands
 
-| ID | Name | 中文 | 密碼＋確認碼 | States | Args | Reply | Note |
+| ID | Name | 中文 | 任務密碼 | States | Args | Reply | Note |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `0x01` | `HELLO` | 宣告 MCC |  | 全部 | `protocol_version` u16 | `is_mcc` bool | WiFi 上第一個通過的成為 MCC，其餘視為 viewer；之後航電送 HEADER → PARAM_DUMP → STATUS |
+| `0x01` | `HELLO` | 握手 |  | 全部 | `protocol_version` u16、`unix_ms` u64 | `is_mcc` bool、`protocol_version` u16、`state` enum:state、`purpose` enum:purpose、`mission_created` u64、`device_name` str8、`mission_name` str8 | 地面站掃描 serial 與連線時送出；WiFi 上第一個成為 MCC，其餘視為 viewer。回傳裝置與任務資訊（沒有任務時 mission_created = 0）；之後航電送 HEADER → PARAM_DUMP → STATUS。unix_ms ≠ 0 且為本次開機第一次時寫一筆 TIME_SYNC。serial 上 HELLO 不算連線，開始送 HEARTBEAT 才算 |
 | `0x02` | `GET_ALL` | 讀取全部參數 |  | 全部 |  |  | 回 ACK 後送 PARAM_DUMP |
-| `0x03` | `SET_PARAM` | 修改參數 |  | 全部 | `param_id` u8、`value` i32 |  | confirm 參數需密碼＋確認碼 |
+| `0x03` | `SET_PARAM` | 修改參數 |  | 全部 | `param_id` u8、`value` i32 |  | password 參數需任務密碼 |
 | `0x04` | `PARAM_DEFAULT` | 恢復預設參數 | ✓ | IDLE、STANDBY |  |  | 恢復前的參數另存為「上次的參數」 |
 | `0x05` | `PARAM_LAST` | 載入上次參數 |  | IDLE、STANDBY |  |  | 載入最近一次 PARAM_DEFAULT 前的參數；沒有就不變 |
-| `0x10` | `MISSION_NEW` | 建立任務 |  | IDLE | `unix_ms` u64、`utc_offset_min` i16、`purpose` enum:purpose、`param_source` enum:param_source | `file_name` str8 | 新任務的密碼放在 CMD.password（不可為 0）；之後用 MISSION_INFO 補上文字 |
+| `0x10` | `MISSION_NEW` | 建立任務 |  | IDLE | `unix_ms` u64、`utc_offset_min` i16、`purpose` enum:purpose、`param_source` enum:param_source | `file_name` str8 | 新任務的密碼放在 CMD.password（不可為 0）；purpose = HIL 時整個任務為 HIL 模式，SIL 不接受；檔名重複回 BUSY（地面站加 1 s 重試）；之後用 MISSION_INFO 補上文字 |
 | `0x13` | `MISSION_INFO` | 任務文字 |  | IDLE、STANDBY | `field` enum:text_field、`text` str8 |  | 每次一項；寫成一筆 HEADER_TEXT；必須已有任務 |
-| `0x11` | `MISSION_END` | 結束任務 | ✓ | STANDBY、ARMED、BOOST、COAST、APOGEE、DESCENT_FREEFALL、DESCENT_CHUTE、LANDED、RECOVERED |  |  |  |
-| `0x12` | `TIME_SYNC` | 同步電腦時間 |  | 全部 | `unix_ms` u64 |  |  |
+| `0x11` | `MISSION_END` | 結束任務 | ✓ | STANDBY、ARMED、BOOST、COAST、APOGEE、DESCENT_FREEFALL、DESCENT_CHUTE、LANDED、RECOVERED |  |  | → COMPLETE；地面站接著下載任務檔並送 MISSION_DONE |
+| `0x15` | `MISSION_DONE` | 確認任務檔 | ✓ | COMPLETE | `size` u32、`crc32` u32、`keep` bool |  | 地面站下載並檢查完成後送出；大小與 CRC32（zlib）都相同才刪除任務檔（否則 MISMATCH）；keep = 1 不比對、檔案留在 SD 卡。之後寫一行裝置紀錄（history.jsonl）→ IDLE |
+| `0x14` | `MISSION_PASSWORD` | 修改任務密碼 |  | STANDBY、ARMED、BOOST、COAST、APOGEE、DESCENT_FREEFALL、DESCENT_CHUTE、LANDED、RECOVERED、COMPLETE |  |  | 忘記密碼用；不檢查舊密碼，新密碼放在 CMD.password（不可為 0）；寫入 NVS 並記錄 PASSWORD_CHANGED |
 | `0x20` | `ARM` | 進入待射 | ✓ | STANDBY |  |  | 需 IMU、氣壓計、SD 正常（HIL 時不檢查感測器） |
 | `0x21` | `DISARM` | 解除待射 |  | ARMED |  |  |  |
 | `0x22` | `NOGO` | 中止 |  | ARMED |  |  | 立即生效，不需確認 |
 | `0x23` | `TEST_FIRE` | 測試點火 | ✓ | STANDBY |  |  | 離架插銷必須已拔出（否則 SAFETY）；不需 RECOVERY_ENABLE；持續 PYRO_FIRE_MS |
-| `0x24` | `REQUEST_CONFIRM` | 索取確認碼 |  | 全部 | `for_cmd` u8 | `code` u32 | 6 位數，30 s 有效、只能用一次、只對 for_cmd 有效 |
 | `0x30` | `FILE_LIST` | 檔案清單 |  | IDLE、STANDBY、LANDED、RECOVERED、COMPLETE | `start` u8 | `total` u8、`entries` list: size u32 + name str8，放得下幾筆就幾筆 |  |
 | `0x31` | `FILE_GET` | 下載檔案 |  | IDLE、STANDBY、LANDED、RECOVERED、COMPLETE | `offset` u32、`name` str8 | `size` u32 | 之後連續送 FILE_CHUNK 給發出指令的連線；WiFi 也可用 HTTP GET /files/<name> |
 | `0x32` | `FILE_STOP` | 停止下載 |  | 全部 |  |  |  |
-| `0x40` | `SLEEP` | 休眠 |  | IDLE、STANDBY |  |  |  |
-| `0x41` | `SLEEP_TIMED` | 定時休眠 | ✓ | IDLE、STANDBY | `seconds` u32 |  |  |
 | `0x42` | `REBOOT` | 重新開機 | ✓ | IDLE、STANDBY、LANDED、RECOVERED、COMPLETE |  |  |  |
 | `0x50` | `CAL_GYRO` | 陀螺儀零點校正 |  | IDLE、STANDBY |  | `gx` i16、`gy` i16、`gz` i16 | 須靜止，取 1 s 平均 |
 | `0x51` | `CAL_ACC_SAMPLE` | 加速度計取樣 |  | IDLE、STANDBY | `face` enum:axis | `ax` i16、`ay` i16、`az` i16 | 六面校準精靈每一面呼叫一次，回傳 1 s 原始平均值 |
-| `0x52` | `CAL_VBAT_SAMPLE` | 電壓取樣 |  | IDLE、STANDBY |  | `pin_mv` u16、`vbat_mv` u16 | pin_mv 為未修正的 ADC 腳位電壓，MCC 計算修正係數 |
-| `0x60` | `HIL_START` | 開始硬體模擬 | ✓ | STANDBY |  |  | 感測器改用注入數據，離架只靠加速度判斷；點火仍需實體插銷已拔出＋RECOVERY_ENABLE；之後仍需 ARM |
-| `0x61` | `HIL_STOP` | 停止硬體模擬 |  | 全部 |  |  | 回到 LIVE；ARMED..RECOVERED 時回到 STANDBY |
+| `0x52` | `CAL_VBAT_SAMPLE` | 電壓取樣 |  | IDLE、STANDBY |  | `pin_mv` u16、`vbat_mv` u16 | pin_mv 為 ADC 腳位電壓（8 次平均），vbat_mv 為目前 k、b 換算結果；MCC 用 pin_mv 與電表讀值算 k、b |
 
 ## 5. Events
 
@@ -169,7 +163,7 @@
 | 3 | `LINK_CHANGE` | 連線改變 | link id |
 | 4 | `ERROR` | 錯誤 | 錯誤碼 |
 | 5 | `RECOVERY_FIRE` | 回收點火 | 點火持續時間 ms |
-| 6 | `RECOVERY_WOULD_FIRE` | 應點火未點火 | 未滿足的保險 bit mask：bit0 實體插銷未拔出、bit1 RECOVERY_ENABLE 關閉（bit2 已刪除） |
+| 6 | `RECOVERY_WOULD_FIRE` | 應點火未點火 | 未滿足的保險 bit mask：bit0 實體插銷未拔出（HIL 任務不檢查）、bit1 RECOVERY_ENABLE 關閉（bit2 已刪除） |
 | 7 | `TEST_FIRE` | 測試點火 | 點火持續時間 ms |
 | 8 | `NOGO` | 中止 | 0 NO-GO、1 DISARM |
 | 9 | `GROUND_ZERO` | 地面歸零 | 地面氣壓 Pa |
@@ -178,11 +172,13 @@
 | 12 | `MISSION_START` | 任務開始 | 0 |
 | 13 | `MISSION_END` | 任務結束 | 結束檢查 bit mask：bit0 RECOVERY 腳為 LOW、bit1 SD 寫入成功、bit2 檔案 CRC 全部正確 |
 | 14 | `BACKUP_TIMER` | 備援計時器觸發 | 觸發時間 ms（BOOST 起算） |
-| 15 | `HIL_START` | 硬體模擬開始 | 0 |
-| 16 | `HIL_STOP` | 硬體模擬結束 | 0 |
+| 15 | `HIL_START` | HIL 任務開始 | 0 |
 | 17 | `MCC_CLAIM` | MCC 身分取得 | link id |
 | 18 | `FLIGHT_RESUMED` | 重開機後恢復飛行狀態 | 恢復的狀態 id |
 | 19 | `APOGEE_ALT` | 最高高度 | 最高高度 cm（相對地面） |
+| 20 | `PASSWORD_CHANGED` | 任務密碼已修改 | 0 |
+| 21 | `MISSION_DONE` | 任務檔已確認 | 0 比對相符並刪除、1 保留在 SD 卡（keep） |
+| 22 | `WIFI` | WiFi 開關 | 0 關閉（serial 連線中或 HIL 任務）、1 開啟 |
 
 ## 6. Errors
 
@@ -222,7 +218,7 @@ u16 = `[domain 4 bit][severity 2 bit][code 10 bit]`
 | ID | Name | 中文 | 說明 | 離開條件 |
 | :--- | :--- | :--- | :--- | :--- |
 | 0 | `IDLE` | 閒置 | 沒有任務，只等待建立任務（有線或無線） | 建立任務 → STANDBY |
-| 1 | `STANDBY` | 待發 | 有任務、等待上架；可設定參數、校準、測試點火 | ARM＋密碼＋確認碼 → ARMED |
+| 1 | `STANDBY` | 待發 | 有任務、等待上架；可設定參數、校準、測試點火 | ARM＋任務密碼 → ARMED |
 | 2 | `ARMED` | 待射 | 隨時可發射，參數全部鎖定 | 軸向比力超過 LAUNCH_ACC_MG 持續 LAUNCH_HOLD_MS → BOOST；NO-GO / DISARM → STANDBY |
 | 3 | `BOOST` | 動力飛行 | 馬達推進中；備援計時器從這裡開始 | 軸向比力低於 BURNOUT_ACC_MG 持續 BURNOUT_HOLD_MS → COAST |
 | 4 | `COAST` | 慣性爬升 | 推進結束，仍在上升 | BOOST 後 APOGEE_LOCKOUT_MS 起，高度比最高點低 APOGEE_DROP_CM 持續 APOGEE_HOLD_MS；或備援計時器 APOGEE_PREDICT_MS＋BACKUP_DELAY_MS → APOGEE |
@@ -231,14 +227,14 @@ u16 = `[domain 4 bit][severity 2 bit][code 10 bit]`
 | 7 | `DESCENT_CHUTE` | 下降：開傘 | 下降速率在開傘範圍內（遲滯 CHUTE_HYST_CMS） | 下降速率回升 → DESCENT_FREEFALL；高度變化小於 LANDED_ALT_CM 且加速度與 1 g 差小於 LANDED_ACC_TOL_MG 持續 LANDED_HOLD_MS → LANDED |
 | 8 | `LANDED` | 落地 | 高度不再變化，加速度只剩重力 | 加速度與 1 g 差超過 RECOVERED_ACC_MG（被拿起） → RECOVERED |
 | 9 | `RECOVERED` | 已回收 | 落地後被拿起 | 結束任務 → COMPLETE |
-| 10 | `COMPLETE` | 任務結束 | 收到結束任務指令（任何任務狀態皆可），關檔檢查 | 數秒後 → IDLE |
+| 10 | `COMPLETE` | 任務結束 | 收到結束任務指令（任何任務狀態皆可）；關檔、檢查 CRC，等待地面站下載 | MISSION_DONE（地面站比對大小與 CRC32 後送出）→ 刪除任務檔、寫入裝置紀錄 → IDLE |
 
 ### `mode`
 
 | ID | Name | 中文 |
 | :--- | :--- | :--- |
 | 0 | `LIVE` | 實測 |
-| 1 | `HIL` | 硬體模擬 |
+| 1 | `HIL` | 硬體迴路模擬 |
 
 ### `link`
 
@@ -250,12 +246,12 @@ u16 = `[domain 4 bit][severity 2 bit][code 10 bit]`
 
 ### `purpose`
 
-| ID | Name | 中文 |
-| :--- | :--- | :--- |
-| 0 | `TEST` | 測試 |
-| 1 | `FLIGHT` | 飛行 |
-| 2 | `SIM` | 模擬 |
-| 3 | `OTHER` | 其他 |
+| ID | Name | 中文 | 說明 |
+| :--- | :--- | :--- | :--- |
+| 1 | `FLIGHT` | 實際飛行 | 正式發射 |
+| 0 | `TEST` | 實際測試 | 與正式任務相同，數據另外分類 |
+| 4 | `HIL` | 硬體迴路模擬 | 航電改用地面站注入的感測器數據（mode = HIL） |
+| 5 | `SIL` | 軟體迴路模擬 | 只在地面站執行（不送到航電） |
 
 ### `text_field`
 
@@ -264,6 +260,7 @@ u16 = `[domain 4 bit][severity 2 bit][code 10 bit]`
 | 0 | `MISSION_NAME` | 任務名稱 |
 | 1 | `LOCATION` | 地點 |
 | 4 | `LEAD` | 負責人 |
+| 5 | `DEVICE_NAME` | 裝置名稱 |
 
 ### `param_source`
 
@@ -311,7 +308,6 @@ u16 = `[domain 4 bit][severity 2 bit][code 10 bit]`
 | :--- | :--- | :--- |
 | 0 | `OK` | 成功 |
 | 1 | `DENIED` | 密碼錯誤，或觀眾送出指令 |
-| 2 | `BAD_CONFIRM` | 確認碼錯誤或過期 |
 | 3 | `LOCKED` | 參數已鎖定（ARMED 之後） |
 | 4 | `OUT_OF_RANGE` | 超出範圍 |
 | 5 | `BAD_STATE` | 目前狀態不允許 |
@@ -320,3 +316,4 @@ u16 = `[domain 4 bit][severity 2 bit][code 10 bit]`
 | 8 | `SAFETY` | 安全條件未滿足（例如離架插銷未拔出） |
 | 9 | `NOT_STILL` | 未靜止，無法校準 |
 | 10 | `NO_SD` | SD 卡無法使用 |
+| 11 | `MISMATCH` | 檔案大小或 CRC32 與航電不符 |

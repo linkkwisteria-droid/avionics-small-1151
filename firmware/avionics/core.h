@@ -14,8 +14,9 @@ struct Sample {           // 感測器原始值，與 SENSOR record 相同
 };
 
 volatile uint8_t g_state = STATE_IDLE;  // 寫入：flight task（setState）
-volatile uint8_t g_mode = MODE_LIVE;    // 寫入：link task（HIL_START / HIL_STOP）
+volatile uint8_t g_mode = MODE_LIVE;    // 寫入：建立任務（HIL 任務 = MODE_HIL）、開機續寫、任務結束
 volatile bool g_imuOk, g_baroOk, g_sdOk, g_wifiOn, g_logOpen, g_logging, g_nogoLatched;
+// g_logging = SENSOR 正在寫入 SD（飛行段：BOOST 前 PRETRIGGER_MS 到 LANDED 後 POSTLAND_LOG_MS）
 volatile bool g_liftoffPulled;          // 實體離架插銷（debounce 後）
 volatile bool g_ledLift, g_ledStat;     // LED 目前輸出
 volatile bool g_pyroOn, g_pyroDone;     // 點火輸出中 / 本次飛行已做過點火決定
@@ -70,6 +71,15 @@ bool frameValid(const uint8_t* f, size_t avail) {  // f[0] 為 SYNC
 }
 
 uint32_t frameTime(const uint8_t* f) { uint32_t t; memcpy(&t, f + 3, 4); return t; }
+
+uint32_t crc32Update(uint32_t c, const uint8_t* d, size_t n) {   // CRC-32（同 zlib.crc32，可分段接續）
+  c = ~c;
+  while (n--) {
+    c ^= *d++;
+    for (uint8_t i = 0; i < 8; i++) c = (c >> 1) ^ (0xEDB88320u & -(c & 1));
+  }
+  return ~c;
+}
 
 struct Parser {             // byte stream → 完整 record（serial、WebSocket 共用）
   uint8_t buf[FRAME_MAX];

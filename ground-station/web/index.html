@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>地面站 — 大廳</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="pages.css">
+</head>
+<body class="page">
+<div class="ptitle">地面站 GROUND STATION</div>
+<div class="psub">NCKU ISP · 115-1 小火箭公版航電 AVIONICS-SMALL-1151</div>
+<div class="rooms">
+  <a class="room" href="/fcr">
+    <svg viewBox="0 0 300 150"><rect x="20" y="10" width="260" height="80" fill="var(--A)"/><rect x="28" y="18" width="70" height="64" fill="var(--B)"/>
+      <rect x="104" y="18" width="98" height="30" fill="var(--B)"/><rect x="104" y="52" width="98" height="30" fill="var(--B)"/><rect x="208" y="18" width="64" height="64" fill="var(--B)"/>
+      <polygon points="40,104 260,104 280,140 20,140" fill="var(--A)"/><circle cx="130" cy="122" r="7" fill="var(--amber)"/><circle cx="170" cy="122" r="7" fill="var(--red)"/></svg>
+    <b>飛行控制室</b><span>FLIGHT CONTROL ROOM · MCC</span>
+    <p>連線航電、建立任務（實際飛行 / 實際測試 / HIL / SIL）、即時監控、ARM 與結束任務。未連線時自動尋找航電。</p>
+  </a>
+  <a class="room" href="/archive">
+    <svg viewBox="0 0 300 150"><rect x="110" y="14" width="80" height="54" fill="var(--D)" stroke="var(--k5)" stroke-width="3"/><rect x="144" y="68" width="12" height="12" fill="var(--k4)"/>
+      <rect x="30" y="80" width="240" height="12" fill="var(--A)"/>
+      <g fill="var(--B)" stroke="var(--k5)" stroke-width="2"><rect x="40" y="96" width="50" height="22"/><rect x="40" y="120" width="50" height="22"/><rect x="210" y="96" width="50" height="22"/><rect x="210" y="120" width="50" height="22"/></g></svg>
+    <b>任務檔案室</b><span>MISSION &amp; DATA ARCHIVE</span>
+    <p>4 類任務的原始檔與 CSV / JSON、移動與重新命名、回放；OpenRocket 模擬的轉換與比對圖。</p>
+  </a>
+</div>
+<div class="lobby-foot" id="foot"></div>
+<script src="shared.js"></script>
+<script>
+http("counts").then((r) => { if (r.counts) $("#foot").textContent = Object.entries(r.counts).map(([k, n]) => `${k} ${n}`).join("　·　") + "　個任務"; });
+</script>
+</body>
+</html>

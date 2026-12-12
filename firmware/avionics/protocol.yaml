@@ -20,8 +20,21 @@
 # v4（2026-12-09）：取消權限分級：刪除 level / role 列舉、CMD.operator、PARAM.operator、
 #                   HEADER.auth_enabled、HEADER_TEXT.role；text_field 2、3（指揮組、操作員）刪除，
 #                   新增 4 LEAD；confirm 的指令與參數需要任務密碼＋確認碼。
+# v5（2026-12-10）：取消確認碼：刪除 CMD.confirm、REQUEST_CONFIRM（0x24）、ack_result BAD_CONFIRM（2）；
+#                   旗標 confirm 改名為 password（危險指令與參數只需要任務密碼）；
+#                   新增 MISSION_PASSWORD（0x14，忘記密碼時直接設定新密碼）與事件 PASSWORD_CHANGED（20）；
+#                   飛行邏輯預設值依 OpenRocket 模擬修正（2026-12-09_sim-deploy-delay）。
+# v6（2026-12-10）：電池電壓改用一個線性轉換函數 vbat = k × pin + b：刪除參數 102–105
+#                   （分壓電阻與 ADC 修正），新增 VBAT_K（106）、VBAT_B（107）。
+# v7（2026-12-12）：SD 只記錄飛行段感測器（BOOST 前 PRETRIGGER_MS 到 LANDED 後 POSTLAND_LOG_MS）：刪除 LOG_ENABLE（60）、
+#                   ARMED_LOG_HZ（67），新增 POSTLAND_LOG_MS（71）；取消休眠：刪除 SLEEP_WAKE_S（121）、SLEEP（0x40）、
+#                   SLEEP_TIMED（0x41）；HIL 改為任務類型：刪除 HIL_START（0x60）、HIL_STOP（0x61）、事件 HIL_STOP（16）；
+#                   purpose 改為 4 類（實際飛行、實際測試、HIL、SIL），刪除 SIM（2）、OTHER（3）；
+#                   HELLO 帶電腦時間並回傳裝置資訊，刪除指令 TIME_SYNC（0x12）；新增 MISSION_DONE（0x15）、
+#                   ack_result MISMATCH（11）、text_field DEVICE_NAME（5）、STATUS.flags WIFI_ON（bit14）、
+#                   事件 MISSION_DONE（21）、WIFI（22）、參數 TLM_HZ_IDLE（85）；新增 network（固定 IP）。
 
-version: 4
+version: 7
 endian: little
 sync: 0xA5
 crc: CRC-16/CCITT-FALSE        # 計算範圍：TYPE..PAYLOAD；poly 0x1021、init 0xFFFF
@@ -29,9 +42,24 @@ serial_baud: 921600            # 編譯時設定，不是參數
 
 # 已刪除、不可再使用的編號（產生器會檢查）。STATUS.flags 刪除的位元在 bits 中以 null 保留位置。
 retired:
-  params: [80]                 # WIFI_ENABLE（v3）
+  params: [80, 102, 103, 104, 105, 60, 67, 121]   # WIFI_ENABLE（v3）；VBAT_R_TOP、VBAT_R_BOTTOM、VBAT_ADC_GAIN、VBAT_ADC_OFS（v6）；LOG_ENABLE、ARMED_LOG_HZ、SLEEP_WAKE_S（v7）
+  commands: [0x24, 0x12, 0x40, 0x41, 0x60, 0x61]  # REQUEST_CONFIRM（v5）；TIME_SYNC、SLEEP、SLEEP_TIMED、HIL_START、HIL_STOP（v7）
+  events: [16]                 # HIL_STOP（v7）
   enums:
     text_field: [2, 3]         # COMMANDER、OPERATOR（v4）
+    ack_result: [2]            # BAD_CONFIRM（v5）
+    purpose: [2, 3]            # SIM、OTHER（v7）
+
+# ---------------------------------------------------------------------------
+# Network：WiFi AP 的固定位址（韌體與地面站都由此產生，不在 config.h 設定）
+#   SSID = config.h 的 DEVICE_NAME，密碼 = config.h 的 WIFI_PASSWORD
+# ---------------------------------------------------------------------------
+network:
+  ap_ip: 192.168.4.1           # 熱點閘道，也是觀眾網頁與 WebSocket 的位址
+  http_port: 80                # 觀眾網頁、/files、captive portal
+  ws_port: 81                  # WebSocket（binary record）
+  heartbeat_ms: 1000           # MCC 心跳週期（serial 與 WiFi）
+  link_timeout_ms: 3000        # 多久沒收到心跳視為斷線；serial 斷線後再等這麼久才開 WiFi
 
 # ---------------------------------------------------------------------------
 # Sensors：感測器設定（依 datasheet 選定）。
@@ -66,7 +94,7 @@ sensors:
 enums:
   state:                       # FSM 狀態，u8
     - {id: 0,  name: IDLE,             zh: 閒置,           note: 沒有任務，只等待建立任務（有線或無線）, exit: 建立任務 → STANDBY}
-    - {id: 1,  name: STANDBY,          zh: 待發,           note: 有任務、等待上架；可設定參數、校準、測試點火, exit: ARM＋密碼＋確認碼 → ARMED}
+    - {id: 1,  name: STANDBY,          zh: 待發,           note: 有任務、等待上架；可設定參數、校準、測試點火, exit: ARM＋任務密碼 → ARMED}
     - {id: 2,  name: ARMED,            zh: 待射,           note: 隨時可發射，參數全部鎖定, exit: 軸向比力超過 LAUNCH_ACC_MG 持續 LAUNCH_HOLD_MS → BOOST；NO-GO / DISARM → STANDBY}
     - {id: 3,  name: BOOST,            zh: 動力飛行,       note: 馬達推進中；備援計時器從這裡開始, exit: 軸向比力低於 BURNOUT_ACC_MG 持續 BURNOUT_HOLD_MS → COAST}
     - {id: 4,  name: COAST,            zh: 慣性爬升,       note: 推進結束，仍在上升, exit: BOOST 後 APOGEE_LOCKOUT_MS 起，高度比最高點低 APOGEE_DROP_CM 持續 APOGEE_HOLD_MS；或備援計時器 APOGEE_PREDICT_MS＋BACKUP_DELAY_MS → APOGEE}
@@ -75,22 +103,22 @@ enums:
     - {id: 7,  name: DESCENT_CHUTE,    zh: 下降：開傘,     note: 下降速率在開傘範圍內（遲滯 CHUTE_HYST_CMS）, exit: 下降速率回升 → DESCENT_FREEFALL；高度變化小於 LANDED_ALT_CM 且加速度與 1 g 差小於 LANDED_ACC_TOL_MG 持續 LANDED_HOLD_MS → LANDED}
     - {id: 8,  name: LANDED,           zh: 落地,           note: 高度不再變化，加速度只剩重力, exit: 加速度與 1 g 差超過 RECOVERED_ACC_MG（被拿起） → RECOVERED}
     - {id: 9,  name: RECOVERED,        zh: 已回收,         note: 落地後被拿起, exit: 結束任務 → COMPLETE}
-    - {id: 10, name: COMPLETE,         zh: 任務結束,       note: 收到結束任務指令（任何任務狀態皆可），關檔檢查, exit: 數秒後 → IDLE}
+    - {id: 10, name: COMPLETE,         zh: 任務結束,       note: 收到結束任務指令（任何任務狀態皆可）；關檔、檢查 CRC，等待地面站下載, exit: MISSION_DONE（地面站比對大小與 CRC32 後送出）→ 刪除任務檔、寫入裝置紀錄 → IDLE}
 
   mode:                        # 感測器來源，u8
     - {id: 0, name: LIVE, zh: 實測}
-    - {id: 1, name: HIL,  zh: 硬體模擬}
+    - {id: 1, name: HIL,  zh: 硬體迴路模擬}
 
   link:                        # 指令來源，u8
     - {id: 0, name: NONE,   zh: 無}
     - {id: 1, name: SERIAL, zh: 有線}
     - {id: 2, name: WIFI,   zh: 無線}
 
-  purpose:                     # 任務目的，u8；與 data/ 資料夾一致
-    - {id: 0, name: TEST,   zh: 測試, folder: test}
-    - {id: 1, name: FLIGHT, zh: 飛行, folder: flight}
-    - {id: 2, name: SIM,    zh: 模擬, folder: sim}
-    - {id: 3, name: OTHER,  zh: 其他, folder: test}
+  purpose:                     # 任務類型，u8；與 data/ 的 4 個資料夾一致（2、3 v7 刪除）
+    - {id: 1, name: FLIGHT, zh: 實際飛行,     folder: flight, note: 正式發射}
+    - {id: 0, name: TEST,   zh: 實際測試,     folder: test,   note: 與正式任務相同，數據另外分類}
+    - {id: 4, name: HIL,    zh: 硬體迴路模擬, folder: hil,    note: 航電改用地面站注入的感測器數據（mode = HIL）}
+    - {id: 5, name: SIL,    zh: 軟體迴路模擬, folder: sil,    note: 只在地面站執行（不送到航電）}
 
   text_field:                  # HEADER_TEXT / MISSION_INFO 的文字種類，u8
     prefix: TF
@@ -98,6 +126,7 @@ enums:
       - {id: 0, name: MISSION_NAME, zh: 任務名稱}
       - {id: 1, name: LOCATION,     zh: 地點}
       - {id: 4, name: LEAD,         zh: 負責人}   # 2、3（指揮組、操作員）v4 刪除，不再使用
+      - {id: 5, name: DEVICE_NAME,  zh: 裝置名稱}   # 建立任務時由韌體寫入（config.h DEVICE_NAME）
 
   param_source:                # 建立任務時的參數來源，u8
     prefix: PSRC
@@ -134,7 +163,7 @@ enums:
     values:
       - {id: 0, name: OK,           zh: 成功}
       - {id: 1, name: DENIED,       zh: 密碼錯誤，或觀眾送出指令}
-      - {id: 2, name: BAD_CONFIRM,  zh: 確認碼錯誤或過期}
+      # 2 BAD_CONFIRM（確認碼錯誤）v5 刪除，不再使用
       - {id: 3, name: LOCKED,       zh: 參數已鎖定（ARMED 之後）}
       - {id: 4, name: OUT_OF_RANGE, zh: 超出範圍}
       - {id: 5, name: BAD_STATE,    zh: 目前狀態不允許}
@@ -143,6 +172,7 @@ enums:
       - {id: 8, name: SAFETY,       zh: 安全條件未滿足（例如離架插銷未拔出）}
       - {id: 9, name: NOT_STILL,    zh: 未靜止，無法校準}
       - {id: 10, name: NO_SD,       zh: SD 卡無法使用}
+      - {id: 11, name: MISMATCH,    zh: 檔案大小或 CRC32 與航電不符}
 
 # ---------------------------------------------------------------------------
 # Parameters
@@ -150,7 +180,7 @@ enums:
 #   顯示值 = 原始整數 × scale
 #   lock:  ARMED 之後是否鎖定（ARMED..RECOVERED）
 #   store: nvs = NVS + SD 都存；ram = 每次開機回預設（會頻繁變動的值）
-#   confirm: 危險參數；修改時需要密碼（有任務時）＋確認碼
+#   password: 危險參數；修改時需要任務密碼（有任務時；沒有任務只需在 MCC 按確認）
 #   cal:   校準參數；仍等於預設值時 STATUS.flags.CAL_DEFAULT = 1，ARM 確認頁提醒
 #   widget: switch / knob / slider / input
 # ---------------------------------------------------------------------------
@@ -165,21 +195,21 @@ param_groups:                  # 依編號分段；終端機 `param list <group>
 
 params:
   # --- 安全 ---
-  - {id: 1,  name: RECOVERY_ENABLE,     zh: 回收致能,         type: bool, default: 0,     lock: true, store: nvs, confirm: true, widget: switch, note: 軟體保險；與離架插銷構成雙保險}
+  - {id: 1,  name: RECOVERY_ENABLE,     zh: 回收致能,         type: bool, default: 0,     lock: true, store: nvs, password: true, widget: switch, note: 軟體保險；與離架插銷構成雙保險}
   - {id: 2,  name: PYRO_FIRE_MS,        zh: 點火持續時間,     type: u16,  unit: ms, min: 100, max: 3000, default: 1000, lock: true, store: nvs, widget: slider}
   - {id: 3,  name: PYRO_DELAY_MS,       zh: 點火延遲,         type: u16,  unit: ms, min: 0,   max: 5000, default: 0,    lock: true, store: nvs, widget: slider, note: 進入 APOGEE 後延遲多久點火；點火決定完成前不離開 APOGEE}
   - {id: 4,  name: BACKUP_TIMER_ENABLE, zh: 備援計時器開關,   type: bool, default: 1,     lock: true, store: nvs, widget: switch}
-  - {id: 5,  name: APOGEE_PREDICT_MS,   zh: 預測頂點時間,     type: u16,  unit: ms, min: 1000, max: 60000, default: 8000, lock: true, store: nvs, widget: input, note: 從 BOOST 起算；由 OpenRocket 帶入。假設值}
-  - {id: 6,  name: BACKUP_DELAY_MS,     zh: 備援延遲,         type: u16,  unit: ms, min: 0,   max: 10000, default: 2000, lock: true, store: nvs, widget: slider, note: 備援計時器 = 預測頂點時間 + 備援延遲}
+  - {id: 5,  name: APOGEE_PREDICT_MS,   zh: 預測頂點時間,     type: u16,  unit: ms, min: 1000, max: 60000, default: 3400, lock: true, store: nvs, widget: input, note: 從 BOOST 起算；由 OpenRocket 帶入（2026-12-09 模擬 3443 ms）}
+  - {id: 6,  name: BACKUP_DELAY_MS,     zh: 備援延遲,         type: u16,  unit: ms, min: 0,   max: 10000, default: 1000, lock: true, store: nvs, widget: slider, note: 備援計時器 = 預測頂點時間 + 備援延遲}
 
-  # --- 飛行邏輯（假設值，待 OpenRocket / HIL 修正） ---
-  - {id: 20, name: LAUNCH_ACC_MG,       zh: 發射加速度門檻,   type: u16, unit: mg,   min: 1500, max: 16000, default: 3000, lock: true, store: nvs, widget: slider, note: 軸向比力（含 1 g）}
-  - {id: 21, name: LAUNCH_HOLD_MS,      zh: 發射判定持續時間, type: u16, unit: ms,   min: 20,   max: 1000,  default: 100,  lock: true, store: nvs, widget: slider}
+  # --- 飛行邏輯（v5 依 OpenRocket 2026-12-09_sim-deploy-delay 修正：最大 6.7 g、BOOST→頂點 3.4 s、頂點 44 m；待實機 HIL 再調） ---
+  - {id: 20, name: LAUNCH_ACC_MG,       zh: 發射加速度門檻,   type: u16, unit: mg,   min: 1500, max: 16000, default: 2500, lock: true, store: nvs, widget: slider, note: 軸向比力（含 1 g）}
+  - {id: 21, name: LAUNCH_HOLD_MS,      zh: 發射判定持續時間, type: u16, unit: ms,   min: 20,   max: 1000,  default: 50,   lock: true, store: nvs, widget: slider}
   - {id: 22, name: BURNOUT_ACC_MG,      zh: 燃畢加速度門檻,   type: i16, unit: mg,   min: -2000, max: 2000, default: 500,  lock: true, store: nvs, widget: slider}
   - {id: 23, name: BURNOUT_HOLD_MS,     zh: 燃畢判定持續時間, type: u16, unit: ms,   min: 20,   max: 1000,  default: 100,  lock: true, store: nvs, widget: slider}
-  - {id: 24, name: APOGEE_LOCKOUT_MS,   zh: 頂點判定鎖定時間, type: u16, unit: ms,   min: 0,    max: 30000, default: 1500, lock: true, store: nvs, widget: slider, note: BOOST 起算，這段時間內不判斷頂點}
-  - {id: 25, name: APOGEE_DROP_CM,      zh: 頂點下降門檻,     type: u16, unit: cm,   min: 10,   max: 2000,  default: 150,  lock: true, store: nvs, widget: slider, note: 低於最高高度多少視為過頂點}
-  - {id: 26, name: APOGEE_HOLD_MS,      zh: 頂點判定持續時間, type: u16, unit: ms,   min: 0,    max: 2000,  default: 200,  lock: true, store: nvs, widget: slider}
+  - {id: 24, name: APOGEE_LOCKOUT_MS,   zh: 頂點判定鎖定時間, type: u16, unit: ms,   min: 0,    max: 30000, default: 2000, lock: true, store: nvs, widget: slider, note: BOOST 起算，這段時間內不判斷頂點}
+  - {id: 25, name: APOGEE_DROP_CM,      zh: 頂點下降門檻,     type: u16, unit: cm,   min: 10,   max: 2000,  default: 100,  lock: true, store: nvs, widget: slider, note: 低於最高高度多少視為過頂點}
+  - {id: 26, name: APOGEE_HOLD_MS,      zh: 頂點判定持續時間, type: u16, unit: ms,   min: 0,    max: 2000,  default: 100,  lock: true, store: nvs, widget: slider}
   - {id: 27, name: DESCENT_CONFIRM_CM,  zh: 下降確認門檻,     type: u16, unit: cm,   min: 50,   max: 5000,  default: 300,  lock: true, store: nvs, widget: slider, note: 低於最高高度多少離開 APOGEE}
   - {id: 28, name: CHUTE_SPEED_CMS,     zh: 開傘下降速率門檻, type: u16, unit: cm/s, min: 100,  max: 5000,  default: 1500, lock: true, store: nvs, widget: slider, note: 下降速率低於此值 = DESCENT_CHUTE}
   - {id: 29, name: CHUTE_HYST_CMS,      zh: 開傘判定遲滯,     type: u16, unit: cm/s, min: 0,    max: 1000,  default: 200,  lock: true, store: nvs, widget: slider}
@@ -196,24 +226,24 @@ params:
 
   # --- 取樣與記錄 ---
   # ground = IDLE / STANDBY / LANDED / RECOVERED；armed = ARMED；flight = BOOST..DESCENT
-  # 記錄率 = min(IMU 取樣率, 氣壓取樣率)
-  - {id: 60, name: LOG_ENABLE,          zh: 記錄數據,         type: bool, default: 0,  lock: true, store: nvs, widget: switch, note: ARMED 起強制開啟}
+  # 記錄率 = min(IMU 取樣率, 氣壓取樣率)；SD 只記錄 BOOST 前 PRETRIGGER_MS 到 LANDED 後 POSTLAND_LOG_MS 的 SENSOR
   - {id: 61, name: IMU_HZ_GROUND,       zh: IMU 取樣率（地面）, type: u16, unit: Hz, min: 1,  max: 1000, default: 10,  lock: true, store: nvs, widget: knob}
   - {id: 62, name: BARO_HZ_GROUND,      zh: 氣壓取樣率（地面）, type: u8,  unit: Hz, min: 1,  max: 100,  default: 10,  lock: true, store: nvs, widget: knob}
   - {id: 63, name: IMU_HZ_ARMED,        zh: IMU 取樣率（待射）, type: u16, unit: Hz, min: 10, max: 1000, default: 100, lock: true, store: nvs, widget: knob}
   - {id: 64, name: BARO_HZ_ARMED,       zh: 氣壓取樣率（待射）, type: u8,  unit: Hz, min: 10, max: 100,  default: 50,  lock: true, store: nvs, widget: knob}
   - {id: 65, name: IMU_HZ_FLIGHT,       zh: IMU 取樣率（飛行）, type: u16, unit: Hz, min: 50, max: 1000, default: 200, lock: true, store: nvs, widget: knob}
   - {id: 66, name: BARO_HZ_FLIGHT,      zh: 氣壓取樣率（飛行）, type: u8,  unit: Hz, min: 10, max: 100,  default: 50,  lock: true, store: nvs, widget: knob}
-  - {id: 67, name: ARMED_LOG_HZ,        zh: 待射寫入率,       type: u8,  unit: Hz, min: 1,  max: 50,   default: 1,   lock: true, store: nvs, widget: knob, note: ARMED 時寫入 SD 的降頻數據}
-  - {id: 68, name: PRETRIGGER_MS,       zh: 發射前保留時間,   type: u16, unit: ms, min: 0,  max: 5000, default: 1000, lock: true, store: nvs, widget: slider, note: 實際上限 = 環形緩衝筆數 ÷ 待射記錄率，超過時自動截短}
+  - {id: 68, name: PRETRIGGER_MS,       zh: 發射前保留時間,   type: u16, unit: ms, min: 0,  max: 5000, default: 2000, lock: true, store: nvs, widget: slider, note: ARMED 的數據只進環形緩衝，BOOST 時補寫這一段；實際上限 = 環形緩衝筆數 ÷ 待射記錄率}
+  - {id: 71, name: POSTLAND_LOG_MS,     zh: 落地後記錄時間,   type: u16, unit: ms, min: 0,  max: 30000, default: 3000, lock: true, store: nvs, widget: slider, note: 進入 LANDED 後繼續記錄 SENSOR 多久}
   - {id: 69, name: FLUSH_GROUND_S,      zh: 地面寫入間隔,     type: u8,  unit: s,  min: 5,  max: 60,   default: 20,  lock: true, store: nvs, widget: slider}
   - {id: 70, name: FLUSH_FLIGHT_MS,     zh: 飛行寫入間隔,     type: u16, unit: ms, min: 200, max: 5000, default: 1000, lock: true, store: nvs, widget: slider}
 
   # --- 通訊（WiFi 遙測頻率見 docs/design/04-protocol.md §9） ---
   - {id: 81, name: WIFI_MAX_CLIENTS,    zh: WiFi 最大連線數,  type: u8, min: 1, max: 8, default: 4, lock: true, store: nvs, widget: knob, note: 重開機後生效}
-  - {id: 82, name: TLM_HZ_GROUND,       zh: 遙測頻率（地面）, type: u8, unit: Hz, min: 1, max: 20, default: 10, lock: true, store: nvs, widget: knob}
+  - {id: 82, name: TLM_HZ_GROUND,       zh: 遙測頻率（地面）, type: u8, unit: Hz, min: 1, max: 20, default: 5,  lock: true, store: nvs, widget: knob, note: STANDBY、LANDED、RECOVERED}
   - {id: 83, name: TLM_HZ_ARMED,        zh: 遙測頻率（待射）, type: u8, unit: Hz, min: 1, max: 20, default: 5,  lock: true, store: nvs, widget: knob}
   - {id: 84, name: TLM_HZ_FLIGHT,       zh: 遙測頻率（飛行）, type: u8, unit: Hz, min: 1, max: 10, default: 2,  lock: true, store: nvs, widget: knob}
+  - {id: 85, name: TLM_HZ_IDLE,         zh: 遙測頻率（閒置）, type: u8, unit: Hz, min: 1, max: 20, default: 1,  lock: true, store: nvs, widget: knob, note: IDLE 省電；serial 的 SENSOR 也用這個頻率}
 
   # --- 校準 ---
   - {id: 90, name: IMU_AXIS_UP,         zh: IMU 朝上軸,       type: "enum:axis", default: 2, lock: true, store: nvs, widget: knob, note: 預設 +Y}
@@ -228,14 +258,11 @@ params:
   - {id: 99, name: GYRO_BIAS_Y,         zh: 陀螺儀零點 Y,     type: i16, unit: LSB, min: -511, max: 511, default: 0, lock: true, store: ram, widget: input}
   - {id: 100, name: GYRO_BIAS_Z,        zh: 陀螺儀零點 Z,     type: i16, unit: LSB, min: -511, max: 511, default: 0, lock: true, store: ram, widget: input}
   - {id: 101, name: QNH,                zh: 海平面氣壓,       type: u16, unit: hPa, scale: 0.1, min: 9000, max: 11000, default: 10132, lock: true, store: nvs, widget: input, note: MCC 依 Open-Meteo 自動填入}
-  - {id: 102, name: VBAT_R_TOP,         zh: 分壓上電阻 R3,    type: u16, unit: Ω, scale: 10, min: 100, max: 65000, default: 10000, lock: true, store: nvs, cal: true, widget: input, note: 預設 100 kΩ，請實測}
-  - {id: 103, name: VBAT_R_BOTTOM,      zh: 分壓下電阻 R6,    type: u16, unit: Ω, scale: 10, min: 100, max: 65000, default: 4700,  lock: true, store: nvs, cal: true, widget: input, note: 預設 47 kΩ，請實測}
-  - {id: 104, name: VBAT_ADC_GAIN,      zh: ADC 比例修正,     type: u16, scale: 0.0001, min: 9000, max: 11000, default: 10000, lock: true, store: nvs, cal: true, widget: input}
-  - {id: 105, name: VBAT_ADC_OFS,       zh: ADC 偏移修正,     type: i16, unit: mV, min: -500, max: 500, default: 0, lock: true, store: nvs, cal: true, widget: input}
+  - {id: 106, name: VBAT_K,             zh: 電壓換算斜率 k,   type: u16, scale: 0.0001, min: 20000, max: 45000, default: 31277, lock: true, store: nvs, cal: true, widget: input, note: vbat = k × 腳位電壓 + b；預設為分壓 (100k+47k)/47k，用「電池電壓校準」或直接輸入}
+  - {id: 107, name: VBAT_B,             zh: 電壓換算截距 b,   type: i16, unit: mV, min: -2000, max: 2000, default: 0, lock: true, store: nvs, widget: input, note: 單點校準不改 b；兩點以上（腳位差 ≥ 100 mV）才一起算}
 
   # --- 系統 ---
   - {id: 120, name: BUZZER_ENABLE,      zh: 蜂鳴器開關,       type: bool, default: 1, lock: true, store: nvs, widget: switch}
-  - {id: 121, name: SLEEP_WAKE_S,       zh: 休眠喚醒間隔,     type: u16, unit: s, min: 2, max: 3600, default: 10, lock: true, store: nvs, widget: slider, note: 一般休眠時多久醒來檢查一次}
   - {id: 122, name: VBAT_CAUTION_MV,    zh: 電池低電壓警告,   type: u16, unit: mV, min: 6000, max: 8400, default: 7000, lock: true, store: nvs, widget: input}
   - {id: 123, name: VBAT_WARNING_MV,    zh: 電池危險電壓,     type: u16, unit: mV, min: 6000, max: 8400, default: 6600, lock: true, store: nvs, widget: input}
 
@@ -259,7 +286,7 @@ records:
       - {name: format_version, type: u16, note: = version}
       - {name: mission_created, type: u64, unit: Unix ms}
       - {name: utc_offset_min, type: i16, unit: min, note: 檔名所用的時區（台灣 +480）}
-      - {name: purpose,        type: "enum:purpose"}
+      - {name: purpose,        type: "enum:purpose", note: HIL 任務整個任務都是 mode = HIL}
       - {name: acc_fs_g,       type: u8,  unit: g,   note: sensors.imu.acc_fs_g}
       - {name: gyro_fs_dps,    type: u16, unit: °/s, note: sensors.imu.gyro_fs_dps}
       - {name: imu_dlpf_cfg,   type: u8}
@@ -313,7 +340,7 @@ records:
       - {name: gz, type: i16, unit: LSB}
       - {name: pressure,    type: u32, unit: Pa, scale: 0.00390625, note: Bosch Q24.8}
       - {name: temperature, type: i16, unit: °C, scale: 0.01}
-    note: 原始值（未扣偏移、未轉軸向）。ARMED 時降頻寫入，其餘進環形緩衝，BOOST 時補寫（時間戳可能不依序）
+    note: 原始值（未扣偏移、未轉軸向）。SD 只記錄飛行段：ARMED 進環形緩衝，BOOST 時補寫 PRETRIGGER_MS（時間戳可能不依序）；不寫 SD 時仍送 serial（IDLE 依 TLM_HZ_IDLE）
 
   - id: 0x12
     name: POWER
@@ -323,7 +350,7 @@ records:
     wifi: none
     fields:
       - {name: vbat, type: u16, unit: mV}
-    note: 1 Hz
+    note: 1 Hz（整個任務都寫 SD，量很小）
 
   - id: 0x13
     name: STATUS
@@ -334,7 +361,7 @@ records:
     fields:
       - {name: state, type: "enum:state"}
       - {name: mode,  type: "enum:mode"}
-      - {name: flags, type: u16, bits: [LIFTOFF_PIN, LED_LIFTOFF, LED_STATUS, RECOVERY_OUT, RECOVERY_ENABLE, LOGGING, NOGO_LATCHED, SD_OK, IMU_OK, BARO_OK, null, CAL_DEFAULT, PYRO_DONE, null]}   # null = 已刪除的位元，保留位置（bit10 WIFI_ON、bit13 HIL_LIFTOFF_PIN）
+      - {name: flags, type: u16, bits: [LIFTOFF_PIN, LED_LIFTOFF, LED_STATUS, RECOVERY_OUT, RECOVERY_ENABLE, LOGGING, NOGO_LATCHED, SD_OK, IMU_OK, BARO_OK, null, CAL_DEFAULT, PYRO_DONE, null, WIFI_ON]}   # null = 已刪除的位元，保留位置（bit10 舊 WIFI_ON、bit13 HIL_LIFTOFF_PIN）；LOGGING = SENSOR 正在寫入 SD
     note: 狀態或旗標改變時立即送出（LED 閃爍不觸發）；另以 1 Hz 當心跳與時間戳檢查點
 
   - id: 0x14
@@ -375,6 +402,7 @@ records:
     wifi: mcc
     fields:
       - {name: unix_ms, type: u64}
+    note: 建立任務時，以及每次開機後第一次 HELLO（帶電腦時間）時各一筆；回放用來推算每段開機的電腦時間
 
   # --- 通訊專用（不寫 SD） ---
   - id: 0x80
@@ -386,8 +414,7 @@ records:
     fields:
       - {name: seq,      type: u8,  note: 用來配對 ACK}
       - {name: cmd_id,   type: u8}
-      - {name: password, type: u32, note: 任務密碼雜湊（CRC32）；confirm 指令在有任務時需要，其餘為 0；MISSION_NEW 時為新任務的密碼}
-      - {name: confirm,  type: u32, note: 確認碼，不需要時為 0}
+      - {name: password, type: u32, note: 任務密碼雜湊（CRC32）；password 指令在有任務時需要，其餘為 0；MISSION_NEW / MISSION_PASSWORD 時為新密碼}
       - {name: args,     type: bytes, note: 見 commands.args，最長 240 bytes}
 
   - id: 0x81
@@ -398,7 +425,7 @@ records:
     wifi: none
     fields:
       - {name: link, type: "enum:link"}
-    note: MCC 每秒送一次；3 s 沒收到視為斷線
+    note: MCC 連線期間每 network.heartbeat_ms 送一次；network.link_timeout_ms 沒收到視為斷線。serial 收到心跳 → 關閉 WiFi
 
   - id: 0x82
     name: ACK
@@ -448,35 +475,31 @@ records:
 
 # ---------------------------------------------------------------------------
 # Commands（CMD.cmd_id）
-#   confirm: 危險指令，需要密碼（有任務時）＋確認碼；states: 允許的狀態（省略 = 全部）
+#   password: 危險指令，有任務時需要任務密碼；states: 允許的狀態（省略 = 全部）
 #   args: 依序排列的參數；reply: ACK.data 的內容（省略 = 空）
 # ---------------------------------------------------------------------------
 commands:
-  - {id: 0x01, name: HELLO,          zh: 宣告 MCC,         args: [{protocol_version: u16}], reply: [{is_mcc: bool}], note: WiFi 上第一個通過的成為 MCC，其餘視為 viewer；之後航電送 HEADER → PARAM_DUMP → STATUS}
+  - {id: 0x01, name: HELLO,          zh: 握手,             args: [{protocol_version: u16}, {unix_ms: u64}], reply: [{is_mcc: bool}, {protocol_version: u16}, {state: "enum:state"}, {purpose: "enum:purpose"}, {mission_created: u64}, {device_name: str8}, {mission_name: str8}], note: "地面站掃描 serial 與連線時送出；WiFi 上第一個成為 MCC，其餘視為 viewer。回傳裝置與任務資訊（沒有任務時 mission_created = 0）；之後航電送 HEADER → PARAM_DUMP → STATUS。unix_ms ≠ 0 且為本次開機第一次時寫一筆 TIME_SYNC。serial 上 HELLO 不算連線，開始送 HEARTBEAT 才算"}
   - {id: 0x02, name: GET_ALL,        zh: 讀取全部參數,     note: 回 ACK 後送 PARAM_DUMP}
-  - {id: 0x03, name: SET_PARAM,      zh: 修改參數,         args: [{param_id: u8}, {value: i32}], note: confirm 參數需密碼＋確認碼}
-  - {id: 0x04, name: PARAM_DEFAULT,  zh: 恢復預設參數,     confirm: true, states: [IDLE, STANDBY], note: 恢復前的參數另存為「上次的參數」}
+  - {id: 0x03, name: SET_PARAM,      zh: 修改參數,         args: [{param_id: u8}, {value: i32}], note: password 參數需任務密碼}
+  - {id: 0x04, name: PARAM_DEFAULT,  zh: 恢復預設參數,     password: true, states: [IDLE, STANDBY], note: 恢復前的參數另存為「上次的參數」}
   - {id: 0x05, name: PARAM_LAST,     zh: 載入上次參數,     states: [IDLE, STANDBY], note: 載入最近一次 PARAM_DEFAULT 前的參數；沒有就不變}
-  - {id: 0x10, name: MISSION_NEW,    zh: 建立任務,         states: [IDLE], args: [{unix_ms: u64}, {utc_offset_min: i16}, {purpose: "enum:purpose"}, {param_source: "enum:param_source"}], reply: [{file_name: str8}], note: 新任務的密碼放在 CMD.password（不可為 0）；之後用 MISSION_INFO 補上文字}
+  - {id: 0x10, name: MISSION_NEW,    zh: 建立任務,         states: [IDLE], args: [{unix_ms: u64}, {utc_offset_min: i16}, {purpose: "enum:purpose"}, {param_source: "enum:param_source"}], reply: [{file_name: str8}], note: 新任務的密碼放在 CMD.password（不可為 0）；purpose = HIL 時整個任務為 HIL 模式，SIL 不接受；檔名重複回 BUSY（地面站加 1 s 重試）；之後用 MISSION_INFO 補上文字}
   - {id: 0x13, name: MISSION_INFO,   zh: 任務文字,         states: [IDLE, STANDBY], args: [{field: "enum:text_field"}, {text: str8}], note: 每次一項；寫成一筆 HEADER_TEXT；必須已有任務}
-  - {id: 0x11, name: MISSION_END,    zh: 結束任務,         confirm: true, states: [STANDBY, ARMED, BOOST, COAST, APOGEE, DESCENT_FREEFALL, DESCENT_CHUTE, LANDED, RECOVERED]}
-  - {id: 0x12, name: TIME_SYNC,      zh: 同步電腦時間,     args: [{unix_ms: u64}]}
-  - {id: 0x20, name: ARM,            zh: 進入待射,         confirm: true, states: [STANDBY], note: 需 IMU、氣壓計、SD 正常（HIL 時不檢查感測器）}
+  - {id: 0x11, name: MISSION_END,    zh: 結束任務,         password: true, states: [STANDBY, ARMED, BOOST, COAST, APOGEE, DESCENT_FREEFALL, DESCENT_CHUTE, LANDED, RECOVERED], note: → COMPLETE；地面站接著下載任務檔並送 MISSION_DONE}
+  - {id: 0x15, name: MISSION_DONE,   zh: 確認任務檔,       password: true, states: [COMPLETE], args: [{size: u32}, {crc32: u32}, {keep: bool}], note: "地面站下載並檢查完成後送出；大小與 CRC32（zlib）都相同才刪除任務檔（否則 MISMATCH）；keep = 1 不比對、檔案留在 SD 卡。之後寫一行裝置紀錄（history.jsonl）→ IDLE"}
+  - {id: 0x14, name: MISSION_PASSWORD, zh: 修改任務密碼,  states: [STANDBY, ARMED, BOOST, COAST, APOGEE, DESCENT_FREEFALL, DESCENT_CHUTE, LANDED, RECOVERED, COMPLETE], note: 忘記密碼用；不檢查舊密碼，新密碼放在 CMD.password（不可為 0）；寫入 NVS 並記錄 PASSWORD_CHANGED}
+  - {id: 0x20, name: ARM,            zh: 進入待射,         password: true, states: [STANDBY], note: 需 IMU、氣壓計、SD 正常（HIL 時不檢查感測器）}
   - {id: 0x21, name: DISARM,         zh: 解除待射,         states: [ARMED]}
   - {id: 0x22, name: NOGO,           zh: 中止,             states: [ARMED], note: 立即生效，不需確認}
-  - {id: 0x23, name: TEST_FIRE,      zh: 測試點火,         confirm: true, states: [STANDBY], note: 離架插銷必須已拔出（否則 SAFETY）；不需 RECOVERY_ENABLE；持續 PYRO_FIRE_MS}
-  - {id: 0x24, name: REQUEST_CONFIRM, zh: 索取確認碼,      args: [{for_cmd: u8}], reply: [{code: u32}], note: 6 位數，30 s 有效、只能用一次、只對 for_cmd 有效}
+  - {id: 0x23, name: TEST_FIRE,      zh: 測試點火,         password: true, states: [STANDBY], note: 離架插銷必須已拔出（否則 SAFETY）；不需 RECOVERY_ENABLE；持續 PYRO_FIRE_MS}
   - {id: 0x30, name: FILE_LIST,      zh: 檔案清單,         states: [IDLE, STANDBY, LANDED, RECOVERED, COMPLETE], args: [{start: u8}], reply: [{total: u8}, {entries: "list: size u32 + name str8，放得下幾筆就幾筆"}]}
   - {id: 0x31, name: FILE_GET,       zh: 下載檔案,         states: [IDLE, STANDBY, LANDED, RECOVERED, COMPLETE], args: [{offset: u32}, {name: str8}], reply: [{size: u32}], note: 之後連續送 FILE_CHUNK 給發出指令的連線；WiFi 也可用 HTTP GET /files/<name>}
   - {id: 0x32, name: FILE_STOP,      zh: 停止下載}
-  - {id: 0x40, name: SLEEP,          zh: 休眠,             states: [IDLE, STANDBY]}
-  - {id: 0x41, name: SLEEP_TIMED,    zh: 定時休眠,         confirm: true, states: [IDLE, STANDBY], args: [{seconds: u32}]}
-  - {id: 0x42, name: REBOOT,         zh: 重新開機,         confirm: true, states: [IDLE, STANDBY, LANDED, RECOVERED, COMPLETE]}
+  - {id: 0x42, name: REBOOT,         zh: 重新開機,         password: true, states: [IDLE, STANDBY, LANDED, RECOVERED, COMPLETE]}
   - {id: 0x50, name: CAL_GYRO,       zh: 陀螺儀零點校正,   states: [IDLE, STANDBY], reply: [{gx: i16}, {gy: i16}, {gz: i16}], note: 須靜止，取 1 s 平均}
   - {id: 0x51, name: CAL_ACC_SAMPLE, zh: 加速度計取樣,     states: [IDLE, STANDBY], args: [{face: "enum:axis"}], reply: [{ax: i16}, {ay: i16}, {az: i16}], note: 六面校準精靈每一面呼叫一次，回傳 1 s 原始平均值}
-  - {id: 0x52, name: CAL_VBAT_SAMPLE, zh: 電壓取樣,        states: [IDLE, STANDBY], reply: [{pin_mv: u16}, {vbat_mv: u16}], note: pin_mv 為未修正的 ADC 腳位電壓，MCC 計算修正係數}
-  - {id: 0x60, name: HIL_START,      zh: 開始硬體模擬,     confirm: true, states: [STANDBY], note: 感測器改用注入數據，離架只靠加速度判斷；點火仍需實體插銷已拔出＋RECOVERY_ENABLE；之後仍需 ARM}
-  - {id: 0x61, name: HIL_STOP,       zh: 停止硬體模擬,     note: 回到 LIVE；ARMED..RECOVERED 時回到 STANDBY}
+  - {id: 0x52, name: CAL_VBAT_SAMPLE, zh: 電壓取樣,        states: [IDLE, STANDBY], reply: [{pin_mv: u16}, {vbat_mv: u16}], note: pin_mv 為 ADC 腳位電壓（8 次平均），vbat_mv 為目前 k、b 換算結果；MCC 用 pin_mv 與電表讀值算 k、b}
 
 # ---------------------------------------------------------------------------
 # Events（EVENT.code）
@@ -487,7 +510,7 @@ events:
   - {id: 3,  name: LINK_CHANGE,         zh: 連線改變,       value: link id}
   - {id: 4,  name: ERROR,               zh: 錯誤,           value: 錯誤碼}
   - {id: 5,  name: RECOVERY_FIRE,       zh: 回收點火,       value: 點火持續時間 ms}
-  - {id: 6,  name: RECOVERY_WOULD_FIRE, zh: 應點火未點火,   value: "未滿足的保險 bit mask：bit0 實體插銷未拔出、bit1 RECOVERY_ENABLE 關閉（bit2 已刪除）"}
+  - {id: 6,  name: RECOVERY_WOULD_FIRE, zh: 應點火未點火,   value: "未滿足的保險 bit mask：bit0 實體插銷未拔出（HIL 任務不檢查）、bit1 RECOVERY_ENABLE 關閉（bit2 已刪除）"}
   - {id: 7,  name: TEST_FIRE,           zh: 測試點火,       value: 點火持續時間 ms}
   - {id: 8,  name: NOGO,                zh: 中止,           value: "0 NO-GO、1 DISARM"}
   - {id: 9,  name: GROUND_ZERO,         zh: 地面歸零,       value: 地面氣壓 Pa}
@@ -496,11 +519,13 @@ events:
   - {id: 12, name: MISSION_START,       zh: 任務開始,       value: 0}
   - {id: 13, name: MISSION_END,         zh: 任務結束,       value: "結束檢查 bit mask：bit0 RECOVERY 腳為 LOW、bit1 SD 寫入成功、bit2 檔案 CRC 全部正確"}
   - {id: 14, name: BACKUP_TIMER,        zh: 備援計時器觸發, value: 觸發時間 ms（BOOST 起算）}
-  - {id: 15, name: HIL_START,           zh: 硬體模擬開始,   value: 0}
-  - {id: 16, name: HIL_STOP,            zh: 硬體模擬結束,   value: 0}
+  - {id: 15, name: HIL_START,           zh: HIL 任務開始,   value: 0}
   - {id: 17, name: MCC_CLAIM,           zh: MCC 身分取得,   value: link id}
   - {id: 18, name: FLIGHT_RESUMED,      zh: 重開機後恢復飛行狀態, value: 恢復的狀態 id}
   - {id: 19, name: APOGEE_ALT,          zh: 最高高度,       value: 最高高度 cm（相對地面）}
+  - {id: 20, name: PASSWORD_CHANGED,    zh: 任務密碼已修改, value: 0}
+  - {id: 21, name: MISSION_DONE,        zh: 任務檔已確認,   value: "0 比對相符並刪除、1 保留在 SD 卡（keep）"}
+  - {id: 22, name: WIFI,                zh: WiFi 開關,      value: "0 關閉（serial 連線中或 HIL 任務）、1 開啟"}
 
 # ---------------------------------------------------------------------------
 # Errors：u16 = [domain 4bit][severity 2bit][code 10bit]，此處 code 只寫 10 bit 部分

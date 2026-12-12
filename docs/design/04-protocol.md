@@ -1,13 +1,13 @@
 # 04 Protocol & Data Format
 
-> 狀態：草案。正式版本由 `protocol.yaml` 產生，並有版本號（目前 v2）；**韌體與地面站修改格式時必須同時更新版本號**。完整欄位表見產生出來的 [firmware/avionics/protocol.md](../../firmware/avionics/protocol.md)。
+> 狀態：草案。正式版本由 `protocol.yaml` 產生，並有版本號（目前 v7）；**韌體與地面站修改格式時必須同時更新版本號**。完整欄位表見產生出來的 [firmware/avionics/protocol.md](../../firmware/avionics/protocol.md)。
 
 ## 1. 原則
 - **全部 binary**，SD 卡、serial、WiFi 使用**同一種 record 格式**，地面站只需一套解析器。
 - 感測器存**原始整數**（MPU6050 的 int16、BMP280 原生整數輸出），不存 float。
 - 名稱一律用編號傳輸，不傳字串（任務名稱等使用者文字除外）。
 - 不使用通用壓縮演算法；以「原始整數＋依狀態降頻＋只在改變時傳送」縮小資料量。
-- **原始檔永不修改**：缺漏、時間差、內插、外插一律在 Data Center 處理並另存新檔。
+- **原始檔永不修改**：缺漏、時間差、內插、外插一律在地面站轉檔（`export.py`）時處理並另存新檔（CSV＋JSON）。
 - 多位元組數值一律 little-endian（ESP32 與 x86 原生順序）。
 
 ## 2. Record 格式
@@ -34,19 +34,19 @@ CRC16 = CRC-16/CCITT-FALSE，計算範圍 TYPE..PAYLOAD
 | `0x12` | `POWER` | 電池電壓 u16（mV） | 低頻 |
 | `0x13` | `STATUS` | 狀態 u8、mode u8、旗標 u16（離架插銷、LED1、LED2、RECOVERY 腳、RECOVERY_ENABLE、記錄中、NO-GO、SD / IMU / 氣壓正常、未校準、已決定點火；bit10、bit13 保留不用） | 狀態或旗標改變時＋1 Hz 心跳 |
 | `0x20` | `EVENT` | 事件代號 u8、值 i32 | 事件發生時 |
-| `0x21` | `TIME_SYNC` | 電腦時間（Unix ms u64） | 每次 MCC 連線、建立 / 結束任務 |
+| `0x21` | `TIME_SYNC` | 電腦時間（Unix ms u64） | 建立任務時，以及每次開機後第一次收到帶電腦時間的 `HELLO`（§5） |
 
 通訊專用（不寫入 SD）：
 | Type | Name | 方向 | 說明 |
 | :-: | :--- | :--- | :--- |
-| `0x80` | `CMD` | MCC → 航電 | 指令 id u8、密碼雜湊、確認碼、參數 |
-| `0x81` | `HEARTBEAT` | MCC → 航電 | MCC 連線判定 |
+| `0x80` | `CMD` | MCC → 航電 | 指令 id u8、密碼雜湊、參數（v5 刪除確認碼欄位） |
+| `0x81` | `HEARTBEAT` | MCC → 航電 | 每 `network.heartbeat_ms` 一次；serial 收到即關閉 WiFi（`link_mode`） |
 | `0x82` | `ACK` / `NAK` | 航電 → MCC | 指令結果與錯誤碼 |
 | `0x83` | `HIL_IMU` | MCC → 航電 | HIL 注入的 IMU 原始值，依 IMU 取樣率 |
 | `0x84` | `HIL_BARO` | MCC → 航電 | HIL 注入的氣壓、溫度，依氣壓取樣率（v3 起不注入離架插銷） |
 | `0x85` | `FILE_CHUNK` | 航電 → MCC | `FILE_GET` 的檔案分段（最多 240 B，長度 0 = 結束）；WiFi 也可直接用 HTTP 下載 |
 
-- `SENSOR` 每筆 = 1+1+1+(4+12+4+2)+2 = 27 B；50 Hz 約 1.35 kB/s，一小時約 4.9 MB。
+- `SENSOR` 每筆 = 1+1+1+(4+12+4+2)+2 = 27 B；200 Hz 約 5.4 kB/s。v7 起只在飛行段寫 SD（02 §5），一次飛行約 30 s 的 `SENSOR` 約 160 kB。
 - 高於記錄率的樣本只在機上給狀態判斷使用，不寫入 SD。
 
 ### 3.1 感測器設定
@@ -69,7 +69,8 @@ CRC16 = CRC-16/CCITT-FALSE，計算範圍 TYPE..PAYLOAD
 /params.bin                    # 目前參數
 ```
 - **NVS 只存目前的任務檔名**；開機時直接開啟同一個檔案繼續寫（append），其餘資訊都從 SD 讀回。
-- 任務結束後清除 NVS 中的檔名；開機沒有檔名就套用目前參數並在 `IDLE` 等待。
+- 結束任務後 NVS 記下 `complete`，重開機仍停在 `COMPLETE`；地面站確認收到（`MISSION_DONE`）後才刪除 SD 上的檔案並清除 NVS 中的檔名，開機沒有檔名就在 `IDLE` 等待。
+- `/missions/history.jsonl`：裝置歷史紀錄，每個完成的任務一行 JSON（名稱、目的、建立時間、大小、CRC32、各狀態時間、最高高度、點火、重開機與錯誤次數、存 NVS 的參數）。任務檔刪除後仍可查這台航電飛過什麼。
 - 任務名稱等中文以 UTF-8 存在 `HEADER` 內，檔名維持純數字，避免 FAT 檔名編碼問題。
 - 寫入：湊滿 512 B（一個磁區）再寫；flush 間隔依狀態（見 [02-fsm.md](02-fsm.md#5-各狀態資源配置預設值-tbd)）。
 
@@ -77,7 +78,8 @@ CRC16 = CRC-16/CCITT-FALSE，計算範圍 TYPE..PAYLOAD
 - `t` = 任務時間（ms），**以 ESP32 為準**，從進入主迴圈後開始計算。
 - 開機時讀取任務檔案尾端最後一筆有效 record 的 `t`，從它繼續累加；並寫入 `EVENT: BOOT`。
 - 即使不取樣，`STATUS` 心跳仍會定期寫入（10–30 s），作為時間戳檢查點；不另外存檔，也不寫 NVS（避免磨耗）。
-- 關機期間不計時；真實時間靠 `TIME_SYNC` 對應。連不上電腦時只記錄 `BOOT`，時間照常接續。
+- 關機期間不計時；真實時間靠 `TIME_SYNC` 對應：建立任務時一筆；之後每次開機，第一次收到帶電腦時間（`unix_ms` ≠ 0）的 `HELLO` 再寫一筆。連不上電腦時只記錄 `BOOT`，時間照常接續。
+- 回放時每段開機（以 `BOOT` 分段）各自用該段的 `TIME_SYNC` 換算電腦時間；兩段都有時可算出中間關機多久。沒有 `TIME_SYNC` 的一段顯示「?」。
 - 回放的零點：FSM 進入 `BOOST` 前數 ms（離架判定時刻）。
 
 ## 6. 事件代號（初稿）
@@ -95,9 +97,12 @@ CRC16 = CRC-16/CCITT-FALSE，計算範圍 TYPE..PAYLOAD
 | 10 | `GYRO_BIAS` | 軸與零點值（打包） |
 | 11 | `LOG_DROPPED` | 遺失筆數 |
 | 12 | `MISSION_START` / 13 `MISSION_END` | — / 結束檢查 bit mask |
-| 14–17 | `BACKUP_TIMER`、`HIL_START`、`HIL_STOP`、`MCC_CLAIM` | 見 protocol.yaml |
+| 14、15、17 | `BACKUP_TIMER`、`HIL_START`（HIL 任務開始）、`MCC_CLAIM` | 見 protocol.yaml（16 `HIL_STOP` v7 刪除） |
 | 18 | `FLIGHT_RESUMED` | 非預期重開機後恢復的狀態（02 §9） |
 | 19 | `APOGEE_ALT` | 最高高度 cm（相對地面） |
+| 20 | `PASSWORD_CHANGED` | 任務密碼已修改（`MISSION_PASSWORD`） |
+| 21 | `MISSION_DONE` | 地面站確認收到任務檔（值 0 = 比對相符並刪除、1 = 保留在 SD 卡） |
+| 22 | `WIFI` | WiFi 開（1）/ 關（0）（`link_mode`） |
 
 ## 7. 錯誤碼（u16）
 ```text
@@ -122,37 +127,39 @@ CRC16 = CRC-16/CCITT-FALSE，計算範圍 TYPE..PAYLOAD
 - **只有一個 MCC**：
   - Serial 只能接一台電腦，該連線視為 MCC。
   - WiFi 上第一個宣告自己是 MCC 並通過驗證的連線取得 MCC 身分；之後再宣告的裝置一律當作 viewer。
-  - MCC 程式偵測到 serial 時，WiFi 保持連線但忽略所有收到的封包、也不從 WiFi 送指令；serial 斷開後恢復使用 WiFi。
-- **MCC 意外關閉**：任務狀態全部在 ESP32 與 SD 卡上。MCC 重新啟動並連線後，航電先送 `HEADER`、完整參數與 `STATUS`，MCC 據此恢復畫面；斷線期間的數據仍在 SD 卡，可事後經 WiFi 下載。
+  - 地面站同時只用一條連線；serial 連線時航電關閉 WiFi（`link_mode`），心跳中斷後再開。
+- **MCC 意外關閉**：任務狀態全部在 ESP32 與 SD 卡上。MCC 重新啟動並連線後，航電先送 `HEADER`、完整參數與 `STATUS`，MCC 據此恢復畫面；斷線期間的數據仍在 SD 卡，結束任務後一起下載。
+- **找航電**（地面站自動）：未連線時每 3 s：先試 WiFi 固定 IP，`HELLO` 回覆正確才使用；再對每個 serial port 送一次 `HELLO`（`unix_ms = 0`，不送心跳）。`HELLO` 回覆帶任務名稱、任務建立時間、裝置名稱，多台回應時讓使用者選。
 - **WiFi**：WebSocket（port 81）binary frame，一個 frame 可包含多筆 record；HTTP（port 80）提供觀眾網頁 `/`、檔案清單 `/files`、下載 `/files/<檔名>`（只在地面狀態）。
-- WiFi 連線預設是觀眾，只能送 `HELLO`；第一個送 `HELLO` 的連線成為 MCC，之後才能送其他指令。MCC 斷線或 10 s 沒有資料就釋放 MCC 身分。
-- MCC 每秒送 `HEARTBEAT`；3 s 沒收到 serial 的 record 視為 serial 斷線（`LINK_CHANGE`）。
+- WiFi 連線預設是觀眾，只能送 `HELLO`；第一個送 `HELLO` 的連線成為 MCC，之後才能送其他指令。MCC 斷線或 `network.link_timeout_ms` 沒有心跳就釋放 MCC 身分。
+- MCC 每 `network.heartbeat_ms`（1 s）送 `HEARTBEAT`；航電 `network.link_timeout_ms`（3 s）沒收到 serial 心跳視為 serial 斷線（`LINK_CHANGE`），重新開啟 WiFi。
 - 傳輸量不足時的優先順序：`ACK` / `PARAM` > `STATUS` / `EVENT` > 感測器數據（降頻）。
 - 重新連線時：航電先送 `HEADER` 與完整參數，再開始送數據。
-- **沒有權限分級**（v4 刪除觀測員 / 操作員 / 指揮組）；密碼驗證在航電端：危險指令與危險參數（`protocol.yaml` 的 `confirm`）必須帶任務密碼與確認碼，其餘指令不檢查。
-  - 有任務時：`CMD.password` 須等於建立任務時的密碼雜湊，否則回 `DENIED`；沒有任務時只檢查確認碼。
+- **沒有權限分級**（v4 刪除觀測員 / 操作員 / 指揮組）；密碼驗證在航電端：危險指令與危險參數（`protocol.yaml` 的 `password`）必須帶任務密碼，其餘指令不檢查。
+  - 有任務時：`CMD.password` 須等於任務密碼雜湊，否則回 `DENIED`；沒有任務時不檢查（MCC 仍跳確認視窗）。
   - 密碼雜湊 = 密碼 UTF-8 字串的 CRC32（與 zlib / Python `zlib.crc32` 相同），由 MCC 計算；密碼必填（雜湊為 0 時 `MISSION_NEW` 回 `OUT_OF_RANGE`）。
   - 建立任務：`MISSION_NEW`（時間、時區、目的、參數來源；新密碼放在 `CMD.password`）→ 逐項 `MISSION_INFO`（任務名稱、地點、負責人）。
-- **確認碼**：航電以 `esp_random()` 產生 6 位數，30 s 有效、只能用一次、只對指定指令有效，用來防止誤觸與過期的指令；密碼確認是負責人在操作。
+  - 忘記密碼：`MISSION_PASSWORD`（任務狀態 `STANDBY`～`RECOVERED`）把 `CMD.password` 直接設為新密碼，**不檢查舊密碼**；寫回 NVS 並記錄事件 `PASSWORD_CHANGED`。密碼因此只防誤觸，不防人（07 #19）。
+- **確認碼**：v5 取消（刪除 `CMD.confirm`、`REQUEST_CONFIRM`、`BAD_CONFIRM`）；防誤觸改由 MCC 的確認視窗負責。
 
 ## 9. 遙測內容
 ### 9.1 Serial
-- 送出所有寫入 SD 的 record（內容與 SD 相同），外加 `ACK`。例外：`ARMED` 時進環形緩衝的樣本不送 serial，只送降頻寫入 SD 的那些（`ARMED_LOG_HZ`）。
-- `IDLE` / `STANDBY` 未開 `LOG_ENABLE` 時，`SENSOR` 仍以地面記錄率（預設 10 Hz）送 serial，但不寫 SD。
+- 送出所有寫入 SD 的 record（內容與 SD 相同），外加 `ACK`。
+- 飛行段以外 `SENSOR` 不寫 SD，但地面站以 serial 連線時仍以記錄率送 serial（`IDLE` 降到 `TLM_HZ_IDLE`），MCC 看得到即時數值。
 - serial 不等待：TX 緩衝區滿時丟棄並記錄 `SERIAL_TX_DROP`，不影響飛行迴圈。
 - 不降頻：serial 頻寬足夠（921600 baud ≈ 90 kB/s，飛行最高約 6 kB/s）。
 
 ### 9.2 WiFi
-WiFi 只送合併封包 `TLM`（32 B），加上 `STATUS` / `EVENT` / `PARAM` / `ACK`。`TLM` 只保留最新值，來不及送就丟掉舊的。`TLM` **每個狀態都送**，與是否記錄（`LOG_ENABLE`）無關，只有頻率依狀態改變；條件是 `WIFI_ENABLE` 開啟且至少一個 WebSocket 連線。
+WiFi 只送合併封包 `TLM`（32 B），加上 `STATUS` / `EVENT` / `PARAM` / `ACK`。`TLM` 只保留最新值，來不及送就丟掉舊的。`TLM` **每個狀態都送**，只有頻率依狀態改變；條件是 WiFi 開著（`link_mode`）且至少一個 WebSocket 連線。
 
 | 狀態 | `TLM` | `STATUS` | `EVENT` / `PARAM` | 說明 |
 | :--- | :--- | :--- | :--- | :--- |
-| `IDLE` | `TLM_HZ_GROUND`（預設 10 Hz） | 1 Hz | 立即 | 等建立任務；仍有取樣，可看姿態與感測器 |
-| `STANDBY` | `TLM_HZ_GROUND`（預設 10 Hz） | 改變時＋1 Hz | 立即 | 設定、校準、測試點火 |
+| `IDLE` | `TLM_HZ_IDLE`（預設 1 Hz） | 1 Hz | 立即 | 等建立任務；降低傳輸量 |
+| `STANDBY` | `TLM_HZ_GROUND`（預設 5 Hz） | 改變時＋1 Hz | 立即 | 設定、校準、測試點火 |
 | `ARMED` | `TLM_HZ_ARMED`（預設 5 Hz） | 改變時＋1 Hz | 立即 | |
 | `BOOST`→`DESCENT` | `TLM_HZ_FLIGHT`（預設 2 Hz） | 改變時 | 立即 | 收得到就收，斷線不重送 |
-| `LANDED` / `RECOVERED` | 1 Hz | 1 Hz | 立即 | 方便找箭；電量也在 `TLM` 內 |
-| `COMPLETE` | 1 Hz（已停止取樣，數值為最後一筆） | 1 Hz | 立即 | 約 3 s 後回到 `IDLE` |
+| `LANDED` / `RECOVERED` | `TLM_HZ_GROUND` | 1 Hz | 立即 | 方便找箭；電量也在 `TLM` 內 |
+| `COMPLETE` | 1 Hz（已停止取樣，數值為最後一筆） | 1 Hz | 立即 | 等地面站下載與 `MISSION_DONE` |
 
 - 送出優先順序：`ACK` > `EVENT` / `STATUS` / `PARAM` > `TLM`。
 - 沒有任何 WiFi 連線時不送封包。
@@ -163,7 +170,7 @@ WiFi 只送合併封包 `TLM`（32 B），加上 `STATUS` / `EVENT` / `PARAM` / 
 ### 9.3 頻寬估算（4 個連線）
 | 狀態 | 每秒 bytes / 連線 | 4 個連線合計 |
 | :--- | :--- | :--- |
-| `STANDBY` 10 Hz | 約 350 B | 約 1.4 kB/s |
+| `STANDBY` 5 Hz | 約 180 B | 約 0.7 kB/s |
 | 飛行 2 Hz | 約 80 B | 約 0.3 kB/s |
 
-遠低於 WiFi 能力；耗電主要來自「AP 開著」，而不是傳輸量。AP 開機就啟動、一直開著（只在休眠前關閉），沒有開關參數（v3 刪除 `WIFI_ENABLE`）。
+遠低於 WiFi 能力；耗電主要來自「AP 開著」，而不是傳輸量。因此 v7 起 serial 有地面站心跳時（以及 HIL 任務）直接關閉 AP；沒有開關參數。

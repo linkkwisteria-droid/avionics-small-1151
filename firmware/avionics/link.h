@@ -1,18 +1,13 @@
-// link.h — 指令處理（權限、確認碼、狀態檢查全部查 CMD_DEFS 表）、serial、MCC 連線判定、TLM、下載、休眠。
+// link.h — 指令處理（任務密碼、狀態檢查全部查 CMD_DEFS 表）、serial、MCC 連線判定與 WiFi 開關（link mode）、TLM、下載。
 // link task 在 core 0（WiFi 協定堆疊所在），與飛行 task 分開。
 #pragma once
-#include <esp_sleep.h>
 
 // ---------------------------------------------------------------------------
 // 連線狀態
 // ---------------------------------------------------------------------------
-uint32_t g_serialLast;          // 最近一次從 serial 收到有效 record
+uint32_t g_serialLast;          // 最近一次從 serial 收到 HEARTBEAT（HELLO 不算：地面站掃描 port 時不影響 WiFi）
 uint8_t g_activeLink = LINK_NONE;
-RTC_DATA_ATTR uint8_t g_sleepKind;   // 1 = 一般休眠（醒來聽 MCC）、2 = 定時休眠
-bool g_sleepListen;
-uint32_t g_bootMs;
-
-struct { uint32_t code, expire; uint8_t forCmd; } g_confirm;
+bool g_timeSynced;              // 本次開機已寫過 TIME_SYNC（建立任務或第一次 HELLO）
 
 struct {                        // FILE_GET 串流
   File f;
@@ -76,7 +71,7 @@ void fileStop() {
 uint8_t fileGet(uint8_t link, const uint8_t* args, uint8_t n, uint32_t& size) {
   if (n < 5 || args[4] + 5 > n) return RES_OUT_OF_RANGE;
   String name((const char*)args + 5, args[4]);
-  if (!g_sdOk) return RES_NO_SD;
+  if (!sdReady()) return RES_NO_SD;
   if (!safeName(name)) return RES_UNKNOWN;
   fileStop();
   sdLock();
@@ -106,7 +101,7 @@ void fileStep() {   // 每圈送一段（serial 緩衝有空間時）
 }
 
 // ---------------------------------------------------------------------------
-// 休眠與重開機
+// 重開機（沒有休眠功能：不用時直接關電源）
 // ---------------------------------------------------------------------------
 void prepareShutdown() {
   pyroOff();
@@ -117,12 +112,20 @@ void prepareShutdown() {
   Serial.flush();
 }
 
-void enterSleep(uint32_t seconds, uint8_t kind) {
-  prepareShutdown();
-  g_sleepKind = kind;
-  if (g_wifiOn) wifiStop();
-  esp_sleep_enable_timer_wakeup((uint64_t)seconds * 1000000ULL);
-  esp_deep_sleep_start();
+// HELLO 回覆：ReplyHello 之後接兩個 str8（裝置名稱、任務名稱）
+void helloReply(uint8_t link, uint8_t seq, bool mcc) {
+  uint8_t p[PAYLOAD_MAX - sizeof(RecAck)];
+  ReplyHello r{mcc, PROTOCOL_VERSION, g_state, g_mission.purpose, g_missionActive ? hdrCreated() : 0};
+  size_t n = sizeof r;
+  memcpy(p, &r, n);
+  p[n] = strlen(DEVICE_NAME);
+  memcpy(p + n + 1, DEVICE_NAME, p[n]);
+  n += 1 + p[n];
+  char name[64];
+  p[n] = g_missionActive ? hdrMissionName(name) : 0;
+  memcpy(p + n + 1, name, p[n]);
+  n += 1 + p[n];
+  ack(link, seq, CMD_HELLO, RES_OK, p, n);
 }
 
 // ---------------------------------------------------------------------------
@@ -133,14 +136,8 @@ const CmdDef* cmdDef(uint8_t id) {
   return nullptr;
 }
 
-// 危險指令的密碼：有任務時須等於建立任務時的密碼；還沒有任務就只看確認碼
+// 危險指令的密碼：有任務時須等於任務密碼；還沒有任務就不檢查（MCC 仍會跳確認視窗）
 bool passwordOk(const RecCmd& c) { return !g_missionActive || c.password == g_mission.password; }
-
-bool confirmOk(uint8_t cmd, uint32_t code) {   // 6 位數、30 s、只能用一次、只對指定指令
-  bool ok = g_confirm.code && code == g_confirm.code && cmd == g_confirm.forCmd && (int32_t)(millis() - g_confirm.expire) < 0;
-  if (ok) g_confirm.code = 0;
-  return ok;
-}
 
 void handleCmd(uint8_t link, const uint8_t* f) {
   uint8_t len = f[2] - 4;
@@ -156,16 +153,15 @@ void handleCmd(uint8_t link, const uint8_t* f) {
   if (!d) return ack(link, c.seq, c.cmd_id, RES_UNKNOWN);
   if (!(d->states >> g_state & 1)) return ack(link, c.seq, c.cmd_id, RES_BAD_STATE);
 
-  uint8_t needConfirm = d->flags & CF_CONFIRM;
+  uint8_t needPw = d->flags & CF_PASSWORD;
   int pi = -1;
   if (c.cmd_id == CMD_SET_PARAM) {
     if (an < sizeof(ArgsSetParam)) return ack(link, c.seq, c.cmd_id, RES_OUT_OF_RANGE);
     pi = paramIndex(args[0]);
     if (pi < 0) return ack(link, c.seq, c.cmd_id, RES_UNKNOWN);
-    needConfirm = PARAM_DEFS[pi].flags & PF_CONFIRM;
+    needPw = PARAM_DEFS[pi].flags & PF_PASSWORD;
   }
-  if (needConfirm && !passwordOk(c)) return ack(link, c.seq, c.cmd_id, RES_DENIED);
-  if (needConfirm && !confirmOk(c.cmd_id, c.confirm)) return ack(link, c.seq, c.cmd_id, RES_BAD_CONFIRM);
+  if (needPw && !passwordOk(c)) return ack(link, c.seq, c.cmd_id, RES_DENIED);
 
   uint8_t res = RES_OK;
   switch (c.cmd_id) {
@@ -173,13 +169,18 @@ void handleCmd(uint8_t link, const uint8_t* f) {
       ArgsHello a{};
       memcpy(&a, args, min<size_t>(an, sizeof a));
       if (a.protocol_version != PROTOCOL_VERSION) raiseError(E_PROTOCOL_MISMATCH);
-      ReplyHello r{1};
-      if (link == LINK_ID_SERIAL) { g_serialLast = millis(); event(EV_MCC_CLAIM, LINK_SERIAL); }
-      else if (!g_wsMcc || g_wsMcc == link) { g_wsMcc = link; g_ws[link - 1].mcc = true; event(EV_MCC_CLAIM, LINK_WIFI); }
-      else { r.is_mcc = 0; raiseError(E_MCC_CLAIM_REJECTED); }
-      g_sleepListen = false;
-      ack(link, c.seq, c.cmd_id, RES_OK, &r, sizeof r);
-      if (r.is_mcc) sendSnapshot(link);
+      bool mcc = true;   // serial 一律可以；WiFi 上第一個成為 MCC，其餘是觀眾
+      if (link != LINK_ID_SERIAL) {
+        if (!g_wsMcc || g_wsMcc == link) { g_wsMcc = link; g_ws[link - 1].mcc = true; event(EV_MCC_CLAIM, LINK_WIFI); }
+        else { mcc = false; raiseError(E_MCC_CLAIM_REJECTED); }
+      }
+      if (mcc && a.unix_ms && !g_timeSynced) {   // 本次開機第一次：記錄電腦時間（回放推算每段開機的時間）
+        RecTimeSync t{a.unix_ms};
+        emit(REC_TIME_SYNC, &t, sizeof t);
+        g_timeSynced = true;
+      }
+      helloReply(link, c.seq, mcc);
+      if (mcc) sendSnapshot(link);
       return;
     }
     case CMD_GET_ALL:
@@ -211,6 +212,7 @@ void handleCmd(uint8_t link, const uint8_t* f) {
       char name[17] = {(char)14};
       res = missionNew(a, c.password, name + 1);
       if (res != RES_OK) break;
+      g_timeSynced = true;   // 任務檔開頭已有 TIME_SYNC
       requestState(REQ_MISSION_NEW);
       return ack(link, c.seq, c.cmd_id, RES_OK, name, 15);   // str8：長度 14 + 檔名
     }
@@ -220,13 +222,18 @@ void handleCmd(uint8_t link, const uint8_t* f) {
       res = missionInfo(args[0], args + 2, args[1]);
       break;
     case CMD_MISSION_END: requestState(REQ_END); break;
-    case CMD_TIME_SYNC: {
-      if (an < sizeof(ArgsTimeSync)) { res = RES_OUT_OF_RANGE; break; }
-      RecTimeSync t;
-      memcpy(&t, args, sizeof t);
-      emit(REC_TIME_SYNC, &t, sizeof t);
+    case CMD_MISSION_DONE: {   // 地面站下載並檢查完成：比對大小與 CRC32 → 刪檔、寫裝置紀錄 → IDLE
+      if (an < sizeof(ArgsMissionDone)) { res = RES_OUT_OF_RANGE; break; }
+      ArgsMissionDone a;
+      memcpy(&a, args, sizeof a);
+      fileStop();
+      res = missionDone(a);
+      if (res == RES_OK) requestState(REQ_DONE);
       break;
     }
+    case CMD_MISSION_PASSWORD:   // 忘記密碼：不檢查舊密碼，直接換成新密碼（只防誤觸，見 07 #19）
+      res = missionPassword(c.password);
+      break;
     case CMD_ARM:   // 實測模式需感測器正常；任務檔必須開著（飛行數據一定要記錄）
       if (!g_logOpen) res = RES_NO_SD;
       else if (g_mode == MODE_LIVE && (!g_imuOk || !g_baroOk)) res = RES_BAD_STATE;
@@ -235,15 +242,8 @@ void handleCmd(uint8_t link, const uint8_t* f) {
     case CMD_DISARM: requestState(REQ_DISARM); break;
     case CMD_NOGO: requestState(REQ_NOGO); break;
     case CMD_TEST_FIRE: res = pyroTest(); break;   // ⚠ 點火：STANDBY＋插銷已拔出，見 pyro.h
-    case CMD_REQUEST_CONFIRM: {
-      g_confirm.code = 100000 + esp_random() % 900000;
-      g_confirm.forCmd = an ? args[0] : 0;
-      g_confirm.expire = millis() + CONFIRM_VALID_MS;
-      ReplyRequestConfirm r{g_confirm.code};
-      return ack(link, c.seq, c.cmd_id, RES_OK, &r, sizeof r);
-    }
     case CMD_FILE_LIST:
-      if (!g_sdOk) { res = RES_NO_SD; break; }
+      if (!sdReady()) { res = RES_NO_SD; break; }
       return fileList(link, c.seq, an ? args[0] : 0);
     case CMD_FILE_GET: {
       uint32_t size = 0;
@@ -253,18 +253,6 @@ void handleCmd(uint8_t link, const uint8_t* f) {
       break;
     }
     case CMD_FILE_STOP: fileStop(); break;
-    case CMD_SLEEP:
-    case CMD_SLEEP_TIMED: {
-      uint32_t sec = PV(SLEEP_WAKE_S);
-      if (c.cmd_id == CMD_SLEEP_TIMED) {
-        if (an < 4) { res = RES_OUT_OF_RANGE; break; }
-        memcpy(&sec, args, 4);
-      }
-      ack(link, c.seq, c.cmd_id, RES_OK);
-      delay(50);
-      enterSleep(sec, c.cmd_id == CMD_SLEEP ? 1 : 2);
-      return;
-    }
     case CMD_REBOOT:
       ack(link, c.seq, c.cmd_id, RES_OK);
       prepareShutdown();
@@ -284,13 +272,6 @@ void handleCmd(uint8_t link, const uint8_t* f) {
       ReplyCalVbatSample r{pin, vbatFromPin(pin)};
       return ack(link, c.seq, c.cmd_id, RES_OK, &r, sizeof r);
     }
-    case CMD_HIL_START:
-      g_mode = MODE_HIL;
-      event(EV_HIL_START, 0);
-      break;
-    case CMD_HIL_STOP:
-      if (g_mode == MODE_HIL) { g_mode = MODE_LIVE; event(EV_HIL_STOP, 0); requestState(REQ_HIL_STOP); }
-      break;
     default: res = RES_UNKNOWN;
   }
   ack(link, c.seq, c.cmd_id, res);
@@ -305,10 +286,9 @@ void calPoll() {
 
 // 所有收到的 record 從這裡進來（serial 與 WebSocket 共用）
 void handleRecord(uint8_t link, const uint8_t* f) {
-  if (link == LINK_ID_SERIAL) g_serialLast = millis();
   switch (f[1]) {
     case REC_CMD: handleCmd(link, f); break;
-    case REC_HEARTBEAT: g_sleepListen = false; break;
+    case REC_HEARTBEAT: if (link == LINK_ID_SERIAL) g_serialLast = millis() | 1; break;   // WiFi 的心跳只更新 lastRx
     case REC_HIL_IMU:
       if (f[2] >= 4 + sizeof(RecHilImu)) { RecHilImu r; memcpy(&r, f + 7, sizeof r); hilInjectImu(r); }
       break;
@@ -319,22 +299,34 @@ void handleRecord(uint8_t link, const uint8_t* f) {
 }
 
 // ---------------------------------------------------------------------------
-// MCC 連線判定：serial 優先，其次 WiFi 上的 MCC
+// MCC 連線判定（serial 優先，其次 WiFi 上的 MCC）與 link mode（WiFi 開關）
+//   serial 收到心跳或 HIL 任務 → 立刻關 WiFi（省電、避免兩條連線）；
+//   兩者都不成立持續 link_timeout_ms → 開 WiFi（開機後也等這麼久，USB 接著 MCC 時不會先開再關）
 // ---------------------------------------------------------------------------
 void linkStatusStep(uint32_t now) {
+  static uint32_t wantSince;
   // 有號差：g_serialLast 可能在本輪 now 之後才寫入（晚 1 ms），無號相減會變成 ~49 天而誤判斷線
-  uint8_t l = (g_serialLast && (int32_t)(now - g_serialLast) < MCC_TIMEOUT_MS) ? LINK_SERIAL : g_wsMcc ? LINK_WIFI : LINK_NONE;
-  if (l == g_activeLink) return;
-  if (l == LINK_NONE) raiseError(E_MCC_LOST);
-  g_activeLink = l;
-  event(EV_LINK_CHANGE, l);
+  bool serial = g_serialLast && (int32_t)(now - g_serialLast) < NET_LINK_TIMEOUT_MS;
+  uint8_t l = serial ? LINK_SERIAL : g_wsMcc ? LINK_WIFI : LINK_NONE;
+  if (l != g_activeLink) {
+    if (l == LINK_NONE) raiseError(E_MCC_LOST);
+    g_activeLink = l;
+    event(EV_LINK_CHANGE, l);
+  }
+  if (serial || g_mode == MODE_HIL) {
+    wantSince = 0;
+    if (g_wifiOn) { wifiStop(); event(EV_WIFI, 0); }
+    return;
+  }
+  if (!wantSince) wantSince = now | 1;
+  if (!g_wifiOn && (int32_t)(now - wantSince) >= NET_LINK_TIMEOUT_MS) { wifiStart(); event(EV_WIFI, 1); }
 }
 
-uint8_t tlmHz(uint8_t s) {   // 每個狀態都送，與是否記錄無關
+uint8_t tlmHz(uint8_t s) {   // WiFi 遙測：每個狀態都送，與是否記錄無關
+  if (s == STATE_IDLE) return PV(TLM_HZ_IDLE);
   if (s == STATE_ARMED) return PV(TLM_HZ_ARMED);
   if (s >= STATE_BOOST && s <= STATE_DESCENT_CHUTE) return PV(TLM_HZ_FLIGHT);
-  if (s == STATE_IDLE || s == STATE_STANDBY) return PV(TLM_HZ_GROUND);
-  return 1;   // LANDED / RECOVERED（找箭）、COMPLETE（已停止取樣，數值為最後一筆）
+  return s == STATE_COMPLETE ? 1 : PV(TLM_HZ_GROUND);   // STANDBY、LANDED、RECOVERED（找箭）；COMPLETE 已停止取樣
 }
 
 void tlmStep(uint32_t now) {
@@ -367,14 +359,8 @@ void linkTask(void*) {
     tlmStep(now);
     indicatorUpdate(now);
     if (g_serialDropped) { g_serialDropped = 0; raiseError(E_SERIAL_TX_DROP); }
-    if (g_sleepListen && now - g_bootMs > SLEEP_LISTEN_MS) enterSleep(PV(SLEEP_WAKE_S), 1);   // 沒有 MCC → 繼續睡
     vTaskDelay(pdMS_TO_TICKS(2));
   }
 }
 
-void linkInit() {
-  g_bootMs = millis();
-  g_sleepListen = g_sleepKind == 1 && esp_reset_reason() == ESP_RST_DEEPSLEEP;   // 只啟用計時喚醒
-  g_sleepKind = 0;
-  wifiInit();
-}
+void linkInit() { wifiInit(); }   // WiFi 由 linkStatusStep 依 link mode 開啟

@@ -4,6 +4,7 @@
 航電艙機構設計。`solidworks/` 存放 SolidWorks 原始檔，從 `solidworks/asm-bay.SLDASM` 開啟完整組合件；`3d-print/` 存放匯出的 3D 列印檔。
 
 **Notes**
+- 第一次來：3D 列印檔在 `3d-print/`，原始檔從 `solidworks/asm-bay.SLDASM` 開啟；材料清單在 [hardware/BOM.md](../BOM.md)。
 - 使用 **SolidWorks 2018** 設計。SolidWorks 無法向下相容，以較新版本存檔後 2018 將無法開啟，請勿以新版覆蓋原始檔。
 - 零件須與組合件放在同一資料夾；請勿在 SolidWorks 外直接重新命名零件，否則組合件會找不到參考檔，須使用 SolidWorks 的 **Pack and Go** 或 **Rename** 功能。
 - 修改零件後，須重新匯出對應的 `.stl` / `.3mf` 至 `3d-print/`，檔名與零件相同。
@@ -61,4 +62,8 @@ bay
 | `jig-drill` | 外徑 60、內徑 57、長 153.2 | 套在箭身外徑 56 mm 上，單邊間隙約 0.5 mm |
 
 ## 4. Assembly
-<組裝步驟，待補照片與說明>
+材料（含免洗筷支架、耗材與工具）見 [hardware/BOM.md](../BOM.md#3-bay)。組裝步驟摘要（完整操作見 [manual.md §3.4](../../manual.md#34-組裝進航電艙與火箭)，照片待補，放在 `docs/images/bay/`）：
+1. 列印 `bay` 與 `jig-drill`（§3）。
+2. `jig-drill` 套在箭身上，鑽艙門窗口與固定孔（每支箭身只做一次）。
+3. 主板（含電池、Mini560）放進 `bay`，以免洗筷支架固定；艙門板對準窗口。
+4. 確認 SW1、離架插銷、LED 從窗口可操作與可見；J2 充電口拉到可插拔的位置。

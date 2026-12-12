@@ -9,11 +9,10 @@
 | 正式韌體 | `firmware/avionics/` | Arduino (ESP32 core 3.x+) + FreeRTOS，只用 core 內建函式庫 | 感測、狀態機、點火、SD 記錄、serial / WiFi 通訊、提供觀眾網頁 |
 | 觀眾網頁 | `firmware/viewer/` | HTML + JS（打包進韌體） | 純數字儀表、狀態、NO-GO 狀態 |
 | 協定定義 | `firmware/avionics/protocol.yaml` | YAML + Python 產生器 | 參數、數據、事件、錯誤碼的唯一來源 |
-| Mission Control Center | `ground-station/mission-control-center/` | Python 後端 + HTML 前端 | FCR 即時監控與控制、HIL、MER 回放 |
-| Data Center | `ground-station/data-center/` | Python 後端 + HTML 前端 | 轉檔、`data/` 任務化管理、簡易觀測 |
-| 開發工具 | `tools/` | — | 給使用者開發用的工具（perfboard 等） |
+| 地面站 | `ground-station/` | Python 後端 + HTML 前端 | 一個指令開啟大廳：飛行控制室（MCC：連線、任務、即時監控與控制、HIL 注入）、任務檔案室（任務資料管理、回放、OpenRocket 模擬）；SIL 虛擬航電 |
+| 模擬 | `simulation/` | OpenRocket | 每個模擬一個資料夾（`.ork`、推進器、匯出檔、轉換結果、比對圖） |
 
-`tools/` 與 `ground-station/` **不合併**：前者是開發者的工具，後者服務火箭與數據（MCC、Data Center）。`tools/fake-avionics/` 是 MCC 開發用的假航電，SIL 完成後刪除。
+v7（2026-12-12）把原本的 MCC 與 Data Center 合併成一個地面站、刪除 `tools/`（perfboard 編輯器、假航電）：假航電的角色由 SIL（`ground-station/sil.py`，韌體狀態機的 Python 版本）取代。
 
 ## 2. 資料夾規劃
 ```text
@@ -30,17 +29,21 @@ firmware
 ├─<tutorial-*>                  # 教學用韌體（之後由人撰寫）
 └─README.md
 ground-station
-├─mission-control-center        # MCC：FCR + MER（目前為最小版）
-│  ├─mcc.py / codec.py / ws.py  # 後端：連線、解碼、單位換算、指令（Python + pyserial）
-│  ├─protocol.py                # 由 protocol.yaml 產生，勿手動修改
-│  └─web                        # 前端（HTML / JS，不用編譯）
-├─data-center                   # 資料中心
-└─README.md
+├─start.py                      # 入口：python ground-station/start.py → 開啟大廳
+├─mcc.py                        # 飛行控制室後端：自動找航電、心跳、指令、任務建立、結束後下載存檔
+├─sil.py / hil.py               # SIL 虛擬航電 / HIL 數據播放
+├─archive.py / export.py        # 任務檔案室：data/ 管理、.bin → CSV＋JSON
+├─openrocket.py / sensor_csv.py # OpenRocket → 感測器層級數據
+├─codec.py / ws.py              # 解碼、單位換算、WebSocket
+├─protocol.py                   # 由 protocol.yaml 產生，勿手動修改
+└─web                           # 前端：大廳、FCR、任務檔案室、回放（不用編譯）
+simulation
+└─<模擬>/                        # <模擬>.ork、推進器 .eng、openrocket/、sensor/、plot/
 data
-├─raw                           # SD 卡原始 .bin，永不修改
-├─openrocket                    # OpenRocket 原始匯出
-├─flight / test / sim           # 轉檔後的數據，依任務目的分類
-└─missions.json                 # 任務索引，由 Data Center 維護
+└─flight / test / hil / sil     # 任務類型（purpose 的 folder）
+   └─<YYYYMMDDhhmmss>/          # 任務編號 = 建立任務時的電腦時間
+      ├─<編號>.bin              # SD 卡原始任務檔，永不修改
+      └─<編號>.csv / .json      # 轉出的時間序列 / 任務資訊
 ```
 
 ## 3. 運作模式
@@ -49,13 +52,13 @@ data
 
 | 模式 | 連線 | 感測器來源 | 點火 | 對應狀態 |
 | :--- | :--- | :--- | :--- | :--- |
-| 偵錯（有線） | serial | 真實 | `STANDBY` 可測試點火；其餘依 FSM + 雙保險 | 任何狀態 |
-| 工作（無線） | WiFi | 真實 | 同上 | 任何狀態 |
-| HIL 硬體模擬 | serial（或 WiFi MCC） | 注入 | 不鎖定：照 FSM＋雙保險（實體插銷＋`RECOVERY_ENABLE`），離架只看注入的加速度（見 02 §4） | 完整跑 `ARMED`→`LANDED` |
-| SIL 軟體模擬 | 無硬體 | 電腦模擬 | — | TBD（韌體定案後再做） |
+| 實際飛行 / 實際測試 | serial 或 WiFi | 真實 | 依 FSM＋雙保險；`STANDBY` 可測試點火 | 任何狀態 |
+| HIL 硬體迴路模擬 | serial（WiFi 關閉） | 注入 | 照 FSM，**不看實體插銷**，只看 `RECOVERY_ENABLE`（02 §4） | 完整跑 `ARMED`→`LANDED` |
+| SIL 軟體迴路模擬 | 無硬體（`sil.py`） | 注入 | 同 HIL；沒有實體輸出 | 同上 |
 
-- 有線 / 無線只是連線方式，不影響狀態機；ESP32 不偵測 serial，永遠輸出 serial、依狀態輸出 WiFi，隨時接受兩邊的指令。
-- 只有一個 MCC：MCC 偵測到 serial 時忽略 WiFi 的所有封包、也不從 WiFi 送指令；serial 斷開後恢復 WiFi（詳見 [04-protocol.md](04-protocol.md#8-傳輸)）。
+- 任務類型（`purpose`）在建立任務時決定，存進任務檔：實際飛行、實際測試、HIL、SIL。HIL 一個任務只跑一次，不能在飛行任務中途切換。
+- **連線（`link_mode`）**：serial 收到地面站心跳（`HEARTBEAT`，`network.heartbeat_ms`）或任務是 HIL → 立刻關閉 WiFi；心跳中斷 `network.link_timeout_ms` 後重新開啟（開機時也是）。掃描 serial 用的 `HELLO` 不算連線，不會關掉別人正在用的 WiFi。
+- 只有一個 MCC：serial 連線時忽略 WiFi 的指令；WiFi 上第一個 `HELLO` 的瀏覽器是 MCC，其餘只能看。
 
 ## 3.1 程式碼原則
 - **越小越好、不重複**：相同功能只寫一次。例如 SD、serial、WiFi 共用同一個 record 編碼器；所有參數共用同一套查表式的設定程式。
@@ -71,8 +74,8 @@ data
                 │                       └─ WiFi AP ─┬► MCC（控制；危險指令需密碼）
                 │                                   └► Viewer（瀏覽器，只收）
                 └────────────────────────────────┘
- SD .bin ─► Data Center（轉檔 / 任務化）─► data/ ─► MCC MER（回放）
- OpenRocket CSV ─► Data Center ─► 感測器層級數據 ─► MER 回放 / FCR HIL 注入
+ 結束任務 ─► 地面站下載 SD .bin ─► 檢查 ─► MISSION_DONE ─► data/<類別>/<編號>/（.bin＋CSV＋JSON）─► 回放
+ OpenRocket CSV（simulation/）─► 感測器層級數據 ─► HIL 注入 / SIL
 ```
 
 ## 5. 韌體任務切分（FreeRTOS）
@@ -87,12 +90,15 @@ data
 - 所有 record 經同一個 `emit()` 編碼，依 `protocol.yaml` 的 `log` / `wifi` 分送：SD（stream buffer → `loggerTask`）、serial（緩衝滿就丟，不阻塞）、WiFi（ring buffer → `linkTask`）。飛行 task 不碰 SD 與網路。
 
 ## 6. 無線
-- WiFi AP 開機就啟動、一直開著（只在休眠前關閉）（SSID `AVIONICS-` + MAC 末 4 碼，密碼在 `config.h`）+ HTTP port 80（觀眾網頁、`/files` 下載）+ WebSocket port 81（binary record）。
+- WiFi AP：SSID = 裝置名稱 `DEVICE_NAME`（`config.h`，預設 `avionics-small-1151`），密碼 `WIFI_PASSWORD`（預設 `12345678`，給所有人看觀眾網頁）。固定 IP `192.168.4.1`、HTTP 80、WebSocket 81 寫在 `protocol.yaml` 的 `network`，韌體與地面站共用，不放 `config.h`。
+- **強制入口網頁**（captive portal）：DNS 把所有網域都指到航電，手機連上熱點就自動打開觀眾網頁。
+- 任務密碼只給負責的幹部；WiFi 密碼大家都知道，只能看，不能控制危險操作。
+- WiFi 開關依 `link_mode`（§3）；開關時寫 `EVENT WIFI`。
 - 發射功率預設 11 dBm、CPU 160 MHz（`config.h`），降低耗電與發熱。
 - 最大連線數與發送頻率為參數，可由控制台設定（AP 須重啟才生效）。
 - 傳輸量不足時的優先順序：**參數確認 / ACK > 狀態與事件 > 感測器數據**。
-- 飛行中（`BOOST`→`DESCENT`）降到極低頻，仍持續送少量飛行數據；斷線就停止發送。
-- 可經 WiFi 下載 SD 卡數據檔：瀏覽器 `http://192.168.4.1/files/<檔名>`；serial 用 `FILE_GET` 指令（`FILE_CHUNK` 串流）。只在地面狀態可用。
+- 飛行中（`BOOST`→`DESCENT`）降到極低頻，仍持續送少量飛行數據；`IDLE` 降到 `TLM_HZ_IDLE`（預設 1 Hz）。
+- 任務檔由地面站在結束任務後以 `FILE_GET`（`FILE_CHUNK` 串流）下載，serial、WiFi 都可以；瀏覽器也能從 `http://192.168.4.1/files/<檔名>` 下載。
 
 ## 7. 觀眾網頁
 - 原始碼在 `firmware/viewer/index.html`；`pack.py` 內嵌 `protocol.js`（由 `protocol_gen.py` 產生，只含解碼需要的部分）後 gzip，轉為 `viewer_html.h` 的 byte 陣列。

@@ -3,6 +3,12 @@
 #pragma once
 
 // ===========================================================================
+// 裝置
+// ===========================================================================
+#define DEVICE_NAME      "avionics-small-1151"   // WiFi SSID、地面站連線清單與任務檔都用這個名稱；多台航電時改成不同名稱
+#define WIFI_PASSWORD    "12345678"              // WiFi 密碼（至少 8 字元）；給所有參與者看觀眾網頁用，不是任務密碼
+
+// ===========================================================================
 // 腳位（依 hardware/electronics/kicad/avionics.kicad_sch；改電路時只改這裡）
 // ===========================================================================
 #define PIN_I2C_SDA      21   // I2C_SDA      → U2 BMP280、U5 MPU6050
@@ -33,19 +39,16 @@
 #define I2C_HZ           400000
 #define I2C_TIMEOUT_MS   5     // 單次傳輸逾時，避免匯流排卡住整個飛行迴圈
 #define SD_SPI_HZ        20000000
+#define SD_SPI_SLOW_HZ   4000000   // 20 MHz 掛載失敗時改用（洞洞板飛線、模組電平轉換較慢）
 #define SERIAL_BAUD      PROTO_SERIAL_BAUD   // 921600，定義在 protocol.yaml
 #define SERIAL_TX_BUF    8192  // 緩衝滿時丟棄 record，不阻塞飛行迴圈
 #define SERIAL_RX_BUF    1024
 
 // ===========================================================================
-// WiFi
+// WiFi（IP 與 port 固定，定義在 protocol.yaml 的 network）
 // ===========================================================================
-#define WIFI_SSID_PREFIX "AVIONICS-"   // 後面接 MAC 末 4 碼，例如 AVIONICS-3A7F
-#define WIFI_PASSWORD    "ncku1151"    // 至少 8 字元
 #define WIFI_CHANNEL     6
 #define WIFI_TX_POWER    WIFI_POWER_11dBm  // 降低發射功率以減少耗電與發熱；距離不夠再調高
-#define HTTP_PORT        80            // 觀眾網頁與 /files 下載
-#define WS_PORT          81            // WebSocket（binary record）
 
 // ===========================================================================
 // 電源與溫度
@@ -65,10 +68,7 @@
 // ===========================================================================
 #define STATUS_PERIOD_MS   1000   // STATUS 心跳
 #define POWER_PERIOD_MS    1000   // POWER 記錄
-#define MCC_TIMEOUT_MS     3000   // 多久沒收到 HEARTBEAT 視為 MCC 斷線
-#define CONFIRM_VALID_MS   30000  // 確認碼有效時間
-#define COMPLETE_HOLD_MS   3000   // COMPLETE 停留多久回到 IDLE
-#define SLEEP_LISTEN_MS    5000   // 一般休眠醒來後等待 MCC 的時間
+// 心跳逾時（serial 斷線、開 WiFi 前的等待）＝ protocol.yaml network.link_timeout_ms
 #define STILL_TIME_MS      2000   // 連續靜止多久估計一次陀螺儀零點
 #define STILL_GYRO_LSB     50     // 靜止判定的角速度門檻（約 3 °/s）
 #define CAL_TIME_MS        1000   // 校準取樣時間

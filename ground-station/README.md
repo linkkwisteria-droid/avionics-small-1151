@@ -1,25 +1,112 @@
 # avionics-small-1151/ground-station
 
 ## Overview
-地面站程式：**Mission Control Center（MCC）** 連線航電做即時監控與控制；**Data Center** 負責轉檔與 `data/` 的任務化管理（目前只有 OpenRocket 轉換）。從各子資料夾的 README 開始。
+地面站：`python ground-station/start.py` 開啟瀏覽器到**大廳**，從大廳進入**飛行控制室**（連線航電、建立任務、即時監控與控制、HIL / SIL）或**任務檔案室**（`data/` 任務管理、回放、OpenRocket 模擬）。每一頁左上角都能回大廳。
 
 **Notes**
-- 語言為 Python（後端）＋ HTML（前端）；協定一律來自 [firmware/avionics/protocol.yaml](../firmware/avionics/protocol.yaml)，`protocol_gen.py` 會在 `mission-control-center/` 與 `data-center/` 內產生 `protocol.py`（資料夾存在時才產生）。
-- 給開發者用的工具放 [tools/](../tools/)，不放這裡。
-- 設計見 [docs/design/](../docs/design/README.md)：05（MCC）、06（Data Center）。
+- 電腦需求：Windows / macOS / Linux，Python 3.8 以上，任何現代瀏覽器。套件：`pip install pyserial`（連線航電）；OpenRocket 比對圖另需 `pip install numpy matplotlib`。前端不用網路（發射場可能沒有網路），只有「天氣」會連 Open-Meteo。
+- `protocol.py` 由 [firmware/avionics/protocol_gen.py](../firmware/avionics/protocol_gen.py) 產生，**勿手動修改**；`protocol.yaml` 改過就在 `firmware/avionics/` 執行 `python protocol_gen.py`。
+- 狀態以航電為準：地面站關掉重開、重新連線後，航電會重送 `HEADER` → `PARAM_DUMP` → `STATUS`，畫面就會恢復。
+- 正式數據是結束任務後下載的 `data/<類別>/<任務編號>/`；`logs/` 只是收到的原始 record 備份（不進 git）。
+- 設計見 [docs/design/](../docs/design/README.md)：05（飛行控制室）、06（任務檔案室與回放）、08（終端機指令）。
+- 顏色與字級全部在 `web/style.css` 的 `:root`（A / B / C / D 四個主色、紅黃綠、白灰字級），canvas 也從那裡讀；改顏色只改這裡。
 
 ## Links
-- 無
+- [Python](https://www.python.org/downloads/)
+- [pyserial](https://pyserial.readthedocs.io/)：serial 連線
+- [RFC 6455](https://www.rfc-editor.org/rfc/rfc6455)：WebSocket（`ws.py` 自己實作）
+- [OpenRocket](https://openrocket.info/)：模擬
 
 ## Contents
 1. [File Structure](#1-file-structure)
+2. [使用方式](#2-使用方式)
+3. [架構](#3-架構)
+4. [命令列工具](#4-命令列工具)
 
 ---
 
 ## 1. File Structure
 ```text
 ground-station
-├─mission-control-center        # MCC（FCR，介面已定案）：python mcc.py
-├─data-center                   # Data Center：目前只有 OpenRocket → 感測器層級數據（openrocket.py）
+├─start.py          # 入口：HTTP + WebSocket 伺服器（127.0.0.1:8150），大廳 /、飛行控制室 /fcr、任務檔案室 /archive、回放 /replay、/api
+├─mcc.py            # 飛行控制室後端：自動找航電、心跳、指令與 ACK、建立任務、結束後下載 → 檢查 → MISSION_DONE → 轉檔
+├─sil.py            # SIL 虛擬航電：韌體狀態機（fsm.h）的 Python 版本
+├─hil.py            # HIL / SIL 數據播放：依航電狀態送出 HIL_IMU / HIL_BARO
+├─archive.py        # 任務檔案室：data/ 四類任務、移動、改名、模擬清單
+├─export.py         # 任務檔 .bin → CSV＋JSON（也可單獨執行）
+├─openrocket.py     # OpenRocket 匯出 CSV → 感測器層級 CSV＋比對圖（也可單獨執行）
+├─sensor_csv.py     # 感測器層級 CSV 讀寫
+├─codec.py          # record 編碼 / 解碼、CRC16、密碼雜湊、單位換算（全部查 protocol.py）
+├─ws.py             # 最小的 WebSocket
+├─protocol.py       # 由 protocol.yaml 產生，勿手動修改
+├─web               # 前端（純 HTML / JS / CSS，不用編譯）
+│  ├─index.html     # 大廳
+│  ├─fcr.html       # 飛行控制室：大螢幕 65%、直立面板 25%、桌面 10%
+│  ├─archive.html / archive.js   # 任務檔案室：螢幕（模擬）＋四個抽屜（任務）
+│  ├─replay.html / replay.js     # 回放：視覺化方塊＋圖表＋播放控制
+│  ├─shared.js      # 各頁共用：視窗、http、OpenRocket 匯出教學
+│  ├─style.css / pages.css       # 顏色與字級（:root）/ 大廳、檔案室、回放版面
+│  ├─app.js         # FCR：狀態、儀表、圖表、警報、任務（建立、結束、存檔）、連線、密碼
+│  ├─console.js     # FCR 控制台：指示燈、數字顯示、透視桌面、直接控制按鈕
+│  ├─screen.js      # FCR 大螢幕各區塊的詳細視窗
+│  ├─rocket3d.js    # 姿態估算、3D 火箭（加速度 / 速度箭頭）、姿態球（回放共用）
+│  ├─system.js      # 參數視窗內的工具：測試點火、SD 清單、校準精靈
+│  └─term.js        # 終端機：指令表、輸入輔助、模糊比對
+├─logs              # 收到的原始 record（不進 git）
 └─README.md
 ```
+
+## 2. 使用方式
+```powershell
+pip install pyserial numpy matplotlib
+```
+```powershell
+python ground-station/start.py
+```
+- 自動開啟瀏覽器 `http://127.0.0.1:8150`。參數：`--port 8150`、`--no-browser`。
+- **連線航電**：進入飛行控制室後自動尋找：先試航電 WiFi（電腦先加入熱點，SSID = 裝置名稱，預設 `avionics-small-1151`，密碼 `12345678`），再試每個 serial port。只有一台就直接連上；多台會跳出選擇視窗（任務名稱、建立時間、port、裝置名稱）。沒找到就繼續等，也可以在「通訊設定」手動連線。
+- serial 連線時航電會關閉 WiFi（省電、避免兩個 MCC）；拔掉 USB 3 s 後 WiFi 自動重開。
+- 常用操作：
+
+| 操作 | GUI | 終端機 |
+| :--- | :--- | :--- |
+| 建立任務 | 任務設定 → 建立任務（選任務類型：實際飛行 / 實際測試 / HIL / SIL；沒連線時只能 SIL） | `mission new` |
+| 修改參數 | 點桌面上的參數按鍵或它上方的說明牌 | `param set <參數> <值>` |
+| 回收致能 | 桌面紅色 REC 按鈕 → 確認＋密碼 | `recovery on` / `recovery off` |
+| ARM / DISARM | 紅色 ARM 按鈕 → 確認＋密碼（ARMED 時為 DISARM） | `arm` / `disarm` |
+| NO-GO | 紅色 NO-GO 按鈕、`Space` | `nogo` |
+| 結束任務並存檔 | 紅色 END 按鈕 → 確認＋密碼 → 自動下載、檢查、存檔 | `mission end`（之後手動：`mission save`） |
+| 測試點火 | 安全設定 → 測試點火 | `fire test` |
+| 校準 | 校準系統 → 校準精靈 | `cal gyro`、`cal acc`、`cal vbat` |
+| 從 OpenRocket 帶入參數 | 飛行邏輯 → 從 OpenRocket 帶入 | — |
+| 開終端機 | 桌面中央的終端機、`` ` ``；`Esc` 關閉 | — |
+| 回放 | 存檔完成視窗的「回放」，或任務檔案室 → 抽屜 → 回放 | — |
+
+- 危險操作（🔑）有任務時要輸入建立任務時設定的密碼；忘記密碼按密碼欄旁的「忘記密碼」（確認兩次後直接設定新密碼）。
+- 警報：`CAUTION` / `WARNING` 時「警報確認」按鈕閃爍、環境光變色；**預設靜音**，按桌面「靜音」按鈕開啟聲音。
+- **HIL**：航電接 serial，建立 HIL 任務並選模擬，地面站立刻開始注入；照常 ARM，`ARMED` 後倒數 3 s 播放飛行段。HIL 點火只看 `RECOVERY_ENABLE`（不看實體插銷）：桌上測試保持關閉，要測輸出時用燈泡或電阻代替 e-match。
+- **SIL**：不接航電也能練習整個流程：建立 SIL 任務 → ARM → 等飛行結束 → END → 存檔 → 回放。
+- **OpenRocket 模擬**：任務檔案室 → 螢幕 → 選模擬 → 轉換。匯出格式不對時會跳出匯出教學；匯出方式也見 [simulation/README.md](../simulation/README.md)。
+
+## 3. 架構
+```text
+ESP32 ─serial / WiFi WS─► mcc.py ─JSON over WS (/ws)─► 瀏覽器（web/）
+        binary record      │ codec.py：解碼、單位換算、事件說明
+（或 sil.py 虛擬航電）       │ 指令：瀏覽器送 {name, args, password} → 密碼轉 CRC32 → CMD record → 等 ACK（5 s）
+                           │ 結束任務：FILE_GET → data/<類別>/<編號>/.bin.part → export.verify → MISSION_DONE → export
+                           └ archive.py / export.py / openrocket.py：任務檔案室與回放的 /api
+```
+- **解碼只寫一次**：全部在 Python（`codec.py`），瀏覽器只收 JSON；名稱、範圍、單位都從 `/protocol.json`（= `protocol.py`）查表，沒有另寫對照表。
+- **單位換算**（`codec.Units`）：加速度扣偏移乘比例、陀螺儀扣零點、軸向依 `IMU_AXIS_UP`、高度用 `QNH` 的標準大氣公式；收到 `GROUND_ZERO` 後改為離地高度。
+- **任務密碼**：地面站送出 UTF-8 字串的 CRC32（zlib）；只防誤觸，不是加密（07 #19）。
+
+## 4. 命令列工具
+不開網頁也能轉檔：
+```powershell
+python ground-station/export.py data/flight/20261212093000/20261212093000.bin
+```
+```powershell
+python ground-station/openrocket.py simulation/example/openrocket/sim-deploy-delay.csv --plot
+```
+- `export.py`：輸出 `<編號>.csv`、`<編號>.json` 在 `.bin` 旁邊（格式見 [data/README.md](../data/README.md)）。
+- `openrocket.py`：輸出 `simulation/<模擬>/sensor/<名稱>.csv`，`--plot` 另存 `plot/<名稱>.png`；沒有落地事件時加 `--extend-descent <m/s>`。

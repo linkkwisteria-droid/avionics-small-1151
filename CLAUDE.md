@@ -13,10 +13,10 @@
 - 修改 record 欄位、參數型別或編號時，`protocol.yaml` 的 `version` 加 1；只能新增編號，不可重複使用。
 - **設計有變就同步更新 `docs/design/`**；尚未定案的事項寫進 `docs/design/07-open-questions.md`。
 - 程式碼越小越好、不重複：相同功能只寫一次（例如 SD、serial、WiFi 共用同一個 record 編碼器；參數一律走查表）。
-- 原始數據（SD 卡 `.bin`、`data/raw/`、`data/openrocket/`）永不修改；處理結果另存。
+- 原始數據（SD 卡與 `data/<類別>/<任務編號>/` 的 `.bin`、`simulation/*/openrocket/` 的 OpenRocket 匯出檔）永不修改；處理結果另存（CSV＋JSON、`sensor/`、`plot/`）。
 - 安全：`RECOVERY`（IO32）只有以下兩種情況可以輸出，其餘一律 LOW。動到點火相關程式碼（`pyro.h`、`fsm.h`）時要特別說明。
-  - **飛行點火**：只在 `APOGEE`、每次飛行只決定一次；實體離架插銷已拔出且 `RECOVERY_ENABLE` 開啟（雙保險）才輸出，否則只記錄 `RECOVERY_WOULD_FIRE`。HIL 時不另外鎖定，條件相同：離架只靠注入的加速度判斷，點火仍看**實體**插銷，桌上 HIL 插著插銷就不會點火。
-  - **測試點火**：只在 `STANDBY`；任務密碼（有任務時）＋確認碼＋實體離架插銷已拔出；不需要 `RECOVERY_ENABLE`。
+  - **飛行點火**：只在 `APOGEE`、每次飛行只決定一次；實體離架插銷已拔出且 `RECOVERY_ENABLE` 開啟（雙保險）才輸出，否則只記錄 `RECOVERY_WOULD_FIRE`。**HIL 任務不看實體插銷，只看 `RECOVERY_ENABLE`**（v7 起；離架與飛行都靠注入的數據判斷）：桌上 HIL 只要 `RECOVERY_ENABLE` 關閉就不會點火，要測輸出時打開並以燈泡或電阻代替 e-match。SIL 在電腦上執行，沒有實體輸出。
+  - **測試點火**：只在 `STANDBY`；任務密碼（有任務時）＋實體離架插銷已拔出；不需要 `RECOVERY_ENABLE`。
   - 輸出時間一律為 `PYRO_FIRE_MS`，由硬體計時器拉回 LOW。
 
 ## 資料夾
@@ -24,13 +24,13 @@
 | :--- | :--- |
 | `firmware/avionics/` | 正式韌體（Arduino sketch，`avionics.ino`） |
 | `firmware/viewer/` | 觀眾網頁原始碼，打包成 header 嵌入韌體 |
-| `firmware/` 其他 | 教學韌體（由人撰寫） |
-| `ground-station/mission-control-center/` | MCC（Python + HTML） |
-| `ground-station/data-center/` | Data Center（Python + HTML） |
-| `tools/` | 給使用者開發用的工具（perfboard 等）；地面站功能放 `ground-station/` |
-| `data/` | raw / flight / test / sim / openrocket |
+| `ground-station/` | 地面站（Python + HTML）：`start.py` 開啟大廳 → 飛行控制室（MCC）、任務檔案室（回放、OpenRocket 模擬）；SIL 虛擬航電 `sil.py` |
+| `simulation/` | 每個模擬一個資料夾：`.ork`、推進器 `.eng`、`openrocket/`（OpenRocket 匯出，原始）、`sensor/`、`plot/` |
+| `data/` | `flight` / `test` / `hil` / `sil` 四類，每個任務一個資料夾（任務編號 = 建立時間）：`.bin`＋CSV＋JSON |
+| `tutorial/` | 教學文件（由人撰寫） |
+| `docs/` | 設計規格、圖、圖片（`docs/images/`） |
 | `bay_claude/` | 本機實驗，不 commit、不處理 |
 
 ## 協作
-- 教學文件（`docs/tutorial/`）由人撰寫；Claude 只提供大綱與審閱。
+- 教學文件（`tutorial/`）由人撰寫；Claude 只提供大綱與審閱。
 - 只在使用者要求時 commit。

@@ -5,6 +5,7 @@
 #include <SPI.h>
 
 #define MISSION_DIR "/missions"
+#define HISTORY_FILE MISSION_DIR "/history.jsonl"   // 裝置紀錄：每個確認過的任務一行（MISSION_DONE）
 #define PARAMS_FILE "/params.bin"
 #define SENSOR_FRAME_BYTES (9 + sizeof(RecSensor))   // 27
 
@@ -23,14 +24,19 @@ volatile uint8_t g_logEndMask;
 void sdLock() { xSemaphoreTake(g_sdMutex, portMAX_DELAY); }
 void sdUnlock() { xSemaphoreGive(g_sdMutex); }
 
+// 掛載 SD 卡：開機時呼叫；之後沒掛上時，建立任務與檔案清單前會再試一次（卡片晚插、開機時接觸不良）
 bool sdMount() {
+  if (g_sdOk) return true;
   SPI.begin(PIN_SPI_SCK, PIN_SPI_MISO, PIN_SPI_MOSI, PIN_SD_CS);
-  g_sdOk = SD.begin(PIN_SD_CS, SPI, SD_SPI_HZ);
+  SD.end();
+  g_sdOk = SD.begin(PIN_SD_CS, SPI, SD_SPI_HZ) || (SD.end(), SD.begin(PIN_SD_CS, SPI, SD_SPI_SLOW_HZ));
   if (!g_sdOk) { raiseError(E_SD_MOUNT_FAIL); return false; }
   if (!SD.exists(MISSION_DIR)) SD.mkdir(MISSION_DIR);
   if (SD.totalBytes() - SD.usedBytes() < 16ULL * 1024 * 1024) raiseError(E_SD_SPACE_LOW);
   return true;
 }
+
+bool sdReady() { sdLock(); bool ok = sdMount(); sdUnlock(); return ok; }
 
 void missionPath(char* out, const char* name) { snprintf(out, 40, MISSION_DIR "/%s.bin", name); }
 
@@ -88,19 +94,46 @@ void logReadHead(const char* path, F fn) {
   scanFrames(buf, n, [&](const uint8_t* fr) { if (fr[1] == REC_HEADER || fr[1] == REC_HEADER_TEXT) fn(fr); });
 }
 
-// 檢查整個檔案的 CRC（結束任務時）；回傳 true = 沒有錯誤
+// 任務檔統計（結束檢查時掃描整個檔案得到）：MISSION_DONE 比對大小與 CRC32，並寫進裝置紀錄
+struct LogStat {
+  bool valid;
+  uint32_t size, crc32, bad, boots, errors;
+  int32_t tState[STATE_COUNT];   // 第一次進入各狀態的任務時間 ms；-1 = 沒有
+  int32_t apogeeCm, pyro;        // 最高高度；點火：> 0 點火 ms、< 0 未點火的保險 mask、0 沒有點火決定
+} g_stat;
+
+void statFrame(const uint8_t* fr) {
+  if (fr[1] != REC_EVENT) return;
+  int32_t v;
+  memcpy(&v, fr + 8, 4);
+  int32_t t = frameTime(fr);
+  switch (fr[7]) {
+    case EV_BOOT: g_stat.boots++; break;
+    case EV_ERROR: g_stat.errors++; break;
+    case EV_STATE_CHANGE: if (v >= 0 && v < STATE_COUNT && g_stat.tState[v] < 0) g_stat.tState[v] = t; break;
+    case EV_APOGEE_ALT: g_stat.apogeeCm = v; break;
+    case EV_RECOVERY_FIRE: g_stat.pyro = v; break;
+    case EV_RECOVERY_WOULD_FIRE: g_stat.pyro = -v; break;
+  }
+}
+
+// 檢查整個檔案的 CRC 並統計（結束任務時）；回傳 true = 沒有錯誤
 bool logVerify(const char* path) {
   static uint8_t buf[2048];
-  uint32_t bad = 0;
+  g_stat = {};
+  for (auto& t : g_stat.tState) t = -1;
   sdLock();
   File f = SD.open(path, FILE_READ);
   if (!f) { sdUnlock(); return false; }
   size_t keep = 0;
   while (true) {
-    size_t n = keep + f.read(buf + keep, sizeof buf - keep);
+    size_t got = f.read(buf + keep, sizeof buf - keep);
+    g_stat.crc32 = crc32Update(g_stat.crc32, buf + keep, got);
+    g_stat.size += got;
+    size_t n = keep + got;
     if (n == keep) break;
     size_t used = 0;
-    bad += scanFrames(buf, n, [&](const uint8_t* fr) { used = fr - buf + fr[2] + 5; });
+    g_stat.bad += scanFrames(buf, n, [&](const uint8_t* fr) { statFrame(fr); used = fr - buf + fr[2] + 5; });
     // 從最後一筆完整 record 之後保留未處理的尾巴
     if (used == 0) used = n > 260 ? n - 260 : 0;
     keep = n - used;
@@ -109,7 +142,28 @@ bool logVerify(const char* path) {
   }
   f.close();
   sdUnlock();
-  return bad == 0;
+  g_stat.valid = true;
+  return g_stat.bad == 0;
+}
+
+// 裝置紀錄（JSON Lines）：任務確認後保留重要統計與參數，任務檔本身可刪除
+void historyAppend(const char* name, uint8_t purpose, uint64_t created, bool kept) {
+  String s;
+  s.reserve(1200);
+  s += "{\"mission\":\"" + String(name) + "\",\"device\":\"" DEVICE_NAME "\",\"purpose\":" + purpose +
+       ",\"created_unix_ms\":" + String((double)created, 0) + ",\"format_version\":" + PROTOCOL_VERSION +
+       ",\"size\":" + g_stat.size + ",\"crc32\":" + g_stat.crc32 + ",\"bad_frames\":" + g_stat.bad +
+       ",\"boots\":" + g_stat.boots + ",\"errors\":" + g_stat.errors + ",\"apogee_cm\":" + g_stat.apogeeCm +
+       ",\"pyro\":" + g_stat.pyro + ",\"kept_on_sd\":" + (kept ? "true" : "false") + ",\"state_t_ms\":[";
+  for (uint8_t i = 0; i < STATE_COUNT; i++) s += String(i ? "," : "") + g_stat.tState[i];
+  s += "],\"params\":{";
+  for (int i = 0, k = 0; i < PARAM_COUNT; i++)
+    if (PARAM_DEFS[i].flags & PF_NVS) s += String(k++ ? "," : "") + "\"" + PARAM_DEFS[i].id + "\":" + g_param[i];
+  s += "}}\n";
+  sdLock();
+  File f = SD.open(HISTORY_FILE, FILE_APPEND);
+  if (f) { f.print(s); f.close(); }
+  sdUnlock();
 }
 
 void paramsToSd() {   // /params.bin = 目前參數（PARAM_DUMP record）
@@ -217,7 +271,7 @@ void loggerTask(void*) {
   }
 }
 
-// 其他 task 要求立刻寫入（休眠、重開機前）；最多等 1 s
+// 其他 task 要求立刻寫入（重開機前）；最多等 1 s
 void logFlushNow() {
   if (!g_logOpen) return;
   g_logFlushReq = true;

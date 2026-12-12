@@ -1590,7 +1590,7 @@
 		)
 		(embedded_fonts no)
 	)
-	(symbol "IRLU8721PBF"
+	(symbol "IRLZ44N"
 		(pin_names
 			(hide yes)
 		)
@@ -1610,7 +1610,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "IRLU8721PBF"
+		(property "Value" "IRLZ44N"
 			(at 5.08 0 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1621,7 +1621,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "avionics:TO-251-3_Vertical_P2.54mm"
+		(property "Footprint" "avionics:TO-220-3_Vertical"
 			(at 5.08 -1.905 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1634,7 +1634,7 @@
 				(justify left)
 			)
 		)
-		(property "Datasheet" "https://www.mouser.com/datasheet/2/196/Infineon_IRLR8721_DataSheet_v01_01_EN-1228261.pdf"
+		(property "Datasheet" "${KIPRJMOD}/../datasheets/irlz44npbf_infineon.pdf"
 			(at 5.08 -3.81 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1646,7 +1646,7 @@
 				(justify left)
 			)
 		)
-		(property "Description" "N-MOSFET 30 V 65 A, logic level (Vgs(th) 1.35-2.35 V, Rds(on) 11.8 mOhm @ 4.5 V), I-PAK (TO-251), pin 1 = G, 2 = D, 3 = S"
+		(property "Description" "N-MOSFET 55 V 47 A, logic level (Vgs(th) 1-2 V, Rds(on) 25 mOhm @ 5 V, 35 mOhm @ 4 V), TO-220AB, pin 1 = G, 2 = D, 3 = S"
 			(at 0 0 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1679,7 +1679,7 @@
 				)
 			)
 		)
-		(symbol "IRLU8721PBF_0_1"
+		(symbol "IRLZ44N_0_1"
 			(polyline
 				(pts (xy 0.254 1.905) (xy 0.254 -1.905))
 				(stroke
@@ -1824,7 +1824,7 @@
 				)
 			)
 		)
-		(symbol "IRLU8721PBF_1_1"
+		(symbol "IRLZ44N_1_1"
 			(pin input line
 				(at -5.08 0 0)
 				(length 2.54)
@@ -3308,8 +3308,8 @@
 		)
 		(exclude_from_sim no)
 		(in_bom yes)
-		(on_board no)
-		(in_pos_files no)
+		(on_board yes)
+		(in_pos_files yes)
 		(duplicate_pin_numbers_are_jumpers no)
 		(property "Reference" "U"
 			(at -7.62 8.89 0)
@@ -3474,15 +3474,15 @@
 		)
 		(embedded_fonts no)
 	)
-	(symbol "Battery_Cell_PCM"
+	(symbol "Battery_2S_Stack"
 		(pin_names
 			(offset 1.016)
 			(hide yes)
 		)
 		(exclude_from_sim no)
 		(in_bom yes)
-		(on_board no)
-		(in_pos_files no)
+		(on_board yes)
+		(in_pos_files yes)
 		(duplicate_pin_numbers_are_jumpers no)
 		(property "Reference" "BT"
 			(at 5.08 1.27 0)
@@ -3495,7 +3495,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "LiPo_304040"
+		(property "Value" "LiPo_2S_30x42"
 			(at 5.08 -1.27 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3506,7 +3506,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "avionics:Battery_LiPo_304040_Leads"
+		(property "Footprint" "avionics:Battery_LiPo_2S_30x42_Leads"
 			(at 0 0 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3528,7 +3528,7 @@
 				)
 			)
 		)
-		(property "Description" "1S LiPo cell with built-in protection board (PCM/BMS). 304040 = 3.0 x 40 x 40 mm, 300 mAh, 3.7 V nominal."
+		(property "Description" "Two 1S LiPo pouch cells (30 x 42 x 3 mm each, built-in PCM) stacked into one 6 mm pack, glued to the board. Four leads: 1 = A+, 2 = A-, 3 = B+, 4 = B-. SW1 joins A- and B+ into 2S."
 			(at 0 0 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3539,7 +3539,7 @@
 				)
 			)
 		)
-		(property "ki_keywords" "battery cell lipo protection pcm bms"
+		(property "ki_keywords" "battery cell lipo 2s stack protection pcm bms"
 			(at 0 0 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3550,10 +3550,10 @@
 				)
 			)
 		)
-		(symbol "Battery_Cell_PCM_0_1"
+		(symbol "Battery_2S_Stack_0_1"
 			(rectangle
-				(start -3.81 5.08)
-				(end 3.81 -5.08)
+				(start -3.81 22.86)
+				(end 3.81 12.7)
 				(stroke
 					(width 0.1524)
 					(type dash)
@@ -3563,8 +3563,8 @@
 				)
 			)
 			(rectangle
-				(start -2.032 3.556)
-				(end 2.032 3.302)
+				(start -2.032 21.336)
+				(end 2.032 21.082)
 				(stroke
 					(width 0)
 					(type default)
@@ -3574,8 +3574,8 @@
 				)
 			)
 			(rectangle
-				(start -1.27 2.794)
-				(end 1.27 2.286)
+				(start -1.27 20.574)
+				(end 1.27 20.066)
 				(stroke
 					(width 0)
 					(type default)
@@ -3585,7 +3585,7 @@
 				)
 			)
 			(polyline
-				(pts (xy 0 5.08) (xy 0 3.556))
+				(pts (xy 0 22.86) (xy 0 21.336))
 				(stroke
 					(width 0.254)
 					(type default)
@@ -3595,7 +3595,7 @@
 				)
 			)
 			(polyline
-				(pts (xy 0 2.286) (xy 0 0.762))
+				(pts (xy 0 20.066) (xy 0 18.542))
 				(stroke
 					(width 0.254)
 					(type default)
@@ -3605,8 +3605,8 @@
 				)
 			)
 			(rectangle
-				(start -1.905 0.762)
-				(end 1.905 -1.778)
+				(start -1.905 18.542)
+				(end 1.905 16.002)
 				(stroke
 					(width 0.1524)
 					(type default)
@@ -3616,7 +3616,7 @@
 				)
 			)
 			(text "PCM"
-				(at 0 -0.508 0)
+				(at 0 17.272 0)
 				(effects
 					(font
 						(size 0.889 0.889)
@@ -3624,7 +3624,7 @@
 				)
 			)
 			(polyline
-				(pts (xy 0 -1.778) (xy 0 -5.08))
+				(pts (xy 0 16.002) (xy 0 12.7))
 				(stroke
 					(width 0.254)
 					(type default)
@@ -3634,7 +3634,7 @@
 				)
 			)
 			(polyline
-				(pts (xy 1.016 4.572) (xy 2.032 4.572))
+				(pts (xy 1.016 22.352) (xy 2.032 22.352))
 				(stroke
 					(width 0.1524)
 					(type default)
@@ -3644,7 +3644,7 @@
 				)
 			)
 			(polyline
-				(pts (xy 1.524 5.08) (xy 1.524 4.064))
+				(pts (xy 1.524 22.86) (xy 1.524 21.844))
 				(stroke
 					(width 0.1524)
 					(type default)
@@ -3653,12 +3653,130 @@
 					(type none)
 				)
 			)
+			(rectangle
+				(start -3.81 -12.7)
+				(end 3.81 -22.86)
+				(stroke
+					(width 0.1524)
+					(type dash)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(rectangle
+				(start -2.032 -14.224)
+				(end 2.032 -14.478)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type outline)
+				)
+			)
+			(rectangle
+				(start -1.27 -14.986)
+				(end 1.27 -15.494)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type outline)
+				)
+			)
+			(polyline
+				(pts (xy 0 -12.7) (xy 0 -14.224))
+				(stroke
+					(width 0.254)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(polyline
+				(pts (xy 0 -15.494) (xy 0 -17.018))
+				(stroke
+					(width 0.254)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(rectangle
+				(start -1.905 -17.018)
+				(end 1.905 -19.558)
+				(stroke
+					(width 0.1524)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(text "PCM"
+				(at 0 -18.288 0)
+				(effects
+					(font
+						(size 0.889 0.889)
+					)
+				)
+			)
+			(polyline
+				(pts (xy 0 -19.558) (xy 0 -22.86))
+				(stroke
+					(width 0.254)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(polyline
+				(pts (xy 1.016 -13.208) (xy 2.032 -13.208))
+				(stroke
+					(width 0.1524)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(polyline
+				(pts (xy 1.524 -12.7) (xy 1.524 -13.716))
+				(stroke
+					(width 0.1524)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(text "A"
+				(at -5.08 17.78 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(text "B"
+				(at -5.08 -17.78 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
 		)
-		(symbol "Battery_Cell_PCM_1_1"
+		(symbol "Battery_2S_Stack_1_1"
 			(pin passive line
-				(at 0 7.62 270)
+				(at 0 25.4 270)
 				(length 2.54)
-				(name "+"
+				(name "A+"
 					(effects
 						(font
 							(size 1.27 1.27)
@@ -3674,9 +3792,9 @@
 				)
 			)
 			(pin passive line
-				(at 0 -7.62 90)
+				(at 0 10.16 90)
 				(length 2.54)
-				(name "-"
+				(name "A-"
 					(effects
 						(font
 							(size 1.27 1.27)
@@ -3684,6 +3802,42 @@
 					)
 				)
 				(number "2"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at 0 -10.16 270)
+				(length 2.54)
+				(name "B+"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "3"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at 0 -25.4 90)
+				(length 2.54)
+				(name "B-"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "4"
 					(effects
 						(font
 							(size 1.27 1.27)
@@ -3832,6 +3986,212 @@
 					)
 				)
 				(number "2"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+		)
+		(embedded_fonts no)
+	)
+	(symbol "Conn_4P_Molex"
+		(pin_names
+			(offset 0.508)
+		)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board no)
+		(in_pos_files no)
+		(duplicate_pin_numbers_are_jumpers no)
+		(property "Reference" "J"
+			(at 0 3.81 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "Conn_4P_Molex"
+			(at 0 -11.43 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "4-pin wire-to-wire connector hanging in the air (Molex 4P; female on the avionics side). Not placed on a board: no footprint, excluded from the board. Pin 1 = cell A+ (+BATT), 2 = cell A- (BAT_SW_A), 3 = cell B+ (BAT_SW_B), 4 = cell B- (GND): each cell charges from its own 1S charger."
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "ki_keywords" "connector cable wire-to-wire molex 4p battery charge"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(symbol "Conn_4P_Molex_0_1"
+			(rectangle
+				(start -1.27 1.27)
+				(end 1.27 -8.89)
+				(stroke
+					(width 0.254)
+					(type default)
+				)
+				(fill
+					(type background)
+				)
+			)
+			(rectangle
+				(start -1.27 0.127)
+				(end 0 -0.127)
+				(stroke
+					(width 0.1524)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(rectangle
+				(start -1.27 -2.413)
+				(end 0 -2.667)
+				(stroke
+					(width 0.1524)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(rectangle
+				(start -1.27 -4.953)
+				(end 0 -5.207)
+				(stroke
+					(width 0.1524)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(rectangle
+				(start -1.27 -7.493)
+				(end 0 -7.747)
+				(stroke
+					(width 0.1524)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+		)
+		(symbol "Conn_4P_Molex_1_1"
+			(pin passive line
+				(at -5.08 0 0)
+				(length 3.81)
+				(name "A+"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "1"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at -5.08 -2.54 0)
+				(length 3.81)
+				(name "A-"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "2"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at -5.08 -5.08 0)
+				(length 3.81)
+				(name "B+"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "3"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at -5.08 -7.62 0)
+				(length 3.81)
+				(name "B-"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "4"
 					(effects
 						(font
 							(size 1.27 1.27)
@@ -4051,6 +4411,137 @@
 					)
 				)
 				(number "3"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+		)
+		(embedded_fonts no)
+	)
+	(symbol "Charger_1S_USBC"
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board no)
+		(in_pos_files no)
+		(duplicate_pin_numbers_are_jumpers no)
+		(property "Reference" "U"
+			(at 0 6.35 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "TP4056_USB-C"
+			(at 0 -6.35 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "1S Li-ion charger module with USB-C input (TP4056 type, 4.2 V). Wired module, not placed on a board. BAT+ / BAT- go to one cell."
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "ki_keywords" "charger lithium 1s tp4056 usb-c module"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(symbol "Charger_1S_USBC_0_1"
+			(rectangle
+				(start -7.62 3.81)
+				(end 7.62 -3.81)
+				(stroke
+					(width 0.254)
+					(type default)
+				)
+				(fill
+					(type background)
+				)
+			)
+			(text "USB-C"
+				(at -3.81 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+		)
+		(symbol "Charger_1S_USBC_1_1"
+			(pin passive line
+				(at 12.7 1.27 180)
+				(length 5.08)
+				(name "BAT+"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "1"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at 12.7 -1.27 180)
+				(length 5.08)
+				(name "BAT-"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "2"
 					(effects
 						(font
 							(size 1.27 1.27)

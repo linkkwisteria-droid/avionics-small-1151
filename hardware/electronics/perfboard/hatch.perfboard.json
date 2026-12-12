@@ -6,6 +6,26 @@
   "source": {"schematic": "hardware/electronics/kicad/avionics.kicad_sch"},
   "components": [
     {
+      "ref": "BT1",
+      "value": "LiPo_2S_30x42",
+      "footprint": "avionics:Battery_LiPo_2S_30x42_Leads",
+      "description": "Two 1S LiPo pouch cells (30 x 42 x 3 mm each, built-in PCM) stacked into one 6 mm pack, glued to the board. Four leads: 1 = A+, 2 = A-, 3 = B+, 4 = B-. SW1 joins A- and B+ into 2S.",
+      "onBoard": false,
+      "placed": false,
+      "pos": [0, 0],
+      "rot": 0,
+      "back": false,
+      "pins": [
+        {"num": "1", "name": "A+_1", "at": [0, 0]},
+        {"num": "2", "name": "A-_2", "at": [2, 0]},
+        {"num": "3", "name": "B+_3", "at": [4, 0]},
+        {"num": "4", "name": "B-_4", "at": [6, 0]}
+      ],
+      "body": [-3.1, -0.59, 9.1, 17.73],
+      "model": null,
+      "fpModel": "${KIPRJMOD}/3dmodels/Battery_LiPo_2S_30x42.step"
+    },
+    {
       "ref": "BZ1",
       "value": "Buzzer_Active",
       "footprint": "avionics:Buzzer_12x9.5mm_P7.62mm",
@@ -22,78 +42,6 @@
       "body": [-0.96, -2.46, 3.96, 2.46],
       "model": null,
       "fpModel": "${KIPRJMOD}/3dmodels/Buzzer_12x9.5RM7.6.step"
-    },
-    {
-      "ref": "C1",
-      "value": "100n",
-      "footprint": "avionics:C_Disc_D5.0mm_W2.5mm_P5.08mm",
-      "description": "Ceramic capacitor, THT disc/MLCC, 5.08 mm lead spacing",
-      "onBoard": false,
-      "placed": false,
-      "pos": [0, 0],
-      "rot": 0,
-      "back": false,
-      "pins": [
-        {"num": "1", "name": "", "at": [0, 0]},
-        {"num": "2", "name": "", "at": [2, 0]}
-      ],
-      "body": [-0.41, -0.59, 2.38, 0.59],
-      "model": null,
-      "fpModel": "${KIPRJMOD}/3dmodels/C_Disc_D5.0mm_W2.5mm_P5.00mm.step"
-    },
-    {
-      "ref": "C2",
-      "value": "47u/16V",
-      "footprint": "avionics:CP_Radial_D5.0mm_P2.54mm",
-      "description": "Electrolytic capacitor, THT radial D5 mm, 2.54 mm lead spacing (pin 1 = +)",
-      "onBoard": false,
-      "placed": false,
-      "pos": [0, 0],
-      "rot": 0,
-      "back": false,
-      "pins": [
-        {"num": "1", "name": "", "at": [0, 0]},
-        {"num": "2", "name": "", "at": [1, 0]}
-      ],
-      "body": [-0.59, -1.08, 1.57, 1.08],
-      "model": null,
-      "fpModel": "${KIPRJMOD}/3dmodels/CP_Radial_D5.0mm_P2.50mm.step"
-    },
-    {
-      "ref": "C3",
-      "value": "100n",
-      "footprint": "avionics:C_Disc_D5.0mm_W2.5mm_P5.08mm",
-      "description": "Ceramic capacitor, THT disc/MLCC, 5.08 mm lead spacing",
-      "onBoard": false,
-      "placed": false,
-      "pos": [0, 0],
-      "rot": 0,
-      "back": false,
-      "pins": [
-        {"num": "1", "name": "", "at": [0, 0]},
-        {"num": "2", "name": "", "at": [2, 0]}
-      ],
-      "body": [-0.41, -0.59, 2.38, 0.59],
-      "model": null,
-      "fpModel": "${KIPRJMOD}/3dmodels/C_Disc_D5.0mm_W2.5mm_P5.00mm.step"
-    },
-    {
-      "ref": "C4",
-      "value": "100n",
-      "footprint": "avionics:C_Disc_D5.0mm_W2.5mm_P5.08mm",
-      "description": "Ceramic capacitor, THT disc/MLCC, 5.08 mm lead spacing",
-      "onBoard": false,
-      "placed": false,
-      "pos": [0, 0],
-      "rot": 0,
-      "back": false,
-      "pins": [
-        {"num": "1", "name": "", "at": [0, 0]},
-        {"num": "2", "name": "", "at": [2, 0]}
-      ],
-      "body": [-0.41, -0.59, 2.38, 0.59],
-      "model": null,
-      "fpModel": "${KIPRJMOD}/3dmodels/C_Disc_D5.0mm_W2.5mm_P5.00mm.step"
     },
     {
       "ref": "D1",
@@ -133,9 +81,9 @@
     },
     {
       "ref": "Q2",
-      "value": "IRLU8721",
-      "footprint": "avionics:TO-251-3_Vertical_P2.54mm",
-      "description": "N-MOSFET 30 V 65 A, logic level (Vgs(th) 1.35-2.35 V, Rds(on) 11.8 mOhm @ 4.5 V), I-PAK (TO-251), pin 1 = G, 2 = D, 3 = S",
+      "value": "IRLZ44N",
+      "footprint": "avionics:TO-220-3_Vertical",
+      "description": "N-MOSFET 55 V 47 A, logic level (Vgs(th) 1-2 V, Rds(on) 25 mOhm @ 5 V, 35 mOhm @ 4 V), TO-220AB, pin 1 = G, 2 = D, 3 = S",
       "onBoard": false,
       "placed": false,
       "pos": [0, 0],
@@ -146,9 +94,9 @@
         {"num": "2", "name": "D_2", "at": [1, 0]},
         {"num": "3", "name": "S_3", "at": [2, 0]}
       ],
-      "body": [-0.39, -0.6, 2.39, 0.5],
+      "body": [-1.07, -1.34, 3.07, 0.59],
       "model": null,
-      "fpModel": "${KIPRJMOD}/3dmodels/TO-251-3_Vertical.step"
+      "fpModel": "${KIPRJMOD}/3dmodels/TO-220-3_Vertical.step"
     },
     {
       "ref": "R1",
@@ -205,24 +153,6 @@
       "fpModel": "${KIPRJMOD}/3dmodels/R_Axial_DIN0204_L3.6mm_D1.6mm_P2.54mm_Vertical.step"
     },
     {
-      "ref": "R4",
-      "value": "10k",
-      "footprint": "avionics:R_Axial_DIN0204_L3.6mm_D1.6mm_P2.54mm_Vertical",
-      "description": "Resistor, THT axial 1/4 W (DIN0204), 2.54 mm lead spacing, vertical",
-      "onBoard": false,
-      "placed": false,
-      "pos": [0, 0],
-      "rot": 0,
-      "back": false,
-      "pins": [
-        {"num": "1", "name": "", "at": [0, 0]},
-        {"num": "2", "name": "", "at": [1, 0]}
-      ],
-      "body": [-0.41, -0.41, 1.37, 0.41],
-      "model": null,
-      "fpModel": "${KIPRJMOD}/3dmodels/R_Axial_DIN0204_L3.6mm_D1.6mm_P2.54mm_Vertical.step"
-    },
-    {
       "ref": "R5",
       "value": "10k",
       "footprint": "avionics:R_Axial_DIN0204_L3.6mm_D1.6mm_P2.54mm_Vertical",
@@ -243,42 +173,6 @@
     {
       "ref": "R6",
       "value": "47k",
-      "footprint": "avionics:R_Axial_DIN0204_L3.6mm_D1.6mm_P2.54mm_Vertical",
-      "description": "Resistor, THT axial 1/4 W (DIN0204), 2.54 mm lead spacing, vertical",
-      "onBoard": false,
-      "placed": false,
-      "pos": [0, 0],
-      "rot": 0,
-      "back": false,
-      "pins": [
-        {"num": "1", "name": "", "at": [0, 0]},
-        {"num": "2", "name": "", "at": [1, 0]}
-      ],
-      "body": [-0.41, -0.41, 1.37, 0.41],
-      "model": null,
-      "fpModel": "${KIPRJMOD}/3dmodels/R_Axial_DIN0204_L3.6mm_D1.6mm_P2.54mm_Vertical.step"
-    },
-    {
-      "ref": "R7",
-      "value": "100",
-      "footprint": "avionics:R_Axial_DIN0204_L3.6mm_D1.6mm_P2.54mm_Vertical",
-      "description": "Resistor, THT axial 1/4 W (DIN0204), 2.54 mm lead spacing, vertical",
-      "onBoard": false,
-      "placed": false,
-      "pos": [0, 0],
-      "rot": 0,
-      "back": false,
-      "pins": [
-        {"num": "1", "name": "", "at": [0, 0]},
-        {"num": "2", "name": "", "at": [1, 0]}
-      ],
-      "body": [-0.41, -0.41, 1.37, 0.41],
-      "model": null,
-      "fpModel": "${KIPRJMOD}/3dmodels/R_Axial_DIN0204_L3.6mm_D1.6mm_P2.54mm_Vertical.step"
-    },
-    {
-      "ref": "R8",
-      "value": "10k",
       "footprint": "avionics:R_Axial_DIN0204_L3.6mm_D1.6mm_P2.54mm_Vertical",
       "description": "Resistor, THT axial 1/4 W (DIN0204), 2.54 mm lead spacing, vertical",
       "onBoard": false,
@@ -409,6 +303,26 @@
       "fpModel": "${KIPRJMOD}/3dmodels/PinSocket_1x06_P2.54mm_Vertical.step"
     },
     {
+      "ref": "U3",
+      "value": "Mini560_5V",
+      "footprint": "avionics:Module_Mini560",
+      "description": "Mini560 fixed-output DC-DC buck module (5 V version). IN-/OUT- common ground (measured 2026-12-08). EN pad not used (on by default). Pads: 2 holes per terminal, 2.54 mm pitch.",
+      "onBoard": false,
+      "placed": false,
+      "pos": [0, 0],
+      "rot": 0,
+      "back": false,
+      "pins": [
+        {"num": "1", "name": "IN+_1", "at": [0, 0]},
+        {"num": "2", "name": "IN-_2", "at": [0, 5]},
+        {"num": "3", "name": "OUT+_3", "at": [10, 0]},
+        {"num": "4", "name": "OUT-_4", "at": [10, 5]}
+      ],
+      "body": [-1.1, -0.74, 11.1, 6.74],
+      "model": null,
+      "fpModel": "${KIPRJMOD}/3dmodels/Module_Mini560.step"
+    },
+    {
       "ref": "U4",
       "value": "MicroSD_Module",
       "footprint": "avionics:Module_MicroSD_SPI_Socket",
@@ -450,7 +364,7 @@
         {"num": "7", "name": "AD0_7", "at": [6, 0]},
         {"num": "8", "name": "INT_8", "at": [7, 0]}
       ],
-      "body": [-0.7, -0.7, 7.7, 5.79],
+      "body": [-0.7, -5.79, 7.7, 0.7],
       "model": null,
       "fpModel": "${KIPRJMOD}/3dmodels/PinSocket_1x08_P2.54mm_Vertical.step"
     }
@@ -458,32 +372,49 @@
   "nets": [
     {
       "name": "+3.3V",
-      "nodes": [["R4", "1", ""], ["R8", "1", ""], ["U1", "1", "3.3V_1"], ["U2", "1", "VCC_1"], ["U2", "5", "CSB_5"], ["U5", "1", "VCC_1"]]
+      "nodes": [["U1", "1", "3.3V_1"], ["U2", "1", "VCC_1"], ["U5", "1", "VCC_1"]]
     },
-    {"name": "+5V", "nodes": [["C2", "1", ""], ["C3", "1", ""], ["U1", "19", "5V_19"], ["U4", "2", "VCC_2"]]},
-    {"name": "+BATT", "nodes": [["R3", "1", ""]]},
-    {"name": "BAT_SW_A", "nodes": [["SW1", "1", "A_1"]]},
-    {"name": "BAT_SW_B", "nodes": [["SW1", "2", "B_2"]]},
-    {"name": "BUZZER", "nodes": [["BZ1", "1", "+_1"], ["U1", "26", "IO4_26"]]},
+    {
+      "name": "+5V",
+      "nodes": [["U1", "19", "5V_19"], ["U3", "3", "OUT+_3"], ["U4", "2", "VCC_2"]]
+    },
+    {
+      "name": "+BATT",
+      "nodes": [["BT1", "1", "A+_1"], ["R3", "1", ""], ["U3", "1", "IN+_1"]]
+    },
+    {"name": "BAT_SW_A", "nodes": [["BT1", "2", "A-_2"], ["SW1", "1", "A_1"]]},
+    {"name": "BAT_SW_B", "nodes": [["BT1", "3", "B+_3"], ["SW1", "2", "B_2"]]},
+    {"name": "BUZZER", "nodes": [["BZ1", "1", "+_1"], ["U1", "9", "IO25_9"]]},
     {
       "name": "GND",
-      "nodes": [["BZ1", "2", "-_2"], ["C1", "2", ""], ["C2", "2", ""], ["C3", "2", ""], ["C4", "2", ""], ["D1", "1", "K_1"], ["D2", "1", "K_1"], ["Q2", "3", "S_3"], ["R5", "2", ""], ["R6", "2", ""], ["SW2", "1", "GND_1"], ["SW2", "3", "GND_3"], ["U1", "14", "GND_14"], ["U1", "32", "GND_32"], ["U1", "38", "GND_38"], ["U2", "2", "GND_2"], ["U2", "6", "SDO_6"], ["U4", "1", "GND_1"], ["U5", "2", "GND_2"], ["U5", "7", "AD0_7"]]
+      "nodes": [["BT1", "4", "B-_4"], ["BZ1", "2", "-_2"], ["D1", "1", "K_1"], ["D2", "1", "K_1"], ["Q2", "3", "S_3"], ["R5", "2", ""], ["R6", "2", ""], ["SW2", "1", "GND_1"], ["SW2", "3", "GND_3"], ["U1", "14", "GND_14"], ["U1", "32", "GND_32"], ["U1", "38", "GND_38"], ["U2", "2", "GND_2"], ["U3", "2", "IN-_2"], ["U3", "4", "OUT-_4"], ["U4", "1", "GND_1"], ["U5", "2", "GND_2"]]
     },
     {"name": "HATCH_LED_LIFTOFF", "nodes": [["D1", "2", "A_2"], ["R1", "2", ""]]},
     {"name": "HATCH_LED_STATUS", "nodes": [["D2", "2", "A_2"], ["R2", "2", ""]]},
-    {"name": "HATCH_LIFTOFF", "nodes": [["C4", "1", ""], ["R4", "2", ""], ["SW2", "2", "SIG_2"], ["U1", "9", "IO25_9"]]},
-    {"name": "I2C_SCL", "nodes": [["U1", "36", "IO22_36"], ["U2", "3", "SCL_3"], ["U5", "3", "SCL_3"]]},
-    {"name": "I2C_SDA", "nodes": [["U1", "33", "IO21_33"], ["U2", "4", "SDA_4"], ["U5", "4", "SDA_4"]]},
+    {"name": "HATCH_LIFTOFF", "nodes": [["SW2", "2", "SIG_2"], ["U1", "10", "IO26_10"]]},
+    {
+      "name": "I2C_SCL",
+      "nodes": [["U1", "36", "IO22_36"], ["U2", "3", "SCL_3"], ["U5", "3", "SCL_3"]]
+    },
+    {
+      "name": "I2C_SDA",
+      "nodes": [["U1", "33", "IO21_33"], ["U2", "4", "SDA_4"], ["U5", "4", "SDA_4"]]
+    },
     {"name": "LED_LIFTOFF", "nodes": [["R1", "1", ""], ["U1", "11", "IO27_11"]]},
     {"name": "LED_STATUS", "nodes": [["R2", "1", ""], ["U1", "15", "IO13_15"]]},
     {"name": "Net-(Q2-D)", "nodes": [["Q2", "2", "D_2"]]},
-    {"name": "Net-(Q2-G)", "nodes": [["Q2", "1", "G_1"], ["R5", "1", ""], ["R7", "2", ""]]},
-    {"name": "RECOVERY", "nodes": [["R7", "1", ""], ["U1", "7", "IO32_7"]]},
-    {"name": "SPI_CS", "nodes": [["R8", "2", ""], ["U1", "29", "IO5_29"], ["U4", "6", "CS_6"]]},
+    {
+      "name": "RECOVERY",
+      "nodes": [["Q2", "1", "G_1"], ["R5", "1", ""], ["U1", "7", "IO32_7"]]
+    },
+    {"name": "SPI_CS", "nodes": [["U1", "29", "IO5_29"], ["U4", "6", "CS_6"]]},
     {"name": "SPI_MISO", "nodes": [["U1", "31", "IO19_31"], ["U4", "3", "MISO_3"]]},
     {"name": "SPI_MOSI", "nodes": [["U1", "37", "IO23_37"], ["U4", "4", "MOSI_4"]]},
     {"name": "SPI_SCK", "nodes": [["U1", "30", "IO18_30"], ["U4", "5", "SCK_5"]]},
-    {"name": "VBAT_SENSE", "nodes": [["C1", "1", ""], ["R3", "2", ""], ["R6", "1", ""], ["U1", "5", "IO34_5"]]},
+    {
+      "name": "VBAT_SENSE",
+      "nodes": [["R3", "2", ""], ["R6", "1", ""], ["U1", "8", "IO33_8"]]
+    },
     {
       "name": "unconnected-(U1-CLK{slash}IO6-Pad20)",
       "nodes": [["U1", "20", "CLK/IO6_20"]]
@@ -500,13 +431,8 @@
     {"name": "unconnected-(U1-IO15-Pad23)", "nodes": [["U1", "23", "IO15_23"]]},
     {"name": "unconnected-(U1-IO16-Pad27)", "nodes": [["U1", "27", "IO16_27"]]},
     {"name": "unconnected-(U1-IO17-Pad28)", "nodes": [["U1", "28", "IO17_28"]]},
-    {"name": "unconnected-(U1-IO26-Pad10)", "nodes": [["U1", "10", "IO26_10"]]},
-    {"name": "unconnected-(U1-IO33-Pad8)", "nodes": [["U1", "8", "IO33_8"]]},
     {"name": "unconnected-(U1-IO35-Pad6)", "nodes": [["U1", "6", "IO35_6"]]},
-    {
-      "name": "unconnected-(U1-RX{slash}IO3-Pad34)",
-      "nodes": [["U1", "34", "RX/IO3_34"]]
-    },
+    {"name": "unconnected-(U1-RX{slash}IO3-Pad34)", "nodes": [["U1", "34", "RX/IO3_34"]]},
     {
       "name": "unconnected-(U1-SD0{slash}IO7-Pad21)",
       "nodes": [["U1", "21", "SD0/IO7_21"]]
@@ -523,21 +449,17 @@
       "name": "unconnected-(U1-SD3{slash}IO10-Pad17)",
       "nodes": [["U1", "17", "SD3/IO10_17"]]
     },
-    {
-      "name": "unconnected-(U1-SVN{slash}IO39-Pad4)",
-      "nodes": [["U1", "4", "SVN/IO39_4"]]
-    },
-    {
-      "name": "unconnected-(U1-SVP{slash}IO36-Pad3)",
-      "nodes": [["U1", "3", "SVP/IO36_3"]]
-    },
-    {
-      "name": "unconnected-(U1-TX{slash}IO1-Pad35)",
-      "nodes": [["U1", "35", "TX/IO1_35"]]
-    },
+    {"name": "unconnected-(U1-SVN{slash}IO39-Pad4)", "nodes": [["U1", "4", "SVN/IO39_4"]]},
+    {"name": "unconnected-(U1-SVP{slash}IO36-Pad3)", "nodes": [["U1", "3", "SVP/IO36_3"]]},
+    {"name": "unconnected-(U1-TX{slash}IO1-Pad35)", "nodes": [["U1", "35", "TX/IO1_35"]]},
     {"name": "unconnected-(U5-INT-Pad8)", "nodes": [["U5", "8", "INT_8"]]},
+    {"name": "unconnected-(U2-CSB-Pad5)", "nodes": [["U2", "5", "CSB_5"]]},
+    {"name": "unconnected-(U2-SDO-Pad6)", "nodes": [["U2", "6", "SDO_6"]]},
+    {"name": "unconnected-(U5-AD0-Pad7)", "nodes": [["U5", "7", "AD0_7"]]},
     {"name": "unconnected-(U5-XCL-Pad6)", "nodes": [["U5", "6", "XCL_6"]]},
-    {"name": "unconnected-(U5-XDA-Pad5)", "nodes": [["U5", "5", "XDA_5"]]}
+    {"name": "unconnected-(U5-XDA-Pad5)", "nodes": [["U5", "5", "XDA_5"]]},
+    {"name": "unconnected-(U1-IO4-Pad26)", "nodes": [["U1", "26", "IO4_26"]]},
+    {"name": "unconnected-(U1-IO34-Pad5)", "nodes": [["U1", "5", "IO34_5"]]}
   ],
   "wires": []
 }

@@ -1,19 +1,21 @@
 # avionics-small-1151/data
 
 ## Overview
-所有數據的存放處：SD 卡原始檔、OpenRocket 匯出檔，以及由 [Data Center](../ground-station/data-center/README.md) 轉換後的飛行、測試與模擬數據。地面站統一從此資料夾讀取數據。
+任務數據：每個任務一個資料夾，裡面只有 SD 卡原始任務檔（`.bin`）與地面站轉出的 CSV＋JSON。數據由地面站產生（結束任務後自動下載存檔），在地面站的**任務檔案室**查看、移動、改名與回放。
 
 **Notes**
-- `raw/` 與 `openrocket/` 是原始數據，**永不修改**；轉換、裁切、補缺的結果另存到其他資料夾，並在檔頭記錄處理方式。
-- 轉換一律用 Data Center，不手動編輯 CSV。
-- 飛行、測試、模擬數據使用相同的 [2. CSV Format](#2-csv-format)，MCC 才能疊圖比對與 HIL 注入。
+- `.bin` 是原始數據，**永不修改**；CSV＋JSON 可以隨時用地面站重新轉出。
+- 四個資料夾 = 建立任務時選的任務類型；資料夾名稱（任務編號）= 建立任務的電腦時間 `YYYYMMDDhhmmss`，重複時加 1 s。
+- 不要手動搬移或改名：在任務檔案室操作（移動只能 實際飛行 ↔ 實際測試、HIL ↔ SIL）。
+- SD 卡另外複製出來的 `.bin`：建立 `data/<類別>/<任務編號>/` 放進去，在任務檔案室按「轉換」。
+- OpenRocket 模擬不放這裡，放 [simulation/](../simulation/README.md)。
 
 ## Links
 - 無
 
 ## Contents
 1. [File Structure](#1-file-structure)
-2. [CSV Format](#2-csv-format)
+2. [File Format](#2-file-format)
 3. [Data Log](#3-data-log)
 
 ---
@@ -21,25 +23,46 @@
 ## 1. File Structure
 ```text
 data
-├─raw                           # SD 卡 .bin 原始檔（MCC「數據設定 → SD 卡檔案」下載到這裡）
-├─openrocket                    # OpenRocket 匯出的 CSV（原始，永不修改）
-├─flight                        # 實際飛行數據（規劃中）
-├─test                          # 地面測試數據（規劃中）
-├─sim                           # OpenRocket 轉換後的感測器層級數據（HIL 注入、MER 回放）
+├─flight                        # 實際飛行
+├─test                          # 實際測試（地面測試、點火測試…）
+├─hil                           # HIL 硬體迴路模擬（真實航電＋注入的模擬數據）
+├─sil                           # SIL 軟體迴路模擬（電腦上的虛擬航電）
+│  └─<YYYYMMDDhhmmss>           # 一個任務一個資料夾（任務編號）
+│     ├─<編號>.bin              # SD 卡原始任務檔（binary record，格式見 protocol.md）
+│     ├─<編號>.csv              # 時間序列（Excel 可直接開）
+│     └─<編號>.json             # 任務資訊與統計
 └─README.md
 ```
 
-**命名規則**：`YYYY-MM-DD_<事件>_<補充>`，日期開頭使檔案依時間排序；轉換結果沿用原檔名並加後綴（例如 `_sensor.csv`）。
+## 2. File Format
+### 2.1 CSV（`export.py`）
+UTF-8（含 BOM，Excel 不會亂碼），每列一筆 `SENSOR`，依任務時間排序。
 
-| Folder | Example |
+| Column | Unit | Description |
+| :--- | :--- | :--- |
+| `t_s` | s | 任務時間 |
+| `pc_time` | ISO 8601 | 電腦時間（依該段開機的 `TIME_SYNC` 推算；不知道時留空） |
+| `state` | — | 當時的 FSM 狀態 |
+| `ax_g` `ay_g` `az_g` | g | 加速度（已套用校準參數） |
+| `gx_dps` `gy_dps` `gz_dps` | °/s | 角速度（已扣零點） |
+| `pressure_hpa` | hPa | 氣壓 |
+| `temperature_c` | °C | 溫度 |
+| `altitude_m` | m | 離地高度（有 `GROUND_ZERO` 之後） |
+| `vbat_v` | V | 最近一筆電池電壓 |
+
+### 2.2 JSON（`mission-json 1`）
+| Key | 內容 |
 | :--- | :--- |
-| `openrocket/` | `2026-12-09_sim-nominal.csv` |
-| `sim/` | `2026-12-09_sim-nominal_sensor.csv`（＋比對圖 `.png`） |
-| `flight/` | `2026-12-20_flight-01_team-a_sensor.csv` |
-| `test/` | `2026-12-10_ignition-bench_sensor.csv` |
+| `mission` | 名稱、地點、負責人、裝置名稱、任務類型、建立時間、天氣 |
+| `simulation` | HIL / SIL 用的模擬（`folder`、`sim`） |
+| `files` | `.bin` 大小、CRC32、壞掉的 record 數、`SENSOR` 筆數 |
+| `params` | 建立時（`initial`）與最後（`final`）的參數、每次修改 |
+| `states` / `events` / `boots` | 狀態時間、事件、重開機 |
+| `time_syncs` / `time_segments` | 電腦時間對應（每段開機一組） |
+| `summary` | 時長、最高高度、最大加速度與速度、`BOOST` 時刻、點火結果 |
 
-## 2. CSV Format
-**感測器層級 CSV**（`sensor-csv 1`）：數值與航電 `SENSOR` / `HIL_IMU` / `HIL_BARO` record 相同，讀寫程式為 [sensor_csv.py](../ground-station/data-center/sensor_csv.py)。
+### 2.3 感測器層級 CSV（模擬）
+存在 `simulation/<模擬>/sensor/`（不在 `data/`），格式 `sensor-csv 1`（`sensor-csv 1`）：數值與航電 `SENSOR` / `HIL_IMU` / `HIL_BARO` record 相同，讀寫程式為 [sensor_csv.py](../ground-station/sensor_csv.py)。
 
 - 檔頭：`# key: JSON 值` 的註解行，記錄 `source`（原始檔）、`hz`、`axis_up` / `axis_fwd`、`noise` / `seed`、`events_ms`（事件時間）、摘要與建議參數，以及人工補齊的部分（`synthetic_descent_mps`）。
 - 時間零點：原始檔的 t = 0（OpenRocket 為點火時刻）；離架時刻見 `events_ms.LIFTOFF`。
@@ -55,9 +78,6 @@ data
 
 ## 3. Data Log
 
-| File | Description |
+| Mission | Description |
 | :--- | :--- |
-| `openrocket/2026-12-09_sim-motor-tail-abort.csv` | 第一份有開傘的模擬。推力檔 `UNO-12_R.eng` 前段 9 s 與尾段（到 14.2 s）是雜訊，頂點開傘時仍判定燃燒中，OpenRocket 在 12.5 s 中止（`SIM_ABORT`），沒有下降段。頂點 44 m，發射角 15°。 |
-| `sim/2026-12-09_sim-motor-tail-abort_sensor.csv` | 上列轉換，200 Hz、+Y 朝上、+X 正面、有雜訊；**下降段以 6 m/s 人工補齊**（`--extend-descent 6`），只供 MCC / HIL 流程測試。 |
-| `openrocket/2026-12-09_sim-deploy-delay.csv` | 同一模型與原始推力檔，降落傘改在頂點後 1.8 s 開（推力檔雜訊在 14.2 s 結束），模擬跑完。頂點 44 m（12.48 s）、開傘 14.28 s（下降 20.4 m/s，OpenRocket 警告高速開傘）、開傘後 12.1 m/s、落地 16.40 s。 |
-| `sim/2026-12-09_sim-deploy-delay_sensor.csv` | 上列轉換，200 Hz、+Y 朝上、+X 正面、有雜訊；**目前 HIL 用這份**。開傘時序比航電晚（航電偵測到頂點就點火）。 |
+| `sil/20261212071744` | SIL 範例（2026-12-12，地面站 UI 完整流程測試）：模擬 `example/sim-deploy-delay`，頂點 43.3 m，`RECOVERY_ENABLE` 關閉 → `RECOVERY_WOULD_FIRE`。可直接在任務檔案室回放。 |

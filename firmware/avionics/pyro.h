@@ -1,9 +1,10 @@
 // pyro.h — 回收點火（RECOVERY，IO32）。⚠ 安全相關，修改前先讀 docs/design/02-fsm.md §4。
 //
 // 規則（同 CLAUDE.md）：
-//   飛行點火：只在 APOGEE、只決定一次；實體插銷已拔出 且 RECOVERY_ENABLE 才輸出，
-//             HIL 也一樣看實體插銷（桌上插著插銷就不會點火）。任一不滿足只寫 RECOVERY_WOULD_FIRE。
-//   測試點火：只在 STANDBY；任務密碼＋確認碼（link.h 檢查）＋實體插銷已拔出；不需 RECOVERY_ENABLE。
+//   飛行點火：只在 APOGEE、只決定一次；實體插銷已拔出 且 RECOVERY_ENABLE 才輸出。
+//             HIL 任務不看實體插銷（離架只靠注入數據），只要 RECOVERY_ENABLE——桌上測試要點火才打開它。
+//             任一不滿足只寫 RECOVERY_WOULD_FIRE。
+//   測試點火：只在 STANDBY；任務密碼（有任務時，link.h 檢查）＋實體插銷已拔出；不需 RECOVERY_ENABLE。
 //   輸出時間到由 esp_timer 硬體計時拉回 LOW，不依賴飛行迴圈。
 #pragma once
 #include <esp_timer.h>
@@ -53,14 +54,14 @@ void pyroFlight() {
   if (g_pyroDone || g_state != STATE_APOGEE) return;
   g_pyroDone = true;
   uint8_t mask = 0;
-  if (!g_liftoffPulled) mask |= 1;   // 去彈跳後的狀態（liftoffStep）
+  if (g_mode == MODE_LIVE && !g_liftoffPulled) mask |= 1;   // 去彈跳後的狀態（liftoffStep）；HIL 任務不看插銷
   if (!PV(RECOVERY_ENABLE)) mask |= 2;
   if (mask) { event(EV_RECOVERY_WOULD_FIRE, mask); return; }
   pyroPulse(PV(PYRO_FIRE_MS));
   event(EV_RECOVERY_FIRE, PV(PYRO_FIRE_MS));
 }
 
-// 測試點火：link task 在權限與確認碼通過後呼叫
+// 測試點火：link task 在任務密碼通過後呼叫
 uint8_t pyroTest() {
   if (g_state != STATE_STANDBY) return RES_BAD_STATE;
   // 去彈跳狀態與當下讀值都要是已拔出：插銷剛插回去、狀態還沒更新時也不會點火
