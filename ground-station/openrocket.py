@@ -156,7 +156,7 @@ def convert(c, ev, hz, axis_up, axis_fwd, noise=True, seed=1, still_s=10.0, pick
             "apogee_from_boost_ms": int((apo - boost) * 1000), "ground_hit_speed_ms": round(float(-x["vz"][-1]), 1),
             "chute_descent_ms": round(float(-x["vz"][under].mean()), 1) if under.any() else None,
             "gyro_bias_dps": [round(float(b), 2) for b in bias]}
-    info["suggest"] = {"APOGEE_PREDICT_MS": int(round(info["apogee_from_boost_ms"], -2))}
+    info["suggest"] = sensor_csv.suggest(info)
     return [tuple(r) for r in raw], info
 
 

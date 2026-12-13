@@ -141,6 +141,7 @@ async def main():
     ap = argparse.ArgumentParser(description="地面站（大廳）")
     ap.add_argument("--port", type=int, default=8150, help="HTTP port（預設 8150）")
     ap.add_argument("--no-browser", action="store_true", help="不要自動開啟瀏覽器")
+    ap.add_argument("--no-scan", action="store_true", help="不自動尋找航電（只用 SIL 與回放，例如另一個地面站已經連著航電）")
     a = ap.parse_args()
     url = f"http://127.0.0.1:{a.port}"
     if running(url):   # 同一台電腦只跑一個地面站：已經在跑就直接開瀏覽器
@@ -156,7 +157,7 @@ async def main():
     print(f"地面站已啟動：{url}（Ctrl+C 結束）")
     if not a.no_browser:
         webbrowser.open(url)
-    for co in (core.flush_loop(), core.tick_loop(), core.scan_loop()):
+    for co in (core.flush_loop(), core.tick_loop()) + (() if a.no_scan else (core.scan_loop(),)):
         asyncio.ensure_future(co)
     async with server:
         await server.serve_forever()

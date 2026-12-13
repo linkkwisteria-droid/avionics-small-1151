@@ -36,7 +36,8 @@
     <div class="row"><span class="u">圖表</span><select id="rp-chartsel"></select></div>
     <div id="rp-lines"></div>
     <div class="msg">背景＝FSM 狀態；▲ 紅／黃＝錯誤、藍＝重開機；點圖表跳到該時間。</div>
-    <div class="row times"><span class="u">任務</span><b id="rp-t">—</b><span class="u">電腦</span><b id="rp-pc">—</b></div>
+    <div class="row times"><span class="u">任務</span><b id="rp-t">—</b><span class="u">電腦</span><b id="rp-pc">—</b>
+      <span class="u">音效</span><input type="range" id="rp-vol" style="width:90px" min="0" max="1" step="0.05" title="回放音效音量（發動機、開傘、風聲）"></div>
     <div class="row">
       <button id="rp-play" title="播放 / 暫停（Space）">▶</button>
       <button id="rp-back" title="−5 s（←）">−5 s</button>
@@ -50,6 +51,7 @@
 </section>
 <div id="modal" hidden><div id="modal-box"></div></div>
 <script src="shared.js"></script>
+<script src="sound.js"></script>
 <script src="rocket3d.js"></script>
 <script src="replay.js"></script>
 </body>

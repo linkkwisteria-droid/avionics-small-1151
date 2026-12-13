@@ -288,7 +288,7 @@ class MCC:
             self.st["is_mcc"] = bool(rep.get("is_mcc"))
             self.st["device"] = rep
             if not self.st["is_mcc"]:
-                self.log("CAUTION", "航電已有其他 MCC，本機目前只能觀看")
+                self.log("CAUTION", "航電已有其他 MCC，這條 WiFi 連線收不到數據；請先關閉另一台地面站")
             if rep.get("protocol_version") != PROTOCOL["version"]:
                 self.log("WARNING", f"航電韌體協定 v{rep.get('protocol_version')} 與地面站 v{PROTOCOL['version']} 不同，請重新燒錄")
         self.dirty = True
@@ -457,7 +457,11 @@ class MCC:
             return {"result": "OUT_OF_RANGE", "zh": "任務類型不正確"}
         if not m.get("password"):
             return {"result": "OUT_OF_RANGE", "zh": "任務密碼必填"}
-        sim_sel = m.get("sim") if purpose in ("HIL", "SIL") else None
+        # 參數來源：DEFAULT（韌體預設值）、CURRENT（韌體內的參數）、OPENROCKET（地面站專用：以預設值建立，再送 OpenRocket 算出的參數）
+        src = m.get("param_source", "CURRENT")
+        sim_sel = m.get("sim") if purpose in ("HIL", "SIL") or src == "OPENROCKET" else None
+        if src == "OPENROCKET" and not sim_sel:
+            return {"result": "OUT_OF_RANGE", "zh": "「OpenRocket 匯入並計算」要選一個 OpenRocket 模擬"}
         if purpose in ("HIL", "SIL"):
             if not sim_sel:
                 return {"result": "OUT_OF_RANGE", "zh": "HIL / SIL 要選一個 OpenRocket 模擬"}
@@ -475,7 +479,7 @@ class MCC:
         for _ in range(10):
             r = await self.command("MISSION_NEW", password=pw, args={
                 "unix_ms": unix, "utc_offset_min": utc, "purpose": p["id"],
-                "param_source": codec.ENUM_ID["param_source"][m.get("param_source", "CURRENT")]})
+                "param_source": codec.ENUM_ID["param_source"]["DEFAULT" if src == "OPENROCKET" else src]})
             if r["result"] != "BUSY":
                 break
             unix = archive.free_time(unix + 1000, utc)   # 航電 SD 卡上已有同名檔案
@@ -492,6 +496,12 @@ class MCC:
                 ri = await self.command("MISSION_INFO", args={"field": field, "text": text})
                 if ri["result"] != "OK":
                     return {**ri, "zh": f"任務已建立，但寫入「{text}」失敗：{ri['zh']}"}
+        if src == "OPENROCKET":
+            info = next((x["info"] for x in archive.sims() if x["folder"] == sim_sel["folder"] and x["sim"] == sim_sel["sim"]), {})
+            for k, v in (info.get("suggest") or {}).items():
+                rs = await self.command("SET_PARAM", args={"param_id": codec.PARAM[k]["id"], "value": v})
+                self.log("INFO" if rs["result"] == "OK" else "CAUTION",
+                         f"OpenRocket：{k} = {v}" + ("" if rs["result"] == "OK" else f" 設定失敗：{rs['zh']}"))
         if purpose in ("HIL", "SIL"):
             if self.hil.qnh:   # QNH 依模擬的大氣（hil.load 反推），否則海拔會差一截（例如 1020 hPa 的發射場變成 −50 m）
                 p_q = codec.PARAM["QNH"]
@@ -537,7 +547,7 @@ class MCC:
                 v = await self.loop.run_in_executor(None, export.verify, part)
                 if not v["header"]:
                     return self.job_fail("下載的檔案開頭不是 HEADER")
-                r = await self.command("MISSION_DONE", {"size": v["size"], "crc32": v["crc32"], "keep": 0}, password)
+                r = await self.command("MISSION_DONE", {"size": v["size"], "crc32": v["crc32"]}, password)
                 if r["result"] == "MISMATCH" and attempt == 0:
                     self.log("CAUTION", "檔案與航電不符，重新下載")
                     continue

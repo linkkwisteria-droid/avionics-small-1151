@@ -143,15 +143,14 @@ void missionMarkComplete() {   // 進入 COMPLETE（flight task）：重開機�
   missionSaveNv();
 }
 
-// MISSION_DONE（link task）：地面站下載並檢查完成。大小與 CRC32 相同才刪除任務檔；keep = 不比對、保留檔案。
-// 兩種情況都寫一行裝置紀錄，然後回到 IDLE。
+// MISSION_DONE（link task）：地面站下載並檢查完成。大小與 CRC32 相同才刪除任務檔，寫一行裝置紀錄，然後回到 IDLE。
 uint8_t missionDone(const ArgsMissionDone& a) {
   if (!g_missionActive || !g_logEndDone) return RES_BUSY;   // 還在關檔檢查
   if (!g_stat.valid) logVerify(g_logPath);                  // 重開機後的 COMPLETE：重新掃描一次
-  if (!a.keep && (a.size != g_stat.size || a.crc32 != g_stat.crc32)) return RES_MISMATCH;
-  historyAppend(g_mission.name, g_mission.purpose, hdrCreated(), a.keep);
-  if (!a.keep) { sdLock(); SD.remove(g_logPath); sdUnlock(); }
-  event(EV_MISSION_DONE, a.keep ? 1 : 0);
+  if (a.size != g_stat.size || a.crc32 != g_stat.crc32) return RES_MISMATCH;
+  historyAppend(g_mission.name, g_mission.purpose, hdrCreated());
+  sdLock(); SD.remove(g_logPath); sdUnlock();
+  event(EV_MISSION_DONE, 0);
   return RES_OK;
 }
 

@@ -19,16 +19,16 @@ const fireTools = () => toolBox("測試點火 TEST FIRE",
 async function fireTest() {
   if (!flag("LIFTOFF_PIN")) termLog("CAUTION", "離架插銷目前未拔出，航電會回 SAFETY");
   await doCommand("TEST_FIRE", "測試點火 TEST_FIRE", undefined, [
-    el("div", { class: "msg" }, `這個按鈕會讓回收點火腳（RECOVERY）輸出 ${fmtParam(PN.PYRO_FIRE_MS, pv("PYRO_FIRE_MS"))}，用來在地面確認點火電路與 e-match 是否正常（也可以接燈泡或電阻代替 e-match）。`),
+    el("div", { class: "msg" }, `這個按鈕會讓回收點火腳（RECOVERY）輸出 ${fmtParam(PN.PYRO_FIRE_MS, pv("PYRO_FIRE_MS"))}，用來在地面確認點火電路與 e-match 是否正常；直接接真的 e-match，能同時確認電流足夠點燃。`),
     el("div", { class: "msg" }, `只在 STANDBY 可用；離架插銷必須已拔出（目前${flag("LIFTOFF_PIN") ? "已拔出" : "插著，航電會回 SAFETY"}）；不需要 RECOVERY_ENABLE。航電記錄 TEST_FIRE 事件。`),
-    el("div", { class: "warnbox" }, `⚠ 確認 e-match / 假負載已接好、人員已遠離`)]);
+    el("div", { class: "warnbox" }, `⚠ 確認 e-match 已接好、放在遠離人與易燃物的地方（不要裝進傘艙）、人員已遠離`)]);
 }
 
 // ---------------------------------------------------------------------------
 // 校準系統：QNH（海平面氣壓）自動／手動。自動 = 天氣抓到後寫入；在參數表手動改過就變成手動，不再被天氣覆蓋
 // ---------------------------------------------------------------------------
 const qnhTools = () => toolBox("QNH 海平面氣壓",
-  el("span", {}, `目前 ${pv("QNH") != null ? fmtParam(PN.QNH, pv("QNH")) : "—"}（${WX.manual ? "手動" : "自動"}）　天氣：${WX.paused ? "HIL / SIL 任務停止更新" : WX.text}`),
+  el("span", {}, `目前 ${pv("QNH") != null ? fmtParam(PN.QNH, pv("QNH")) : "—"}（${WX.manual ? "手動" : "自動"}）　天氣：${wxShow("HIL / SIL 任務停止更新")}`),
   WX.manual ? el("button", { onclick: () => { closeModal(); setQnhManual(false); } }, "改回自動") : null,
   el("span", { class: "u" }, "所有高度都是海拔：氣壓計讀值以 QNH 換算（標準大氣）。手動修改參數表的 QNH 後，天氣不再自動覆蓋。"));
 
@@ -57,6 +57,11 @@ async function fileDialog() {
 // ---------------------------------------------------------------------------
 // 校準系統：陀螺儀零點、加速度計六面、電池電壓；重新開機（不使用時直接關電源，沒有休眠）
 // ---------------------------------------------------------------------------
+// 操作音效（sound.js）：按鈕「喀」聲開關，存在這台電腦的瀏覽器；警報音不受影響
+const soundTools = () => toolBox("操作音效",
+  el("span", {}, `按鈕音效：${SND.clickOn() ? "開" : "關"}`),
+  el("button", { onclick: () => { SND.setClick(!SND.clickOn()); closeModal(); } }, SND.clickOn() ? "關閉" : "開啟"),
+  el("span", { class: "u" }, "警報音（CAUTION、WARNING）不受這個開關影響。"));
 function calTools() {
   return toolBox("校準精靈", toolBtn("陀螺儀零點校正", calGyro, "CAL_GYRO"), toolBtn("加速度計六面校準…", accWizard, "CAL_ACC_SAMPLE"),
     toolBtn("電池電壓校準…", vbatWizard, "CAL_VBAT_SAMPLE"), toolBtn("重新開機", () => doCommand("REBOOT", "重新開機"), "REBOOT", "danger"));

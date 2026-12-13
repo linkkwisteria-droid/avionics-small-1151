@@ -1,6 +1,6 @@
 # 04 Protocol & Data Format
 
-> 狀態：草案。正式版本由 `protocol.yaml` 產生，並有版本號（目前 v7）；**韌體與地面站修改格式時必須同時更新版本號**。完整欄位表見產生出來的 [firmware/avionics/protocol.md](../../firmware/avionics/protocol.md)。
+> 狀態：草案。正式版本由 `protocol.yaml` 產生，並有版本號（目前 v8）；**韌體與地面站修改格式時必須同時更新版本號**。完整欄位表見產生出來的 [firmware/avionics/protocol.md](../../firmware/avionics/protocol.md)。
 
 ## 1. 原則
 - **全部 binary**，SD 卡、serial、WiFi 使用**同一種 record 格式**，地面站只需一套解析器。
@@ -101,7 +101,7 @@ CRC16 = CRC-16/CCITT-FALSE，計算範圍 TYPE..PAYLOAD
 | 18 | `FLIGHT_RESUMED` | 非預期重開機後恢復的狀態（02 §9） |
 | 19 | `APOGEE_ALT` | 最高高度 cm（相對地面） |
 | 20 | `PASSWORD_CHANGED` | 任務密碼已修改（`MISSION_PASSWORD`） |
-| 21 | `MISSION_DONE` | 地面站確認收到任務檔（值 0 = 比對相符並刪除、1 = 保留在 SD 卡） |
+| 21 | `MISSION_DONE` | 地面站確認收到任務檔（值 0 = 比對相符並刪除；v8 刪除 `keep`） |
 | 22 | `WIFI` | WiFi 開（1）/ 關（0）（`link_mode`） |
 
 ## 7. 錯誤碼（u16）
@@ -126,12 +126,12 @@ CRC16 = CRC-16/CCITT-FALSE，計算範圍 TYPE..PAYLOAD
 - **Serial**：921600 baud，直接傳送 record 串流；ESP32 永遠輸出，不判斷是否有人連線。
 - **只有一個 MCC**：
   - Serial 只能接一台電腦，該連線視為 MCC。
-  - WiFi 上第一個宣告自己是 MCC 並通過驗證的連線取得 MCC 身分；之後再宣告的裝置一律當作 viewer。
+  - WiFi 上第一個送 `HELLO` 的連線取得 MCC 身分；之後的連線一律拒絕（`MCC_CLAIM_REJECTED`，收不到數據、送指令回 `DENIED`）。v8 起沒有觀眾。
   - 地面站同時只用一條連線；serial 連線時航電關閉 WiFi（`link_mode`），心跳中斷後再開。
 - **MCC 意外關閉**：任務狀態全部在 ESP32 與 SD 卡上。MCC 重新啟動並連線後，航電先送 `HEADER`、完整參數與 `STATUS`，MCC 據此恢復畫面；斷線期間的數據仍在 SD 卡，結束任務後一起下載。
 - **找航電**（地面站自動）：未連線時每 3 s：先試 WiFi 固定 IP，`HELLO` 回覆正確才使用；再對每個 serial port 送一次 `HELLO`（`unix_ms = 0`，不送心跳）。`HELLO` 回覆帶任務名稱、任務建立時間、裝置名稱，多台回應時讓使用者選。
-- **WiFi**：WebSocket（port 81）binary frame，一個 frame 可包含多筆 record；HTTP（port 80）提供觀眾網頁 `/`、檔案清單 `/files`、下載 `/files/<檔名>`（只在地面狀態）。
-- WiFi 連線預設是觀眾，只能送 `HELLO`；第一個送 `HELLO` 的連線成為 MCC，之後才能送其他指令。MCC 斷線或 `network.link_timeout_ms` 沒有心跳就釋放 MCC 身分。
+- **WiFi**：WebSocket（port 81）binary frame，一個 frame 可包含多筆 record；HTTP（port 80）只提供檔案清單 `/files`、下載 `/files/<檔名>`（只在地面狀態）；v8 刪除觀眾網頁與強制入口網頁。
+- WiFi 連線先送 `HELLO`；第一個送 `HELLO` 的連線成為 MCC，之後才能送其他指令（最多同時 2 條連線：MCC＋重連時尚未逾時的舊連線）。MCC 斷線或 `network.link_timeout_ms` 沒有心跳就釋放 MCC 身分。
 - MCC 每 `network.heartbeat_ms`（1 s）送 `HEARTBEAT`；航電 `network.link_timeout_ms`（3 s）沒收到 serial 心跳視為 serial 斷線（`LINK_CHANGE`），重新開啟 WiFi。
 - 傳輸量不足時的優先順序：`ACK` / `PARAM` > `STATUS` / `EVENT` > 感測器數據（降頻）。
 - 重新連線時：航電先送 `HEADER` 與完整參數，再開始送數據。
@@ -154,23 +154,23 @@ WiFi 只送合併封包 `TLM`（32 B），加上 `STATUS` / `EVENT` / `PARAM` / 
 
 | 狀態 | `TLM` | `STATUS` | `EVENT` / `PARAM` | 說明 |
 | :--- | :--- | :--- | :--- | :--- |
-| `IDLE` | `TLM_HZ_IDLE`（預設 1 Hz） | 1 Hz | 立即 | 等建立任務；降低傳輸量 |
-| `STANDBY` | `TLM_HZ_GROUND`（預設 5 Hz） | 改變時＋1 Hz | 立即 | 設定、校準、測試點火 |
-| `ARMED` | `TLM_HZ_ARMED`（預設 5 Hz） | 改變時＋1 Hz | 立即 | |
-| `BOOST`→`DESCENT` | `TLM_HZ_FLIGHT`（預設 2 Hz） | 改變時 | 立即 | 收得到就收，斷線不重送 |
+| `IDLE` | `TLM_HZ_IDLE`（預設 5 Hz） | 1 Hz | 立即 | 等建立任務；降低傳輸量 |
+| `STANDBY` | `TLM_HZ_GROUND`（預設 10 Hz） | 改變時＋1 Hz | 立即 | 設定、校準、測試點火 |
+| `ARMED` | `TLM_HZ_ARMED`（預設 10 Hz） | 改變時＋1 Hz | 立即 | |
+| `BOOST`→`DESCENT` | `TLM_HZ_FLIGHT`（預設 2 Hz） | 改變時 | 立即 | 收得到就收，斷線不重送；發射功率降到 `WIFI_TX_FLIGHT` |
 | `LANDED` / `RECOVERED` | `TLM_HZ_GROUND` | 1 Hz | 立即 | 方便找箭；電量也在 `TLM` 內 |
 | `COMPLETE` | 1 Hz（已停止取樣，數值為最後一筆） | 1 Hz | 立即 | 等地面站下載與 `MISSION_DONE` |
 
 - 送出優先順序：`ACK` > `EVENT` / `STATUS` / `PARAM` > `TLM`。
 - 沒有任何 WiFi 連線時不送封包。
-- **觀眾**收到 `TLM`、`STATUS`、`EVENT`（含 NO-GO 狀態：`STATUS.flags.NOGO_LATCHED`）；不收 `ACK` 與 `PARAM`。
+- 地面狀態至少 5 Hz（低於 5 Hz 畫面會卡），v8 起地面預設 10 Hz、`IDLE` 5 Hz。
 - `NOGO_LATCHED`：`ARMED` 時收到 `NOGO` 設定（`DISARM` 不設定），保持到下一次進入 `ARMED` 才清除；重開機也清除（02 §3）。
 - **重新連線**：`HEADER` → `PARAM_DUMP` → `STATUS` → 之後才開始送 `TLM`。
 
-### 9.3 頻寬估算（4 個連線）
-| 狀態 | 每秒 bytes / 連線 | 4 個連線合計 |
-| :--- | :--- | :--- |
-| `STANDBY` 5 Hz | 約 180 B | 約 0.7 kB/s |
-| 飛行 2 Hz | 約 80 B | 約 0.3 kB/s |
+### 9.3 頻寬估算（只有 MCC 一條連線）
+| 狀態 | 每秒 bytes |
+| :--- | :--- |
+| `STANDBY` 10 Hz | 約 360 B |
+| 飛行 2 Hz | 約 80 B |
 
 遠低於 WiFi 能力；耗電主要來自「AP 開著」，而不是傳輸量。因此 v7 起 serial 有地面站心跳時（以及 HIL 任務）直接關閉 AP；沒有開關參數。

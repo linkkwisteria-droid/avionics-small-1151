@@ -1,4 +1,4 @@
-// logger.h — SD 卡：任務檔（append）、512 B 磁區寫入、依狀態 flush、發射前環形緩衝補寫、結束檢查。
+// logger.h — SD 卡：任務檔（append）、512 B 磁區寫入、依狀態 flush、發射前環形緩衝補寫、結束檢查、寫入失敗自動重新掛載。
 // 只有 logger task 寫任務檔；其他 task 讀寫 SD 時一律先取得 g_sdMutex。
 #pragma once
 #include <SD.h>
@@ -12,7 +12,9 @@
 SemaphoreHandle_t g_sdMutex;
 File g_logFile;
 char g_logPath[40];
-bool g_sdWriteFailed;
+bool g_sdWriteFailed;      // 本任務曾經寫入失敗（結束檢查 bit1）
+bool g_sdBroken;           // 目前寫不進去：丟棄數據，logger task 定期重新掛載
+uint16_t g_sdRetries;
 
 // 發射前環形緩衝：ARMED 時沒寫進 SD 的 SENSOR，BOOST 時補寫
 uint8_t g_pre[PRETRIG_SLOTS][SENSOR_FRAME_BYTES];
@@ -25,12 +27,12 @@ void sdLock() { xSemaphoreTake(g_sdMutex, portMAX_DELAY); }
 void sdUnlock() { xSemaphoreGive(g_sdMutex); }
 
 // 掛載 SD 卡：開機時呼叫；之後沒掛上時，建立任務與檔案清單前會再試一次（卡片晚插、開機時接觸不良）
-bool sdMount() {
+bool sdMount(bool report = true) {
   if (g_sdOk) return true;
   SPI.begin(PIN_SPI_SCK, PIN_SPI_MISO, PIN_SPI_MOSI, PIN_SD_CS);
   SD.end();
   g_sdOk = SD.begin(PIN_SD_CS, SPI, SD_SPI_HZ) || (SD.end(), SD.begin(PIN_SD_CS, SPI, SD_SPI_SLOW_HZ));
-  if (!g_sdOk) { raiseError(E_SD_MOUNT_FAIL); return false; }
+  if (!g_sdOk) { if (report) raiseError(E_SD_MOUNT_FAIL); return false; }
   if (!SD.exists(MISSION_DIR)) SD.mkdir(MISSION_DIR);
   if (SD.totalBytes() - SD.usedBytes() < 16ULL * 1024 * 1024) raiseError(E_SD_SPACE_LOW);
   return true;
@@ -49,6 +51,7 @@ bool logOpen(const char* name, bool create) {
   ok = ok && g_logFile;
   sdUnlock();
   g_logOpen = ok;
+  if (ok) g_sdWriteFailed = g_sdBroken = false, g_sdRetries = 0;
   return ok;
 }
 
@@ -147,14 +150,14 @@ bool logVerify(const char* path) {
 }
 
 // 裝置紀錄（JSON Lines）：任務確認後保留重要統計與參數，任務檔本身可刪除
-void historyAppend(const char* name, uint8_t purpose, uint64_t created, bool kept) {
+void historyAppend(const char* name, uint8_t purpose, uint64_t created) {
   String s;
   s.reserve(1200);
   s += "{\"mission\":\"" + String(name) + "\",\"device\":\"" DEVICE_NAME "\",\"purpose\":" + purpose +
        ",\"created_unix_ms\":" + String((double)created, 0) + ",\"format_version\":" + PROTOCOL_VERSION +
        ",\"size\":" + g_stat.size + ",\"crc32\":" + g_stat.crc32 + ",\"bad_frames\":" + g_stat.bad +
        ",\"boots\":" + g_stat.boots + ",\"errors\":" + g_stat.errors + ",\"apogee_cm\":" + g_stat.apogeeCm +
-       ",\"pyro\":" + g_stat.pyro + ",\"kept_on_sd\":" + (kept ? "true" : "false") + ",\"state_t_ms\":[";
+       ",\"pyro\":" + g_stat.pyro + ",\"state_t_ms\":[";
   for (uint8_t i = 0; i < STATE_COUNT; i++) s += String(i ? "," : "") + g_stat.tState[i];
   s += "],\"params\":{";
   for (int i = 0, k = 0; i < PARAM_COUNT; i++)
@@ -192,14 +195,38 @@ uint8_t g_sec[512];
 size_t g_secFill;
 
 bool secWrite(bool flush) {   // 寫出磁區緩衝；flush = 同時更新 FAT
-  if (!g_logFile) return false;
+  if (!g_logFile || g_sdBroken) { g_secFill = 0; return false; }   // 重新掛載前的數據丟棄
   sdLock();
   bool ok = g_logFile.write(g_sec, g_secFill) == g_secFill;
   if (flush) g_logFile.flush();
   sdUnlock();
   g_secFill = 0;
-  if (!ok && !g_sdWriteFailed) { g_sdWriteFailed = true; raiseError(E_SD_WRITE_FAIL); }
+  if (!ok) {
+    g_sdBroken = true;
+    if (!g_sdWriteFailed) { g_sdWriteFailed = true; raiseError(E_SD_WRITE_FAIL); }
+  }
   return ok;
+}
+
+// 寫入失敗後重新掛載並以 append 重新開啟任務檔（logger task；不影響飛行 task）。
+// 間隔：記錄段（BOOST..LANDED）SD_RETRY_FLIGHT_MS，其餘 SD_RETRY_GROUND_MS
+void sdRetry(uint32_t now) {
+  static uint32_t last;
+  uint8_t s = g_state;
+  uint32_t gap = (s >= STATE_BOOST && s <= STATE_LANDED) ? SD_RETRY_FLIGHT_MS : SD_RETRY_GROUND_MS;
+  if (!g_sdBroken || now - last < gap) return;
+  last = now;
+  g_sdRetries++;
+  sdLock();
+  if (g_logFile) g_logFile.close();
+  g_sdOk = false;
+  if (sdMount(false)) g_logFile = SD.open(g_logPath, FILE_APPEND);
+  bool ok = g_sdOk && g_logFile;
+  sdUnlock();
+  if (!ok) return;
+  g_sdBroken = false;
+  event(EV_SD_REMOUNTED, g_sdRetries);
+  g_sdRetries = 0;
 }
 
 void secAppend(const uint8_t* f, size_t n) {
@@ -234,6 +261,7 @@ void loggerTask(void*) {
     if (g_preDumpReq) { preDump(); g_preDumpReq = false; }
 
     uint32_t now = millis();
+    if (g_logOpen) sdRetry(now);
     if (g_logOpen && (g_logFlushReq || now - lastFlush >= flushInterval())) {
       secWrite(true);
       lastFlush = now;
@@ -264,7 +292,7 @@ void loggerTask(void*) {
       File file = SD.open(g_logPath, FILE_APPEND);
       if (file) { file.write(f, len); file.close(); }
       sdUnlock();
-      emitFrame(f, len, D_SERIAL | D_WS_MCC | D_WS_VIEW);
+      emitFrame(f, len, D_SERIAL | D_WS_MCC);
       g_logEndReq = false;
       g_logEndDone = true;
     }

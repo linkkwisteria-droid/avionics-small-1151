@@ -31,6 +31,7 @@
 <div class="hint">回到首頁請點右下角</div>
 <div class="lobby-foot" id="foot"></div>
 <script src="shared.js"></script>
+<script src="sound.js"></script>
 <script>
 document.body.append(banner("lobby"));
 http("counts").then((r) => { if (r.counts) $("#foot").textContent = Object.entries(r.counts).map(([k, n]) => `${k} ${n}`).join("　·　") + "　個任務"; });

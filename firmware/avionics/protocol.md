@@ -1,4 +1,4 @@
-# Protocol v7
+# Protocol v8
 
 > 由 firmware/avionics/protocol_gen.py 從 protocol.yaml 產生，勿手動修改。設計說明見 [docs/design/04-protocol.md](../../docs/design/04-protocol.md)。
 
@@ -22,9 +22,9 @@
 | `0x03` | `PARAM_DUMP` | 參數快照 | down | ✓ | mcc | 可變 | `entries` list8 of {param_id u8, value i32} |
 | `0x10` | `SENSOR` | 感測器數據 | down | ✓ | none | 27 | `ax` i16、`ay` i16、`az` i16、`gx` i16、`gy` i16、`gz` i16、`pressure` u32、`temperature` i16 |
 | `0x12` | `POWER` | 電源 | down | ✓ | none | 11 | `vbat` u16 |
-| `0x13` | `STATUS` | 狀態 | down | ✓ | all | 13 | `state` enum:state、`mode` enum:mode、`flags` u16 |
-| `0x14` | `TLM` | 遙測 | down |  | all | 32 | `ax` i16、`ay` i16、`az` i16、`gx` i16、`gy` i16、`gz` i16、`pressure` u32、`temperature` i16、`vbat` u16、`state` enum:state、`flags` u16 |
-| `0x20` | `EVENT` | 事件 | down | ✓ | all | 14 | `code` u8、`value` i32 |
+| `0x13` | `STATUS` | 狀態 | down | ✓ | mcc | 13 | `state` enum:state、`mode` enum:mode、`flags` u16 |
+| `0x14` | `TLM` | 遙測 | down |  | mcc | 32 | `ax` i16、`ay` i16、`az` i16、`gx` i16、`gy` i16、`gz` i16、`pressure` u32、`temperature` i16、`vbat` u16、`state` enum:state、`flags` u16 |
+| `0x20` | `EVENT` | 事件 | down | ✓ | mcc | 14 | `code` u8、`value` i32 |
 | `0x21` | `TIME_SYNC` | 電腦時間同步 | down | ✓ | mcc | 17 | `unix_ms` u64 |
 | `0x80` | `CMD` | 指令 | up |  | none | 可變 | `seq` u8、`cmd_id` u8、`password` u32、`args` bytes |
 | `0x81` | `HEARTBEAT` | MCC 心跳 | up |  | none | 10 | `link` enum:link |
@@ -62,11 +62,12 @@
 | 27 | `DESCENT_CONFIRM_CM` | 下降確認門檻 | u16 | 1 | cm | 50–5000 | 300 | 鎖定、NVS | 低於最高高度多少離開 APOGEE |
 | 28 | `CHUTE_SPEED_CMS` | 開傘下降速率門檻 | u16 | 1 | cm/s | 100–5000 | 1500 | 鎖定、NVS | 下降速率低於此值 = DESCENT_CHUTE |
 | 29 | `CHUTE_HYST_CMS` | 開傘判定遲滯 | u16 | 1 | cm/s | 0–1000 | 200 | 鎖定、NVS |  |
-| 30 | `LANDED_ALT_CM` | 落地高度變化門檻 | u16 | 1 | cm | 20–2000 | 200 | 鎖定、NVS |  |
-| 31 | `LANDED_ACC_TOL_MG` | 落地加速度容許 | u16 | 1 | mg | 20–1000 | 150 | 鎖定、NVS | 與 1 g 的差 |
-| 32 | `LANDED_HOLD_MS` | 落地判定持續時間 | u16 | 1 | ms | 500–30000 | 5000 | 鎖定、NVS |  |
+| 30 | `LANDED_ALT_CM` | 落地高度變化門檻 | u16 | 1 | cm | 20–2000 | 500 | 鎖定、NVS |  |
+| 31 | `LANDED_ACC_TOL_MG` | 落地加速度容許 | u16 | 1 | mg | 20–1000 | 300 | 鎖定、NVS | 與 1 g 的差 |
+| 32 | `LANDED_HOLD_MS` | 落地判定持續時間 | u16 | 1 | ms | 500–30000 | 3000 | 鎖定、NVS |  |
 | 33 | `RECOVERED_ACC_MG` | 回收判定加速度 | u16 | 1 | mg | 50–2000 | 300 | 鎖定、NVS | 與 1 g 的差超過此值視為被拿起 |
-| 34 | `STILL_ACC_TOL_MG` | 靜止判定加速度 | u16 | 1 | mg | 5–200 | 30 | 鎖定、NVS | 陀螺儀零點修正與地面歸零用 |
+| 35 | `LAUNCH_ALT_CM` | 氣壓備援發射高度 | u16 | 1 | cm | 0–5000 | 1000 | 鎖定、NVS | ARMED 時高度高於地面此值持續 LAUNCH_HOLD_MS 也進入 BOOST（IMU 故障的備援）；0 = 關閉 |
+| 34 | `STILL_ACC_TOL_MG` | 靜止判定加速度變動 | u16 | 1 | mg | 5–500 | 100 | 鎖定、NVS | 窗內每軸加速度的峰對峰變動；校準、陀螺儀零點修正與地面歸零用 |
 
 ### 機上濾波 `filter`（50–59）
 
@@ -80,26 +81,27 @@
 
 | ID | Name | 中文 | Type | Scale | Unit | Range | Default | Flags | Note |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| 61 | `IMU_HZ_GROUND` | IMU 取樣率（地面） | u16 | 1 | Hz | 1–1000 | 10 | 鎖定、NVS |  |
-| 62 | `BARO_HZ_GROUND` | 氣壓取樣率（地面） | u8 | 1 | Hz | 1–100 | 10 | 鎖定、NVS |  |
-| 63 | `IMU_HZ_ARMED` | IMU 取樣率（待射） | u16 | 1 | Hz | 10–1000 | 100 | 鎖定、NVS |  |
-| 64 | `BARO_HZ_ARMED` | 氣壓取樣率（待射） | u8 | 1 | Hz | 10–100 | 50 | 鎖定、NVS |  |
-| 65 | `IMU_HZ_FLIGHT` | IMU 取樣率（飛行） | u16 | 1 | Hz | 50–1000 | 200 | 鎖定、NVS |  |
-| 66 | `BARO_HZ_FLIGHT` | 氣壓取樣率（飛行） | u8 | 1 | Hz | 10–100 | 50 | 鎖定、NVS |  |
+| 61 | `IMU_HZ_GROUND` | IMU 取樣率（地面） | u16 | 1 | Hz | 1–1000 | 20 | 鎖定、NVS |  |
+| 62 | `BARO_HZ_GROUND` | 氣壓取樣率（地面） | u8 | 1 | Hz | 1–100 | 20 | 鎖定、NVS |  |
+| 63 | `IMU_HZ_ARMED` | IMU 取樣率（待射） | u16 | 1 | Hz | 10–1000 | 200 | 鎖定、NVS |  |
+| 64 | `BARO_HZ_ARMED` | 氣壓取樣率（待射） | u8 | 1 | Hz | 10–100 | 100 | 鎖定、NVS |  |
+| 65 | `IMU_HZ_FLIGHT` | IMU 取樣率（飛行） | u16 | 1 | Hz | 50–1000 | 500 | 鎖定、NVS |  |
+| 66 | `BARO_HZ_FLIGHT` | 氣壓取樣率（飛行） | u8 | 1 | Hz | 10–100 | 100 | 鎖定、NVS |  |
 | 68 | `PRETRIGGER_MS` | 發射前保留時間 | u16 | 1 | ms | 0–5000 | 2000 | 鎖定、NVS | ARMED 的數據只進環形緩衝，BOOST 時補寫這一段；實際上限 = 環形緩衝筆數 ÷ 待射記錄率 |
 | 71 | `POSTLAND_LOG_MS` | 落地後記錄時間 | u16 | 1 | ms | 0–30000 | 3000 | 鎖定、NVS | 進入 LANDED 後繼續記錄 SENSOR 多久 |
 | 69 | `FLUSH_GROUND_S` | 地面寫入間隔 | u8 | 1 | s | 5–60 | 20 | 鎖定、NVS |  |
-| 70 | `FLUSH_FLIGHT_MS` | 飛行寫入間隔 | u16 | 1 | ms | 200–5000 | 1000 | 鎖定、NVS |  |
+| 70 | `FLUSH_FLIGHT_MS` | 飛行寫入間隔 | u16 | 1 | ms | 200–5000 | 500 | 鎖定、NVS |  |
 
 ### 通訊 `link`（80–89）
 
 | ID | Name | 中文 | Type | Scale | Unit | Range | Default | Flags | Note |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| 81 | `WIFI_MAX_CLIENTS` | WiFi 最大連線數 | u8 | 1 |  | 1–8 | 4 | 鎖定、NVS | 重開機後生效 |
-| 82 | `TLM_HZ_GROUND` | 遙測頻率（地面） | u8 | 1 | Hz | 1–20 | 5 | 鎖定、NVS | STANDBY、LANDED、RECOVERED |
-| 83 | `TLM_HZ_ARMED` | 遙測頻率（待射） | u8 | 1 | Hz | 1–20 | 5 | 鎖定、NVS |  |
+| 82 | `TLM_HZ_GROUND` | 遙測頻率（地面） | u8 | 1 | Hz | 1–20 | 10 | 鎖定、NVS | STANDBY、LANDED、RECOVERED |
+| 83 | `TLM_HZ_ARMED` | 遙測頻率（待射） | u8 | 1 | Hz | 1–20 | 10 | 鎖定、NVS |  |
 | 84 | `TLM_HZ_FLIGHT` | 遙測頻率（飛行） | u8 | 1 | Hz | 1–10 | 2 | 鎖定、NVS |  |
-| 85 | `TLM_HZ_IDLE` | 遙測頻率（閒置） | u8 | 1 | Hz | 1–20 | 1 | 鎖定、NVS | IDLE 省電；serial 的 SENSOR 也用這個頻率 |
+| 85 | `TLM_HZ_IDLE` | 遙測頻率（閒置） | u8 | 1 | Hz | 1–20 | 5 | 鎖定、NVS | IDLE 省電；serial 的 SENSOR 也用這個頻率 |
+| 86 | `WIFI_TX_GROUND` | WiFi 功率（地面） | u8 | 0.25 | dBm | 8–78 | 78 | 鎖定、NVS | BOOST 以外的狀態；ESP32 以 0.25 dBm 為單位（78 = 19.5 dBm 最大） |
+| 87 | `WIFI_TX_FLIGHT` | WiFi 功率（飛行） | u8 | 0.25 | dBm | 8–78 | 8 | 鎖定、NVS | BOOST 到 LANDED 前；實際飛行不連線，只有展示時用（8 = 2 dBm 最小） |
 
 ### 校準 `cal`（90–119）
 
@@ -132,7 +134,7 @@
 
 | ID | Name | 中文 | 任務密碼 | States | Args | Reply | Note |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `0x01` | `HELLO` | 握手 |  | 全部 | `protocol_version` u16、`unix_ms` u64 | `is_mcc` bool、`protocol_version` u16、`state` enum:state、`purpose` enum:purpose、`mission_created` u64、`device_name` str8、`mission_name` str8 | 地面站掃描 serial 與連線時送出；WiFi 上第一個成為 MCC，其餘視為 viewer。回傳裝置與任務資訊（沒有任務時 mission_created = 0）；之後航電送 HEADER → PARAM_DUMP → STATUS。unix_ms ≠ 0 且為本次開機第一次時寫一筆 TIME_SYNC。serial 上 HELLO 不算連線，開始送 HEARTBEAT 才算 |
+| `0x01` | `HELLO` | 握手 |  | 全部 | `protocol_version` u16、`unix_ms` u64 | `is_mcc` bool、`protocol_version` u16、`state` enum:state、`purpose` enum:purpose、`mission_created` u64、`device_name` str8、`mission_name` str8 | 地面站掃描 serial 與連線時送出；WiFi 上第一個成為 MCC，其餘拒絕（v8 起沒有觀眾）。回傳裝置與任務資訊（沒有任務時 mission_created = 0）；之後航電送 HEADER → PARAM_DUMP → STATUS。unix_ms ≠ 0 且為本次開機第一次時寫一筆 TIME_SYNC。serial 上 HELLO 不算連線，開始送 HEARTBEAT 才算 |
 | `0x02` | `GET_ALL` | 讀取全部參數 |  | 全部 |  |  | 回 ACK 後送 PARAM_DUMP |
 | `0x03` | `SET_PARAM` | 修改參數 |  | 全部 | `param_id` u8、`value` i32 |  | password 參數需任務密碼 |
 | `0x04` | `PARAM_DEFAULT` | 恢復預設參數 | ✓ | IDLE、STANDBY |  |  | 恢復前的參數另存為「上次的參數」 |
@@ -140,7 +142,7 @@
 | `0x10` | `MISSION_NEW` | 建立任務 |  | IDLE | `unix_ms` u64、`utc_offset_min` i16、`purpose` enum:purpose、`param_source` enum:param_source | `file_name` str8 | 新任務的密碼放在 CMD.password（不可為 0）；purpose = HIL 時整個任務為 HIL 模式，SIL 不接受；檔名重複回 BUSY（地面站加 1 s 重試）；之後用 MISSION_INFO 補上文字 |
 | `0x13` | `MISSION_INFO` | 任務文字 |  | IDLE、STANDBY | `field` enum:text_field、`text` str8 |  | 每次一項；寫成一筆 HEADER_TEXT；必須已有任務 |
 | `0x11` | `MISSION_END` | 結束任務 | ✓ | STANDBY、ARMED、BOOST、COAST、APOGEE、DESCENT_FREEFALL、DESCENT_CHUTE、LANDED、RECOVERED |  |  | → COMPLETE；地面站接著下載任務檔並送 MISSION_DONE |
-| `0x15` | `MISSION_DONE` | 確認任務檔 | ✓ | COMPLETE | `size` u32、`crc32` u32、`keep` bool |  | 地面站下載並檢查完成後送出；大小與 CRC32（zlib）都相同才刪除任務檔（否則 MISMATCH）；keep = 1 不比對、檔案留在 SD 卡。之後寫一行裝置紀錄（history.jsonl）→ IDLE |
+| `0x15` | `MISSION_DONE` | 確認任務檔 | ✓ | COMPLETE | `size` u32、`crc32` u32 |  | 地面站下載並檢查完成後送出；大小與 CRC32（zlib）都相同才刪除任務檔（否則 MISMATCH）。之後寫一行裝置紀錄（history.jsonl）→ IDLE |
 | `0x14` | `MISSION_PASSWORD` | 修改任務密碼 |  | STANDBY、ARMED、BOOST、COAST、APOGEE、DESCENT_FREEFALL、DESCENT_CHUTE、LANDED、RECOVERED、COMPLETE |  |  | 忘記密碼用；不檢查舊密碼，新密碼放在 CMD.password（不可為 0）；寫入 NVS 並記錄 PASSWORD_CHANGED |
 | `0x20` | `ARM` | 進入待射 | ✓ | STANDBY |  |  | 需 IMU、氣壓計、SD 正常（HIL 時不檢查感測器） |
 | `0x21` | `DISARM` | 解除待射 |  | ARMED |  |  |  |
@@ -177,8 +179,10 @@
 | 18 | `FLIGHT_RESUMED` | 重開機後恢復飛行狀態 | 恢復的狀態 id |
 | 19 | `APOGEE_ALT` | 最高高度 | 最高高度 cm（相對地面） |
 | 20 | `PASSWORD_CHANGED` | 任務密碼已修改 | 0 |
-| 21 | `MISSION_DONE` | 任務檔已確認 | 0 比對相符並刪除、1 保留在 SD 卡（keep） |
+| 21 | `MISSION_DONE` | 任務檔已確認 | 0 比對相符並刪除 |
 | 22 | `WIFI` | WiFi 開關 | 0 關閉（serial 連線中或 HIL 任務）、1 開啟 |
+| 23 | `LAUNCH_BARO` | 氣壓備援判定發射 | 判定時的高度 cm（相對地面） |
+| 24 | `SD_REMOUNTED` | SD 卡重新掛載 | 掛載前失敗的次數 |
 
 ## 6. Errors
 
@@ -201,7 +205,7 @@ u16 = `[domain 4 bit][severity 2 bit][code 10 bit]`
 | `0x3405` | SD | ADVISORY | `SD_SPACE_LOW` | SD 剩餘空間不足 |
 | `0x3806` | SD | CAUTION | `FILE_CRC_ERROR` | 任務檔有 CRC 錯誤的 record |
 | `0x4401` | LINK | ADVISORY | `MCC_LOST` | MCC 連線中斷 |
-| `0x4402` | LINK | ADVISORY | `MCC_CLAIM_REJECTED` | 已有 MCC，改為觀眾 |
+| `0x4402` | LINK | ADVISORY | `MCC_CLAIM_REJECTED` | 已有 MCC，拒絕這條 WiFi 連線 |
 | `0x4003` | LINK | INFO | `SERIAL_TX_DROP` | Serial 輸出緩衝已滿，丟棄部分 record |
 | `0x5C01` | PYRO | WARNING | `PYRO_STUCK` | 點火腳未依預期回到 LOW |
 | `0x5802` | PYRO | CAUTION | `LIFTOFF_PIN_IN` | 待射但離架插銷已拔出 |
@@ -307,7 +311,7 @@ u16 = `[domain 4 bit][severity 2 bit][code 10 bit]`
 | ID | Name | 中文 |
 | :--- | :--- | :--- |
 | 0 | `OK` | 成功 |
-| 1 | `DENIED` | 密碼錯誤，或觀眾送出指令 |
+| 1 | `DENIED` | 密碼錯誤，或非 MCC 的連線送出指令 |
 | 3 | `LOCKED` | 參數已鎖定（ARMED 之後） |
 | 4 | `OUT_OF_RANGE` | 超出範圍 |
 | 5 | `BAD_STATE` | 目前狀態不允許 |

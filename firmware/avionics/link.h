@@ -339,7 +339,7 @@ void tlmStep(uint32_t now) {
   s = g_last;
   portEXIT_CRITICAL(&g_lastMux);
   RecTlm t{s.a[0], s.a[1], s.a[2], s.g[0], s.g[1], s.g[2], s.p, s.temp, g_vbat, g_state, statusFlags()};
-  emit(REC_TLM, &t, sizeof t, D_WS_MCC | D_WS_VIEW);
+  emit(REC_TLM, &t, sizeof t, D_WS_MCC);
 }
 
 // ---------------------------------------------------------------------------

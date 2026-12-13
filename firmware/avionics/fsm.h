@@ -24,7 +24,7 @@ struct {
   bool baroInit;
 } g_nav;
 
-uint32_t g_tState, g_tBoost, g_tHold, g_tLanded, g_tTouchdown;
+uint32_t g_tState, g_tBoost, g_tHold, g_tHoldAlt, g_tLanded, g_tTouchdown;
 float g_landRef;
 uint8_t g_vbatLevel;   // 0 正常、1 偏低、2 過低（只在變差時報錯）
 
@@ -120,7 +120,7 @@ void setState(uint8_t s) {
   uint32_t now = millis();
   g_state = s;
   g_tState = now;
-  g_tHold = 0;
+  g_tHold = g_tHoldAlt = 0;
   event(EV_STATE_CHANGE, s);
   switch (s) {
     case STATE_ARMED:
@@ -191,10 +191,10 @@ void handleRequests() {
   }
 }
 
-bool held(bool cond, uint32_t now, uint32_t ms) {   // 條件連續成立 ms 毫秒
-  if (!cond) { g_tHold = 0; return false; }
-  if (!g_tHold) g_tHold = now | 1;
-  return (int32_t)(now - g_tHold) >= (int32_t)ms;   // 有號差：g_tHold = now | 1 可能比 now 大 1
+bool held(bool cond, uint32_t now, uint32_t ms, uint32_t& t = g_tHold) {   // 條件連續成立 ms 毫秒；t = 計時起點（同一狀態有兩個條件時各用一個）
+  if (!cond) { t = 0; return false; }
+  if (!t) t = now | 1;
+  return (int32_t)(now - t) >= (int32_t)ms;   // 有號差：t = now | 1 可能比 now 大 1
 }
 
 bool backupTimer(uint32_t now) {   // BOOST 起算 APOGEE_PREDICT_MS + BACKUP_DELAY_MS
@@ -213,8 +213,12 @@ void fsmStep(uint32_t now) {
     case STATE_STANDBY:
       if (held(g_nav.axial > PV(LAUNCH_ACC_MG), now, PV(LAUNCH_HOLD_MS))) raiseError(E_UNEXPECTED_BOOST);
       break;
-    case STATE_ARMED:   // 發射判定只看軸向加速度
+    case STATE_ARMED:   // 發射判定：軸向加速度；IMU 故障時由氣壓高度備援（LAUNCH_ALT_CM = 0 關閉）
       if (held(g_nav.axial > PV(LAUNCH_ACC_MG), now, PV(LAUNCH_HOLD_MS))) setState(STATE_BOOST);
+      else if (PV(LAUNCH_ALT_CM) && held(g_nav.alt * 100 > PV(LAUNCH_ALT_CM), now, PV(LAUNCH_HOLD_MS), g_tHoldAlt)) {
+        event(EV_LAUNCH_BARO, (int32_t)(g_nav.alt * 100));
+        setState(STATE_BOOST);
+      }
       break;
     case STATE_BOOST:
       if (backupTimer(now)) break;
@@ -232,8 +236,8 @@ void fsmStep(uint32_t now) {
       break;
     case STATE_DESCENT_FREEFALL:
     case STATE_DESCENT_CHUTE:
-      if (g_state == STATE_DESCENT_FREEFALL && sink < PV(CHUTE_SPEED_CMS) - PV(CHUTE_HYST_CMS)) { setState(STATE_DESCENT_CHUTE); break; }
-      if (g_state == STATE_DESCENT_CHUTE && sink > PV(CHUTE_SPEED_CMS) + PV(CHUTE_HYST_CMS)) { setState(STATE_DESCENT_FREEFALL); break; }
+      // 自由落體 → 開傘只走一次：下降速率低於門檻持續 CHUTE_HOLD_MS 才切換，之後不再回到自由落體（氣壓微分雜訊大，避免來回跳）
+      if (g_state == STATE_DESCENT_FREEFALL && held(sink < PV(CHUTE_SPEED_CMS) - PV(CHUTE_HYST_CMS), now, CHUTE_HOLD_MS)) { setState(STATE_DESCENT_CHUTE); break; }
       if (fabsf(g_nav.alt - g_landRef) * 100 > PV(LANDED_ALT_CM) || fabsf(g_nav.mag - 1000) > PV(LANDED_ACC_TOL_MG)) {
         g_landRef = g_nav.alt;
         g_tLanded = now;
@@ -251,21 +255,24 @@ void fsmStep(uint32_t now) {
 // ---------------------------------------------------------------------------
 // 靜止偵測、陀螺儀零點、校準工作
 // ---------------------------------------------------------------------------
+// 靜止＝窗內每軸原始讀值的變動（峰對峰）夠小：陀螺儀 ≤ STILL_GYRO_LSB、加速度計 ≤ STILL_ACC_TOL_MG。
+// 不看「加速度大小 ≈ 1 g」：校準前加速度計的零點可能差上百 mg，那樣會永遠判定為未靜止。
 struct Window {   // 一段時間內的平均與變動範圍
   int32_t sum[3];
-  int16_t mn[3], mx[3];
+  int16_t mn[6], mx[6];   // 0..2 陀螺儀、3..5 加速度計（原始 LSB）
   uint16_t n;
   uint32_t t0;
   bool moved;
   void reset(uint32_t now) { *this = {}; t0 = now; }
-  void add(const int16_t* v, const int16_t* g, bool accStill) {
-    for (uint8_t i = 0; i < 3; i++) {
-      sum[i] += v[i];
-      if (!n || g[i] < mn[i]) mn[i] = g[i];
-      if (!n || g[i] > mx[i]) mx[i] = g[i];
-      if (mx[i] - mn[i] > STILL_GYRO_LSB) moved = true;
+  void add(const int16_t* v, const Sample& s) {
+    int32_t accTol = PV(STILL_ACC_TOL_MG) * SENS_IMU_ACC_LSB_PER_G / 1000;
+    for (uint8_t i = 0; i < 6; i++) {
+      int16_t x = i < 3 ? s.g[i] : s.a[i - 3];
+      if (i < 3) sum[i] += v[i];
+      if (!n || x < mn[i]) mn[i] = x;
+      if (!n || x > mx[i]) mx[i] = x;
+      if (mx[i] - mn[i] > (i < 3 ? STILL_GYRO_LSB : accTol)) moved = true;
     }
-    if (!accStill) moved = true;
     n++;
   }
   int16_t avg(uint8_t i) const { return n ? sum[i] / n : 0; }
@@ -282,9 +289,8 @@ void setGyroBias(const int16_t* b) {
 }
 
 void stillStep(const Sample& s, uint32_t now) {   // IDLE..ARMED 靜止 STILL_TIME_MS 就更新零點
-  bool accStill = fabsf(g_nav.mag - 1000) < PV(STILL_ACC_TOL_MG);
   if (g_state > STATE_ARMED) { g_still = false; g_stillWin.reset(now); return; }
-  g_stillWin.add(s.g, s.g, accStill);
+  g_stillWin.add(s.g, s);
   if (g_stillWin.moved) { g_still = false; g_stillWin.reset(now); return; }
   if (now - g_stillWin.t0 < STILL_TIME_MS) return;
   g_still = true;
@@ -310,7 +316,7 @@ struct {
 void calStep(const Sample& s, uint32_t now) {
   if (!g_cal.cmd || g_cal.done) return;
   if (!g_cal.w.n) g_cal.w.reset(now);
-  g_cal.w.add(g_cal.cmd == CMD_CAL_GYRO ? s.g : s.a, s.g, fabsf(g_nav.mag - 1000) < PV(STILL_ACC_TOL_MG));
+  g_cal.w.add(g_cal.cmd == CMD_CAL_GYRO ? s.g : s.a, s);
   if (now - g_cal.w.t0 < CAL_TIME_MS) return;
   for (uint8_t i = 0; i < 3; i++) g_cal.out[i] = g_cal.w.avg(i);
   g_cal.result = g_cal.w.moved ? RES_NOT_STILL : RES_OK;

@@ -11,7 +11,7 @@
 | 3 | `BOOST` | 動力飛行 | 馬達推進中 |
 | 4 | `COAST` | 慣性爬升 | 推進結束，仍在上升 |
 | 5 | `APOGEE` | 頂點 | 到達最高點，**唯一允許點火的狀態**；確認真的開始下降才離開 |
-| 6 | `DESCENT_FREEFALL` | 下降：自由落體 | 與 7 可互相切換 |
+| 6 | `DESCENT_FREEFALL` | 下降：自由落體 | 只能單向進入 7（v8） |
 | 7 | `DESCENT_CHUTE` | 下降：開傘 | 與 6 可互相切換（傘晚開或斷傘） |
 | 8 | `LANDED` | 落地 | 高度不再劇烈變化，加速度只剩重力 |
 | 9 | `RECOVERED` | 已回收 | 落地後偵測到被拿起 |
@@ -22,7 +22,7 @@
 ## 2. 狀態圖
 ```text
  IDLE ═[建立任務]═► STANDBY ═[ARM＋確認]═► ARMED ─[加速度]─► BOOST ─► COAST ─► APOGEE ─► DESCENT ─► LANDED ─► RECOVERED
-                       ▲                     │                                            ├ FREEFALL ⇄ CHUTE
+                       ▲                     │                                            ├ FREEFALL ─► CHUTE
                        └════[NO-GO / DISARM]═══┘
                                               └──────────── 不可回溯，NO-GO 無效 ───────────────┘
  任何任務狀態 ═[結束任務＋確認]═► COMPLETE ═[地面站下載、檢查、MISSION_DONE]═► IDLE
@@ -34,11 +34,11 @@
 | `IDLE` → `STANDBY` | 建立任務（有線或無線；設定負責人與密碼） | — |
 | `STANDBY` → `ARMED` | ARM 指令；ARM 按鈕＋確認視窗（含參數表最終確認、未校準提醒）。航電另檢查：任務檔已開啟；實測模式下 IMU 與氣壓計正常 | 需要 |
 | `ARMED` → `STANDBY` | NO-GO（立即生效、不跳視窗）或 DISARM 指令（確認視窗） | 不需要 |
-| `ARMED` → `BOOST` | **只看軸向加速度**：超過門檻並持續 N ms | 自動 |
+| `ARMED` → `BOOST` | 軸向加速度超過 `LAUNCH_ACC_MG` 持續 `LAUNCH_HOLD_MS`；或（v8 備援）氣壓高度超過 `LAUNCH_ALT_CM`（預設 10 m，0 = 關閉）持續 `LAUNCH_HOLD_MS`，記錄 `EVENT LAUNCH_BARO` | 自動 |
 | `BOOST` → `COAST` | 軸向加速度低於門檻並持續 N ms | 自動 |
 | `COAST` → `APOGEE` | 氣壓高度由升轉降（濾波後），或備援計時器到（§4.1） | 自動 |
 | `APOGEE` → `DESCENT_*` | 確認連續下降，非數據浮動 | 自動 |
-| `DESCENT_FREEFALL` ⇄ `DESCENT_CHUTE` | 依下降速率區間 | 自動 |
+| `DESCENT_FREEFALL` → `DESCENT_CHUTE` | 下降速率低於 `CHUTE_SPEED_CMS − CHUTE_HYST_CMS` 持續 `CHUTE_HOLD_MS`（`config.h`，300 ms）。**單向**（v8）：實測數據在門檻附近來回跳，開傘後不再回到 FREEFALL | 自動 |
 | `DESCENT_*` → `LANDED` | 高度穩定＋加速度 ≈ 1 g，持續 N s | 自動 |
 | `LANDED` → `RECOVERED` | 偵測到被拿起（加速度 / 姿態變化） | 自動 |
 | 任何任務狀態 → `COMPLETE` | 結束任務指令（有線或無線；用於組裝後出問題、需要不拆箭重啟任務） | 需要 |
@@ -81,7 +81,7 @@
 
 | 狀態 | 感測器取樣 | SD 寫入 | 無線 |
 | :--- | :--- | :--- | :--- |
-| `IDLE` | 地面取樣率 | 不寫 `SENSOR` | 降到 `TLM_HZ_IDLE`（預設 1 Hz） |
+| `IDLE` | 地面取樣率 | 不寫 `SENSOR` | 降到 `TLM_HZ_IDLE`（預設 5 Hz） |
 | `STANDBY` | 地面取樣率 | 不寫 `SENSOR`；`STATUS` / `POWER` / `EVENT` 照寫，`FLUSH_GROUND_S` flush | `TLM_HZ_GROUND` |
 | `ARMED` | 高頻 | 只進環形緩衝（保留 `PRETRIGGER_MS`，預設 2 s） | `TLM_HZ_ARMED` |
 | `BOOST`→`LANDED` 後 `POSTLAND_LOG_MS` | 最高頻 | `SENSOR` 全部寫入，`FLUSH_FLIGHT_MS` flush | `TLM_HZ_FLIGHT` |
@@ -99,7 +99,7 @@
 - 結束檢查（依序）：`RECOVERY` 拉 LOW 並讀回腳位、寫 `POWER`（電池電壓）與 `STATUS`（最終時間戳）、SD 寫完並關檔、掃描整個檔案（CRC、大小、CRC32、統計）、在檔尾補寫 `MISSION_END`（bit0 腳位 LOW、bit1 寫入成功、bit2 CRC 全對）。NVS 記下 `complete`：重開機後仍停在 `COMPLETE`。
 - **下載與確認**（v7，取代 `COMPLETE_HOLD_MS` 自動回 `IDLE`）：地面站以目前的連線（serial / WiFi）用 `FILE_GET` 下載任務檔 → 存到 `data/<類別>/<任務編號>/<任務編號>.bin.part` → 檢查格式 → 送 `MISSION_DONE`（大小、CRC32，任務密碼）→ 航電與自己的統計比對：
   - 相符：把重要參數與統計寫進裝置歷史紀錄 `/missions/history.jsonl`、刪除 SD 上的任務檔、清除 NVS 任務、回到 `IDLE`（`EVENT MISSION_DONE`）。地面站把 `.part` 改名並轉出 CSV＋JSON。
-  - 不符：回 `MISMATCH`，地面站重新下載一次；仍不符就停下來，檔案留在 SD 上。`keep = 1` 時不比對、不刪除（SD 卡另外複製時用）。
+  - 不符：回 `MISMATCH`，地面站重新下載一次；仍不符就停下來，檔案留在 SD 上。v8 刪除 `keep`：一律比對，相符就刪除。
 - 下載期間地面站顯示不可關閉的「下載中」視窗，關閉分頁前也會詢問。
 - `COMPLETE` 停止取樣；mode 回到 `LIVE`。MCC 停用所有感測器儀表。
 
@@ -116,7 +116,8 @@
 | `STANDBY` | 恆亮 | — |
 | `ARMED` | 5 Hz 快閃 | 每 2 s 短響 |
 | `BOOST`→`DESCENT` | 恆亮 | — |
-| `LANDED` / `RECOVERED` | 每 2 s 雙閃 | 每 2 s 長響（找箭） |
+| `LANDED` | 每 2 s 雙閃 | 每 2 s 長響（找箭） |
+| `RECOVERED` | 每 2 s 雙閃 | 完全靜音（拿起來後不再響，提示音也不響；v8） |
 | `COMPLETE` | 每 2 s 短閃 | — |
 
 - 紅燈 `LED_LIFTOFF`（IO27）：實體離架插銷拔出時亮。

@@ -6,7 +6,7 @@
 **Notes**
 - 已驗證（電腦上）：韌體編譯通過（Flash 87%）；地面站以 SIL 跑過完整流程（建立任務 → ARM → 飛行 → END → 下載 → `MISSION_DONE` → 轉檔 → 回放）；KiCad 原理圖 ERC 0 錯誤。
 - 以下全部**未在實機上驗證**。
-- ⚠ 點火相關項目（§3）一律用**燈泡或電阻**代替 e-match。
+- ⚠ 點火相關項目（§3）**直接用真的 e-match**（能同時確認電流足夠點燃）；e-match 放在遠離人與易燃物的地方，不裝進傘艙。
 
 ## Links
 - [使用手冊](manual.md)、[開放問題](docs/design/07-open-questions.md)
@@ -26,7 +26,7 @@
 | :-: | :--- | :--- | :--- | :--- |
 | 1.1 | 燒錄 | Arduino IDE 燒錄 `avionics.ino`（esp32 core 3.x） | 上傳成功，綠燈 1 Hz 慢閃、響一聲 | |
 | 1.2 | SSID | 手機搜尋 WiFi | 看到 `avionics-small-1151`，密碼 `12345678` 可連 | |
-| 1.3 | 強制入口網頁 | 手機（iOS、Android 各一）連上熱點 | 自動跳出觀眾網頁；沒跳出時開 `http://192.168.4.1` 可看 | |
+| 1.3 | 只服務一個 MCC（v8 刪除觀眾網頁） | 兩台電腦的地面站先後連上熱點 | 第二台收到 `MCC_CLAIM_REJECTED`、收不到數據；`http://192.168.4.1/` 沒有網頁，只有 `/files` | |
 | 1.4 | 沒有休眠 | 終端機輸入 `sleep` | 沒有這個指令；`help` 不列出 | |
 
 ## 2. 連線
@@ -45,10 +45,10 @@
 | # | 項目 | 方法 | 預期 | 結果 |
 | :-: | :--- | :--- | :--- | :--- |
 | 3.1 | HIL 不看插銷、REC 關 | HIL 任務、插銷**插著**、REC 關，跑完飛行 | 不輸出；`RECOVERY_WOULD_FIRE` 值 = 2（只有 bit1） | |
-| 3.2 | HIL 不看插銷、REC 開 | 同上但 REC 開（J1 接燈泡） | 頂點燈泡亮 `PYRO_FIRE_MS` 後熄；`RECOVERY_FIRE` | |
+| 3.2 | HIL 不看插銷、REC 開 | 同上但 REC 開（J1 接 e-match） | 頂點 e-match 點燃；`RECOVERY_FIRE` | |
 | 3.3 | 實際測試看插銷 | 實際測試任務、插銷插著、REC 開，搖動觸發發射判定（或改低門檻） | 頂點不輸出；`RECOVERY_WOULD_FIRE` bit0 | |
 | 3.4 | REC 按鈕 | 桌面 REC → 確認＋密碼；錯誤密碼 | 開關 `RECOVERY_ENABLE`；錯誤密碼回 `DENIED` | |
-| 3.5 | 測試點火不變 | `STANDBY`、插銷插著 / 拔出 | 插著回 `SAFETY`；拔出燈泡亮 | |
+| 3.5 | 測試點火不變 | `STANDBY`、插銷插著 / 拔出 | 插著回 `SAFETY`；拔出 e-match 點燃，航電不斷線、不重開機 | |
 | 3.6 | 腳位常態 LOW | 開機、各狀態量 IO32 | 一律 LOW（只有上面兩種點火時 HIGH） | |
 
 ## 4. 任務與數據

@@ -48,7 +48,7 @@
 // WiFi（IP 與 port 固定，定義在 protocol.yaml 的 network）
 // ===========================================================================
 #define WIFI_CHANNEL     6
-#define WIFI_TX_POWER    WIFI_POWER_11dBm  // 降低發射功率以減少耗電與發熱；距離不夠再調高
+// 發射功率是參數：WIFI_TX_GROUND（地面）、WIFI_TX_FLIGHT（BOOST 到 LANDED 前）
 
 // ===========================================================================
 // 電源與溫度
@@ -70,8 +70,11 @@
 #define POWER_PERIOD_MS    1000   // POWER 記錄
 // 心跳逾時（serial 斷線、開 WiFi 前的等待）＝ protocol.yaml network.link_timeout_ms
 #define STILL_TIME_MS      2000   // 連續靜止多久估計一次陀螺儀零點
-#define STILL_GYRO_LSB     50     // 靜止判定的角速度門檻（約 3 °/s）
+#define STILL_GYRO_LSB     100    // 靜止判定：窗內每軸角速度的峰對峰變動（約 6 °/s）
 #define CAL_TIME_MS        1000   // 校準取樣時間
 #define RECOVERED_HOLD_MS  200    // 落地後超過回收判定加速度多久算被拿起
+#define CHUTE_HOLD_MS      300    // 下降速率低於開傘門檻持續多久才算開傘（之後不再回到自由落體）
+#define SD_RETRY_GROUND_MS 5000   // SD 寫入失敗後重新掛載的間隔：地面
+#define SD_RETRY_FLIGHT_MS 500    //                               飛行（BOOST..LANDED 記錄段）
 #define FLIGHT_WDT_S       3      // 看門狗逾時（s）；Arduino core 已啟用看門狗時沿用 core 的設定（預設 5 s）
 #define ERROR_REPEAT_MS    1000   // 同一個錯誤碼最快多久送一次

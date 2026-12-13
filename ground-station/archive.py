@@ -203,6 +203,8 @@ def sims():
                     info = sensor_csv.read_meta(sensor)
                 except ValueError:
                     info = {}
+            if info:
+                info["suggest"] = sensor_csv.suggest(info)   # 依目前的算法重算（舊的轉換檔只有 APOGEE_PREDICT_MS）
             out.append({"folder": folder.name, "ork": orks[0] if orks else None, "sim": f.stem,
                         "sensor": sensor.exists(), "plot": (folder / "plot" / f"{f.stem}.png").exists(),
                         "info": {k: info.get(k) for k in ("apogee_m", "max_axial_g", "apogee_from_boost_ms",

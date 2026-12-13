@@ -96,7 +96,7 @@ struct Parser {             // byte stream → 完整 record（serial、WebSocke
 // ---------------------------------------------------------------------------
 // 輸出分流：一個 record 依 protocol.yaml 的 log / wifi 送往 SD、serial、WiFi
 // ---------------------------------------------------------------------------
-enum : uint8_t { D_SD = 1, D_SERIAL = 2, D_WS_MCC = 4, D_WS_VIEW = 8, D_DEFAULT = 0xFF };
+enum : uint8_t { D_SD = 1, D_SERIAL = 2, D_WS_MCC = 4, D_DEFAULT = 0xFF };
 
 SemaphoreHandle_t g_emitMutex;      // 遞迴互斥：保證多個 task 輸出的 record 不交錯
 StreamBufferHandle_t g_logSb;       // → logger task → SD
@@ -105,7 +105,6 @@ uint32_t g_logDropped, g_serialDropped;
 uint8_t defaultDest(uint8_t type) {
   uint8_t f = recFlags(type), d = 0;
   if (f & RF_LOG) d |= D_SD | D_SERIAL;
-  if (f & RF_WIFI_ALL) d |= D_WS_MCC | D_WS_VIEW;
   if (f & RF_WIFI_MCC) d |= D_WS_MCC;
   return d;
 }
@@ -113,7 +112,7 @@ uint8_t defaultDest(uint8_t type) {
 void lockEmit() { xSemaphoreTakeRecursive(g_emitMutex, portMAX_DELAY); }
 void unlockEmit() { xSemaphoreGiveRecursive(g_emitMutex); }
 
-// client：0 = 依 dest 廣播；1..8 = 只送給該 WebSocket 連線
+// client：0 = 依 dest 送出；1..WS_MAX = 只送給該 WebSocket 連線
 void emitFrame(const uint8_t* f, size_t n, uint8_t dest, uint8_t client = 0) {
   lockEmit();
   if ((dest & D_SD) && g_logOpen) {
@@ -124,7 +123,7 @@ void emitFrame(const uint8_t* f, size_t n, uint8_t dest, uint8_t client = 0) {
     if (Serial.availableForWrite() >= (int)n) Serial.write(f, n);
     else g_serialDropped++;
   }
-  if (g_wifiOn && (client || (dest & (D_WS_MCC | D_WS_VIEW)))) wsPush(f, n, dest, client);
+  if (g_wifiOn && (client || (dest & D_WS_MCC))) wsPush(f, n, dest, client);
   unlockEmit();
 }
 
@@ -136,7 +135,7 @@ void emit(uint8_t type, const void* p, uint8_t n, uint8_t dest = D_DEFAULT, uint
   unlockEmit();
 }
 
-// 回覆給指定連線：0 = serial，1..8 = WebSocket
+// 回覆給指定連線：0 = serial，1..WS_MAX = WebSocket
 #define LINK_ID_SERIAL 0
 void emitTo(uint8_t link, uint8_t type, const void* p, uint8_t n) {
   if (link == LINK_ID_SERIAL) emit(type, p, n, D_SERIAL);

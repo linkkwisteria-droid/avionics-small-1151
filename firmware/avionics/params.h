@@ -67,7 +67,8 @@ bool paramLoad(const char* key, bool record) {
     int i = paramIndex(buf[k]);
     int32_t v;
     memcpy(&v, buf + k + 1, 4);
-    if (i < 0 || !(PARAM_DEFS[i].flags & PF_NVS) || v < PARAM_DEFS[i].min || v > PARAM_DEFS[i].max) { ok = false; continue; }
+    if (i < 0) continue;   // 舊版韌體存的、已刪除的參數（例如 v8 刪除的 WIFI_MAX_CLIENTS）：略過
+    if (!(PARAM_DEFS[i].flags & PF_NVS) || v < PARAM_DEFS[i].min || v > PARAM_DEFS[i].max) { ok = false; continue; }
     if (record) paramSet(i, v);
     else g_param[i] = v;
   }

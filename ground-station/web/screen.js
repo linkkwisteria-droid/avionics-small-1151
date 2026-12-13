@@ -33,7 +33,7 @@ function missionDialog() {
       el("div", {}, section("任務"), kv([["名稱", S.texts.find((t) => t.field === 0)?.text ?? (h ? "（未命名）" : "沒有任務")], ...missionRows(),
         ["建立時間", h ? new Date(Number(h.mission_created)).toLocaleString("zh-TW", { hour12: false }) : null]]),
         section("模擬 HIL / SIL"), kv([["播放", `${HIL_PHASE[S.hil?.phase] ?? "—"}${S.hil?.t_s != null ? `　${S.hil.t_s} / ${S.hil.duration_s} s` : ""}`]]), hilSummary(),
-        section("天氣與 QNH"), kv([["天氣", WX.paused ? "HIL / SIL 任務：停止更新" : WX.text], ["QNH", `${pv("QNH") != null ? fmtParam(PN.QNH, pv("QNH")) : "—"}（${WX.manual ? "手動" : "自動"}）`]])),
+        section("天氣與 QNH"), kv([["天氣", wxShow()], ["QNH", `${pv("QNH") != null ? fmtParam(PN.QNH, pv("QNH")) : "—"}（${WX.manual ? "手動" : "自動"}）`]])),
       el("div", {},
         section("時間"), kv([["電腦時間", new Date().toLocaleString("zh-TW", { hour12: false })], ["任務時間", S.t != null ? fmtT(S.t) : null],
           ["已進行", S.t != null ? `${Math.floor(S.t / 60000)} 分 ${Math.floor(S.t / 1000) % 60} 秒` : null],

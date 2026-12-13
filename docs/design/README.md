@@ -53,7 +53,6 @@ design
 | 地面站 | — | `python ground-station/start.py`：一個 Python 伺服器＋瀏覽器頁面；大廳通往兩個房間 |
 | Flight Control Room（飛行控制室） | FCR | 即時監控與控制航電的房間；後端與介面合稱 MCC（Mission Control Center） |
 | 任務檔案室 | — | `data/` 四類任務管理、回放、OpenRocket 模擬（取代原本的 MER 與 Data Center） |
-| Viewer | — | 觀眾網頁，由 ESP32 經 WiFi 提供，純數字儀表 |
 | HIL | Hardware-in-the-Loop | 真實 ESP32，感測器數據改由 serial 注入 |
 | SIL | Software-in-the-Loop | 不用硬體：`ground-station/sil.py` 是韌體狀態機的 Python 版本，注入與 HIL 相同的數據 |
 | 任務類型 | purpose | 實際飛行、實際測試、HIL、SIL；建立任務時決定，對應 `data/` 四個資料夾 |
@@ -69,10 +68,10 @@ design
 ## 3. Decisions Summary
 | 主題 | 決定 | 詳見 |
 | :--- | :--- | :--- |
-| 正式韌體位置 | `firmware/avionics/avionics.ino`（`firmware/` 只放這一份韌體與觀眾網頁） | 01 |
+| 正式韌體位置 | `firmware/avionics/avionics.ino`（`firmware/` 只放這一份韌體） | 01 |
 | 韌體燒錄 | 只用 Arduino IDE 燒一次；之後一切設定由地面站修改 | 01 |
-| 觀眾網頁 | 原始碼放 `firmware/viewer/`，打包成 header 嵌入韌體，修改後重新燒錄 | 01 |
-| 無線 | WiFi AP + WebSocket，一對多；觀眾只收不送；SSID = 裝置名稱；強制入口網頁；serial 有心跳或 HIL 任務時關閉，心跳中斷後再開；固定 IP 在 `protocol.yaml` `network` | 01、04 |
+| 觀眾網頁 | v8 刪除：發射時由地面站幹部通知指揮官，再以對講機告訴所有人 | 01 |
+| 無線 | WiFi AP + WebSocket，只服務一個 MCC（v8）；SSID = 裝置名稱；發射功率地面大、飛行小；serial 有心跳或 HIL 任務時關閉，心跳中斷後再開；固定 IP 在 `protocol.yaml` `network` | 01、04 |
 | 資料格式 | 全部 binary，SD、serial、無線共用同一種記錄格式 | 04 |
 | 數值 | 儲存、傳輸、機上邏輯盡量用 int16 原始值；MCC 負責單位換算 | 03、04 |
 | 原始檔案 | 永不內插、外插或修改；處理結果另存 | 04、06 |
@@ -101,7 +100,7 @@ design
 | 韌體結構 | Arduino sketch，header-only，只用 ESP32 core 內建函式庫；三個 task（flight / logger / link）；腳位全在 `config.h` | 01 |
 | 感測器設定 | MPU6050 ±16 g、±2000 °/s、DLPF 94 Hz；BMP280 ×2 / ×1、IIR 關、約 125 Hz；寫在 `protocol.yaml` 的 `sensors` | 04 |
 | 重開機恢復 | 看門狗 / brownout 重開機時從 RTC 記憶體恢復飛行狀態，已點火不重點 | 02 |
-| 優先順序 | 安全 > 穩定 > 電源與發熱 > 程式小 > 成功開傘 > SD 記錄 > 地面站設定流暢 > WiFi > 觀眾網頁 | — |
+| 優先順序 | 安全 > 穩定 > 電源與發熱 > 程式小 > 成功開傘 > SD 記錄 > 地面站設定流暢 > WiFi | — |
 | 地面站 | Python 標準庫＋pyserial、前端不用 CDN；解碼與單位換算只在 Python；`python ground-station/start.py` 啟動 | 05 §0 |
 | MCC 優先順序 | 安全（點火、ARM 確認流程）> 穩定（斷線重連、狀態以航電為準）> 程式小 > 操作流暢 > 外觀 | 05 |
 | SIL 取代假航電 | v7 刪除 `tools/`（假航電、perfboard 編輯器）；沒有航電時用 SIL 任務 | 01 |

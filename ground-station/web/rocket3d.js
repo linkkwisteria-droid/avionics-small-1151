@@ -122,7 +122,7 @@ const R3D = (() => {
     const c = $("#rocket3d"); if (c?.clientWidth && c.clientHeight) paint(c);   // 看不見（大小 0）的畫布不畫
     drawBall();
     const info = $("#r3d-info");
-    if (info) info.textContent = tilt == null ? "等待感測器數據" : `傾角 ${tilt.toFixed(1)}°  ·  角速度 ${rate.toFixed(0)} °/s  ·  無磁力計，方位會漂移`;
+    if (info) info.textContent = tilt == null ? "等待感測器數據" : `傾角 ${fixw(tilt, 1, 5)}°  ·  角速度 ${fixw(rate, 0, 4)} °/s  ·  無磁力計，方位會漂移`;
   }
   function arrowHead(g, A, B, size) {   // 在 B 畫箭頭（A → B）
     const dx = B[0] - A[0], dy = B[1] - A[1], d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d;
@@ -208,11 +208,9 @@ const R3D = (() => {
       let x = X0 + (W3 - tot) / 2;
       parts.forEach(([t, c], i) => { g.fillStyle = c; g.fillText(t, x, y); x += ws[i] + gap; });
     };
-    const f1 = (v, d, u) => v == null ? "—" : `${v.toFixed(d)} ${u}`;
-    row(TXT - 8, [[`G ${f1(gm, 2, "g")}`, col("amber")], [`速度 ${f1(mv, 1, "m/s")}`, col("text")],
-      [`攻角 ${mot.aoa != null ? mot.aoa.toFixed(0) + "°" : "—"}`, col("text")]]);
+    row(TXT - 8, [[`G ${fixw(gm, 2)} g`, col("amber")], [`速度 ${fixw(mv, 1)} m/s`, col("text")], [`攻角 ${fixw(mot.aoa, 0, 4)}°`, col("text")]]);
     const { az, el: el_ } = attitude();
-    row(h - 9, [[`方位角 ${az == null ? "—" : az.toFixed(0) + "°"}`, col("dim")], [`俯仰角 ${el_ == null ? "—" : el_.toFixed(1) + "°"}`, col("dim")]]);
+    row(h - 9, [[`方位角 ${fixw(az, 0, 4)}°`, col("dim")], [`俯仰角 ${fixw(el_, 1)}°`, col("dim")]]);
 
     // --- 左右細條：垂直速度、垂直加速度（白色箭頭從中間朝上或朝下） ---
     const strip = (x, name, unit, v, k, d) => {
@@ -224,7 +222,7 @@ const R3D = (() => {
         const len = maxL * Math.tanh(Math.abs(v) / k), s = v < 0 ? 1 : -1, ty = cy + s * len;
         g.strokeStyle = g.fillStyle = col("text"); g.lineWidth = 3;
         if (len > 2) { g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx, ty); g.stroke(); arrowHead(g, [cx, cy], [cx, ty], 9); }
-        g.font = `bold ${font} monospace`; g.fillText(v.toFixed(d), cx, ty + (s < 0 ? -8 : 20));
+        g.font = `bold ${font} monospace`; g.fillText(fixw(v, d), cx, ty + (s < 0 ? -8 : 20));
       }
       g.textAlign = "left";
     };

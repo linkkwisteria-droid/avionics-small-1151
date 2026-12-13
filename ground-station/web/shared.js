@@ -29,6 +29,9 @@ const banner = (here) => el("div", { class: "banner" },
 // 標準大氣（與 codec.Units.msl 相同）：海拔 ↔ 氣壓。QNH 由一組（氣壓、海拔）反推，換算刻度時用
 const altToHpa = (h, qnh) => qnh * Math.pow(1 - h / 44330, 1 / 0.190295);
 const hpaToQnh = (p, h) => p / Math.pow(1 - h / 44330, 1 / 0.190295);
+// 固定寬度的數字（07 #36）：小數位固定，左邊補「數字空白」U+2007（與數字同寬），數值變大或變號時整行字不跳動。
+// 配合 style.css 的 tabular-nums（所有數字等寬）
+const fixw = (v, d, w = 6) => (v == null || !isFinite(v) ? "—" : v.toFixed(d)).padStart(w, "\u2007");
 const fmtId = (id) => id ? `${id.slice(0, 4)}-${id.slice(4, 6)}-${id.slice(6, 8)} ${id.slice(8, 10)}:${id.slice(10, 12)}:${id.slice(12, 14)}` : "—";
 
 // 視窗（每頁都有 #modal > #modal-box）

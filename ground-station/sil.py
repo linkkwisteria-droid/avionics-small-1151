@@ -26,7 +26,7 @@ ERR = {e["name"]: e["code"] for e in P["errors"]}
 BITS = codec.STATUS_BITS
 IMU = P["sensors"]["imu"]
 VBAT_MV = 8000
-STILL_TIME_MS, STILL_GYRO_LSB, RECOVERED_HOLD_MS = 2000, 50, 200   # 同 config.h
+STILL_TIME_MS, STILL_GYRO_LSB, RECOVERED_HOLD_MS, CHUTE_HOLD_MS = 2000, 100, 200, 300   # 同 config.h
 PRETRIG_SLOTS = 512
 FLIGHT = range(ST["BOOST"], ST["DESCENT_CHUTE"] + 1)
 
@@ -55,6 +55,7 @@ class SilDevice:
                        "pressure": 0, "temperature": 2500}   # pressure 0 = 尚未注入（同 readBaro 回 false）
         self.nav = dict(axial=1000.0, mag=1000.0, p=0.0, pg=0.0, alt=0.0, alt_max=0.0, vel=0.0, tb=0, init=False)
         self.t_state = self.t_boost = self.t_hold = self.t_landed = self.t_touch = 0
+        self.t_hold_alt = 0
         self.land_ref = 0.0
         self.still, self.win, self.gbuf = False, None, []
         self.nogo = self.pyro_done = self.pyro_on = False
@@ -202,20 +203,21 @@ class SilDevice:
             n["alt_max"] = alt
 
     def still_step(self, s, now):
-        acc_still = abs(self.nav["mag"] - 1000) < self.pv("STILL_ACC_TOL_MG")
         g = [s["gx"], s["gy"], s["gz"]]
+        ga = g + [s["ax"], s["ay"], s["az"]]                          # 峰對峰變動：陀螺儀 3 軸＋加速度計 3 軸（fsm.h Window）
         self.gbuf = (self.gbuf + [g])[-200:]                        # 最近約 1 s（CAL_GYRO 取平均）
-        if self.state > ST["ARMED"] or not acc_still or self.win is None:
-            self.still = self.still and self.state <= ST["ARMED"] and acc_still
-            self.win = (now, g, g, g, 1)
+        if self.state > ST["ARMED"] or self.win is None:
+            self.still = self.still and self.state <= ST["ARMED"]
+            self.win = (now, ga, ga, g, 1)
             return
         t0, mn, mx, sm, n = self.win
-        mn, mx = [min(a, b) for a, b in zip(mn, g)], [max(a, b) for a, b in zip(mx, g)]
+        mn, mx = [min(a, b) for a, b in zip(mn, ga)], [max(a, b) for a, b in zip(mx, ga)]
         sm, n = [a + b for a, b in zip(sm, g)], n + 1
-        if any(b - a > STILL_GYRO_LSB for a, b in zip(mn, mx)):
-            self.still, self.win = False, (now, g, g, g, 1)
+        tol = [STILL_GYRO_LSB] * 3 + [self.pv("STILL_ACC_TOL_MG") * IMU["acc_lsb_per_g"] // 1000] * 3
+        if any(b - a > t for a, b, t in zip(mn, mx, tol)):
+            self.still, self.win = False, (now, ga, ga, g, 1)
         elif now - t0 >= STILL_TIME_MS:
-            self.still, self.win = True, (now, g, g, g, 1)
+            self.still, self.win = True, (now, ga, ga, g, 1)
             b = [max(-511, min(511, int(v / n))) for v in sm]         # 靜止就更新陀螺儀零點（fsm.h stillStep）
             if self.state != ST["ARMED"] and any(abs(v - self.pv(f"GYRO_BIAS_{a}")) >= 2 for v, a in zip(b, "XYZ")):
                 self.set_gyro_bias(b)
@@ -232,19 +234,19 @@ class SilDevice:
         self.event("GYRO_BIAS", sum((v & 0x3FF) << (10 * i) for i, v in enumerate(b)))
 
     # --- 狀態機（fsm.h setState / fsmStep） ---
-    def held(self, cond, now, ms):
+    def held(self, cond, now, ms, key="t_hold"):   # key：同一狀態有兩個條件時各用一個計時起點（fsm.h held 的 t）
         if not cond:
-            self.t_hold = 0
+            setattr(self, key, 0)
             return False
-        if not self.t_hold:
-            self.t_hold = now
-        return now - self.t_hold >= ms
+        if not getattr(self, key):
+            setattr(self, key, now)
+        return now - getattr(self, key) >= ms
 
     def set_state(self, s):
         if s == self.state:
             return
         now, n = self.now(), self.nav
-        self.state, self.t_state, self.t_hold = s, now, 0
+        self.state, self.t_state, self.t_hold, self.t_hold_alt = s, now, 0, 0
         self.event("STATE_CHANGE", s)
         if s == ST["ARMED"]:
             self.pre, self.pyro_done, self.nogo = [], False, False
@@ -283,8 +285,11 @@ class SilDevice:
         if st in (ST["IDLE"], ST["STANDBY"]):
             if self.held(n["axial"] > pv("LAUNCH_ACC_MG"), now, pv("LAUNCH_HOLD_MS")):
                 self.error("UNEXPECTED_BOOST")
-        elif st == ST["ARMED"]:
+        elif st == ST["ARMED"]:   # 加速度發射判定；氣壓高度備援（LAUNCH_ALT_CM = 0 關閉）
             if self.held(n["axial"] > pv("LAUNCH_ACC_MG"), now, pv("LAUNCH_HOLD_MS")):
+                self.set_state(ST["BOOST"])
+            elif pv("LAUNCH_ALT_CM") and self.held(n["alt"] * 100 > pv("LAUNCH_ALT_CM"), now, pv("LAUNCH_HOLD_MS"), "t_hold_alt"):
+                self.event("LAUNCH_BARO", int(n["alt"] * 100))
                 self.set_state(ST["BOOST"])
         elif st == ST["BOOST"]:
             if not self.backup(now) and self.held(n["axial"] < pv("BURNOUT_ACC_MG"), now, pv("BURNOUT_HOLD_MS")):
@@ -299,10 +304,9 @@ class SilDevice:
             if self.pyro_done and drop > pv("DESCENT_CONFIRM_CM"):
                 self.set_state(ST["DESCENT_CHUTE"] if sink < pv("CHUTE_SPEED_CMS") else ST["DESCENT_FREEFALL"])
         elif st in (ST["DESCENT_FREEFALL"], ST["DESCENT_CHUTE"]):
-            if st == ST["DESCENT_FREEFALL"] and sink < pv("CHUTE_SPEED_CMS") - pv("CHUTE_HYST_CMS"):
+            # 自由落體 → 開傘只走一次，需持續 CHUTE_HOLD_MS（fsm.h）
+            if st == ST["DESCENT_FREEFALL"] and self.held(sink < pv("CHUTE_SPEED_CMS") - pv("CHUTE_HYST_CMS"), now, CHUTE_HOLD_MS):
                 return self.set_state(ST["DESCENT_CHUTE"])
-            if st == ST["DESCENT_CHUTE"] and sink > pv("CHUTE_SPEED_CMS") + pv("CHUTE_HYST_CMS"):
-                return self.set_state(ST["DESCENT_FREEFALL"])
             if abs(n["alt"] - self.land_ref) * 100 > pv("LANDED_ALT_CM") or abs(n["mag"] - 1000) > pv("LANDED_ACC_TOL_MG"):
                 self.land_ref, self.t_landed = n["alt"], now
             elif now - self.t_landed >= pv("LANDED_HOLD_MS"):
@@ -430,12 +434,12 @@ class SilDevice:
             self.ack(seq, cid, res)
             return self.set_state(ST["COMPLETE"])
         elif name == "MISSION_DONE":
-            size, crc, keep = struct.unpack_from("<IIB", args)
-            if not keep and (size, crc) != self.stat:
+            size, crc = struct.unpack_from("<II", args)
+            if (size, crc) != self.stat:
                 res = RES["MISMATCH"]
             else:
-                self.history.append({"mission": self.mission["name"], "size": len(self.sd), "kept": bool(keep)})
-                self.event("MISSION_DONE", int(bool(keep)))
+                self.history.append({"mission": self.mission["name"], "size": len(self.sd)})
+                self.event("MISSION_DONE", 0)
                 self.mission, self.dl = None, None
                 self.ack(seq, cid, res)
                 return self.set_state(ST["IDLE"])

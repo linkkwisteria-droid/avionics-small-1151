@@ -60,7 +60,7 @@ avionics-small-1151
 ├─hardware                      # 硬體設計，材料表 hardware/BOM.md
 │  ├─electronics                # 原理圖與洞洞板（KiCad 10.0）
 │  └─bay                        # 航電艙機構（SolidWorks 2018）
-├─firmware                      # ESP32 韌體（avionics）與觀眾網頁（viewer）
+├─firmware                      # ESP32 韌體（avionics）
 ├─ground-station                # 地面站：python ground-station/start.py
 ├─simulation                    # OpenRocket 模擬，每個模擬一個資料夾
 ├─data                          # 任務數據：flight / test / hil / sil

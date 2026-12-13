@@ -7,6 +7,7 @@ const ID = new URLSearchParams(location.search).get("id");
 let M, C, N = 0;                   // 任務 JSON、CSV 欄位陣列、筆數
 let T0 = 0, T1 = 1, cur = 0;       // 顯示範圍與游標（任務時間 s）
 let playing = false, speed = 1, lastFrame = 0;
+let vol = +(localStorage.getItem("replay.vol") ?? 0.6), tDeploy = null;   // 回放音效音量、開傘時間（s）
 const STATE_ID = {};
 
 // --- 給 rocket3d.js 用的最小環境 ---
@@ -73,7 +74,7 @@ function pcTime(t) {
   return seg?.offset_ms != null ? new Date(seg.offset_ms + ms) : null;
 }
 const hms = (d) => d ? d.toLocaleTimeString("zh-TW", { hour12: false }) + "." + String(d.getMilliseconds()).padStart(3, "0").slice(0, 1) : "?";
-const fmtT = (t) => `T+${Math.floor(t / 60)}:${(t % 60).toFixed(2).padStart(5, "0")}`;
+const fmtT = (t) => `T+${String(Math.floor(t / 60)).padStart(2, "0")}:${(t % 60).toFixed(2).padStart(5, "0")}`;
 
 // ---------------------------------------------------------------------------
 // 上：任務資訊（點開看詳細）
@@ -131,7 +132,7 @@ function buildVals() {
   $("#rp-vals").replaceChildren(...VALS().map(([zh, k]) => el("div", { class: "vr" }, el("span", {}, zh), el("b", { id: `v-${k}` }), el("i", { id: `u-${k}` }))));
 }
 function renderVals() {
-  for (const [, k, d, unit] of VALS()) { const v = valAt(k); $(`#v-${k}`).textContent = v == null ? "—" : v.toFixed(d); $(`#u-${k}`).textContent = unit; }
+  for (const [, k, d, unit] of VALS()) { $(`#v-${k}`).textContent = fixw(valAt(k), d, 7); $(`#u-${k}`).textContent = unit; }
 }
 
 // ---------------------------------------------------------------------------
@@ -338,11 +339,24 @@ function setRange() {
   if ($("#rp-range").value === "flight" && N) { T0 = Math.max(0, C.t_s[0] - 2); T1 = C.t_s[N - 1] + 2; } else { T0 = 0; T1 = end; }
   seek(cur < T0 || cur > T1 ? T0 : cur);
 }
+// 回放音效（sound.js）：BOOST 發動機聲；飛行中（BOOST..DESCENT）風聲隨速度（60 m/s = 最大）；經過開傘時間「砰」一聲
+const FLY = ["BOOST", "COAST", "APOGEE", "DESCENT_FREEFALL", "DESCENT_CHUTE"];
+function sound(prev) {
+  if (!playing || !vol) return SND.stop();
+  const st = stateAt(cur)?.state, spd = Math.abs(valAt("spd") ?? valAt("vel") ?? 0);
+  SND.flight({ engine: st === "BOOST", wind: FLY.includes(st) ? spd / 60 : 0, vol });
+  if (tDeploy != null && prev < tDeploy && cur >= tDeploy && speed <= 4) SND.chute(vol);
+}
 function loop(ts) {
-  if (playing) { cur += (ts - lastFrame) / 1000 * speed; if (cur >= T1) { cur = T1; playing = false; $("#rp-play").textContent = "▶"; } drawAll(); }
+  if (playing) {
+    const prev = cur;
+    cur += (ts - lastFrame) / 1000 * speed;
+    if (cur >= T1) { cur = T1; playing = false; $("#rp-play").textContent = "▶"; }
+    sound(prev); drawAll();
+  }
   lastFrame = ts; requestAnimationFrame(loop);
 }
-const toggle = () => { if (cur >= T1) cur = T0; playing = !playing; $("#rp-play").textContent = playing ? "❚❚" : "▶"; };
+const toggle = () => { if (cur >= T1) cur = T0; playing = !playing; $("#rp-play").textContent = playing ? "❚❚" : "▶"; if (!playing) SND.stop(); };
 
 async function boot() {
   if (!new URLSearchParams(location.search).has("embed")) return location.replace(ID ? `/archive?id=${ID}` : "/archive");   // 回放只在任務檔案室的螢幕裡
@@ -355,6 +369,12 @@ async function boot() {
   M = r.meta; C = r.cols; N = C.t_s.length;
   document.title = `回放 ${M.mission?.name ?? ID} — 任務檔案室`;
   derive(); filterAll(); buildVals();
+  // 開傘時間：點火事件（RECOVERY_FIRE；HIL / SIL 沒開 RECOVERY_ENABLE 時用 RECOVERY_WOULD_FIRE），沒有就用第一次進入 DESCENT_CHUTE
+  const fire = M.events?.find((e) => e.name === "RECOVERY_FIRE") ?? M.events?.find((e) => e.name === "RECOVERY_WOULD_FIRE");
+  const ch0 = M.states?.find((s) => s.state === "DESCENT_CHUTE");
+  tDeploy = fire ? fire.t_ms / 1000 : ch0 ? ch0.t_ms / 1000 : null;
+  const vs = $("#rp-vol"); vs.value = vol;
+  vs.oninput = () => { vol = +vs.value; localStorage.setItem("replay.vol", vol); if (!vol) SND.stop(); };
   // 圖表設定：選圖表、平滑
   $("#rp-chartsel").append(...Object.entries(CHARTS).map(([k, [zh]]) => el("option", { value: k, selected: k === CHART.k }, zh)));
   $("#rp-chartsel").onchange = (e) => { CHART.k = e.target.value; localStorage.setItem("replay.chart", CHART.k); drawAll(); };

@@ -1,38 +1,37 @@
-// wifi_link.h — WiFi AP（SSID = DEVICE_NAME，固定 IP）、captive portal（連上就自動開觀眾網頁）、
-// HTTP（觀眾網頁、/files 下載）、精簡 WebSocket 伺服器（binary record）。
+// wifi_link.h — WiFi AP（SSID = DEVICE_NAME，固定 IP）、HTTP（/files 下載）、精簡 WebSocket 伺服器（binary record）。
+// v8 起沒有觀眾：WiFi 只服務 MCC（第二條連線收不到資料，送指令回 DENIED）。
 // 全部只用 ESP32 Arduino core 內建的函式庫。WiFi 何時開關見 link.h linkStatusStep（link mode）。
 #pragma once
 #include <WiFi.h>
 #include <WebServer.h>
-#include <DNSServer.h>
 #include <SHA1Builder.h>
 #include <base64.h>
 #include <lwip/sockets.h>
-#include "viewer_html.h"
 
-#define WS_MAX 8
+#define WS_MAX 2               // MCC＋一條備用（MCC 重連時舊連線還沒逾時）
 struct WsClient {
   NetworkClient c;
   bool open, upgraded, mcc;
   uint8_t rx[512];
   uint16_t rxLen;
+  char key[32];                // 握手中讀到的 Sec-WebSocket-Key
   uint32_t lastRx;
   Parser parser;
 } g_ws[WS_MAX];
-uint8_t g_wsMcc;               // 取得 MCC 身分的連線（1..8），0 = 無
+uint8_t g_wsMcc;               // 取得 MCC 身分的連線（1..WS_MAX），0 = 無
+int8_t g_wifiTx;               // 目前的發射功率（0.25 dBm）
 
 const IPAddress AP_IP(NET_AP_IP);   // protocol.yaml network.ap_ip
 WebServer g_http(NET_HTTP_PORT);
 NetworkServer g_wsServer(NET_WS_PORT);
-DNSServer g_dns;               // captive portal：所有網域都解析到 AP_IP
-RingbufHandle_t g_wsRing;      // 項目 = [目標][record]；目標 bit7 = 廣播（低位為 D_WS_*），否則為連線編號
+RingbufHandle_t g_wsRing;      // 項目 = [目標][record]；目標 bit7 = 送 MCC，否則為連線編號
 
 void handleRecord(uint8_t link, const uint8_t* f);   // link.h
 
 // emit() 呼叫：只放進佇列，實際送出在 link task，飛行 task 不會被網路卡住
 void wsPush(const uint8_t* f, size_t n, uint8_t dest, uint8_t client) {
   uint8_t item[FRAME_MAX + 1];
-  item[0] = client ? client : 0x80 | (dest & (D_WS_MCC | D_WS_VIEW));
+  item[0] = client ? client : 0x80;
   memcpy(item + 1, f, n);
   xRingbufferSend(g_wsRing, item, n + 1, 0);   // 滿了就丟（遙測只保留最新值）
 }
@@ -43,6 +42,7 @@ void wsClose(uint8_t i, bool report = true) {
   w.c.stop();
   w.open = w.upgraded = w.mcc = false;
   w.rxLen = 0;
+  w.key[0] = 0;
 }
 
 bool wsSend(uint8_t i, const uint8_t* f, size_t n) {   // 非阻塞；送不完就關閉連線
@@ -58,17 +58,27 @@ bool wsSend(uint8_t i, const uint8_t* f, size_t n) {   // 非阻塞；送不完�
   return false;
 }
 
-// 讀取 HTTP 升級請求並回 101
+// 逐行讀取 HTTP 升級請求（手機瀏覽器的請求常超過 rx 大小，不能整包暫存），空行時回 101
 void wsHandshake(uint8_t i) {
   WsClient& w = g_ws[i];
-  w.rx[w.rxLen] = 0;
-  if (!strstr((char*)w.rx, "\r\n\r\n")) { if (w.rxLen >= sizeof w.rx - 1) wsClose(i); return; }
-  char* k = strstr((char*)w.rx, "Sec-WebSocket-Key:");
-  if (!k) { wsClose(i); return; }
-  k += 18;
-  while (*k == ' ') k++;
-  char* e = strstr(k, "\r\n");
-  String key = String(k).substring(0, e - k) + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
+  for (;;) {
+    uint8_t* e = (uint8_t*)memchr(w.rx, '\n', w.rxLen);
+    if (!e) { if (w.rxLen >= sizeof w.rx - 1) wsClose(i); return; }   // 單行超過 rx：不合理，關閉
+    size_t len = e - w.rx + 1;
+    *e = 0;
+    if (e > w.rx && e[-1] == '\r') e[-1] = 0;
+    char* line = (char*)w.rx;
+    if (!*line) { memmove(w.rx, w.rx + len, w.rxLen - len); w.rxLen -= len; break; }   // 空行 = 標頭結束
+    if (!strncasecmp(line, "Sec-WebSocket-Key:", 18)) {
+      char* k = line + 18;
+      while (*k == ' ') k++;
+      strlcpy(w.key, k, sizeof w.key);
+    }
+    memmove(w.rx, w.rx + len, w.rxLen - len);
+    w.rxLen -= len;
+  }
+  if (!w.key[0]) { wsClose(i); return; }
+  String key = String(w.key) + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
   SHA1Builder sha;
   uint8_t digest[20];
   sha.begin();
@@ -134,14 +144,7 @@ void httpFiles() {   // GET /files：每行「檔名 大小」
   g_http.send(200, "text/plain", out);
 }
 
-// captive portal：手機 / 電腦的連線偵測網址與其他網域一律轉到觀眾網頁
-void httpPortal() {
-  g_http.sendHeader("Location", "http://" NET_AP_IP_STR "/", true);
-  g_http.send(302, "text/plain", "");
-}
-
 void httpFile() {   // GET /files/<name>
-  if (g_http.hostHeader() != NET_AP_IP_STR) return httpPortal();
   String uri = g_http.uri();
   String name = uri.substring(7);
   if (!uri.startsWith("/files/") || !safeName(name)) { g_http.send(404, "text/plain", "not found"); return; }
@@ -171,12 +174,18 @@ void httpFile() {   // GET /files/<name>
 // ---------------------------------------------------------------------------
 // AP：依 link mode 開關（serial 連線中或 HIL 任務時關閉）
 // ---------------------------------------------------------------------------
+void wifiTxStep() {   // 發射功率：BOOST 到 LANDED 前用 WIFI_TX_FLIGHT（只有展示時連線），其餘 WIFI_TX_GROUND
+  bool flight = g_state >= STATE_BOOST && g_state < STATE_LANDED;
+  int8_t tx = flight ? PV(WIFI_TX_FLIGHT) : PV(WIFI_TX_GROUND);
+  if (tx != g_wifiTx && WiFi.setTxPower((wifi_power_t)tx)) g_wifiTx = tx;
+}
+
 void wifiStart() {
   WiFi.mode(WIFI_AP);
   WiFi.softAPConfig(AP_IP, AP_IP, IPAddress(255, 255, 255, 0));
-  WiFi.softAP(DEVICE_NAME, WIFI_PASSWORD, WIFI_CHANNEL, 0, PV(WIFI_MAX_CLIENTS));
-  WiFi.setTxPower(WIFI_TX_POWER);
-  g_dns.start(53, "*", AP_IP);
+  WiFi.softAP(DEVICE_NAME, WIFI_PASSWORD, WIFI_CHANNEL, 0, WS_MAX);
+  g_wifiTx = 0;
+  wifiTxStep();
   g_http.begin();
   g_wsServer.begin();
   g_wifiOn = true;
@@ -185,7 +194,6 @@ void wifiStart() {
 void wifiStop() {
   g_wifiOn = false;
   for (uint8_t i = 0; i < WS_MAX; i++) if (g_ws[i].open) wsClose(i, false);   // 主動關閉，不算 MCC 斷線
-  g_dns.stop();
   g_wsServer.end();
   g_http.stop();
   WiFi.softAPdisconnect(true);
@@ -194,13 +202,8 @@ void wifiStop() {
 
 void wifiInit() {   // 只註冊路由；AP 由 linkStatusStep 開啟
   g_wsRing = xRingbufferCreate(WS_RING_BYTES, RINGBUF_TYPE_NOSPLIT);
-  g_http.on("/", [] {
-    if (g_http.hostHeader() != NET_AP_IP_STR) return httpPortal();
-    g_http.sendHeader("Content-Encoding", "gzip");
-    g_http.send_P(200, "text/html", (const char*)VIEWER_HTML_GZ, VIEWER_HTML_GZ_LEN);
-  });
   g_http.on("/files", httpFiles);
-  g_http.onNotFound(httpFile);   // 其他網址：captive portal 偵測 → 轉址；/files/<name> → 下載
+  g_http.onNotFound(httpFile);   // /files/<name> → 下載，其他 404
 }
 
 // link task 每圈呼叫
@@ -211,14 +214,14 @@ void wifiLoop(uint32_t now) {
     while ((item = (uint8_t*)xRingbufferReceive(g_wsRing, &n, 0))) vRingbufferReturnItem(g_wsRing, item);
     return;
   }
-  g_dns.processNextRequest();
+  wifiTxStep();
   g_http.handleClient();
 
   NetworkClient nc = g_wsServer.accept();
   if (nc) {
     uint8_t i = 0;
     while (i < WS_MAX && g_ws[i].open) i++;
-    if (i < WS_MAX && i < PV(WIFI_MAX_CLIENTS)) {
+    if (i < WS_MAX) {
       g_ws[i].c = nc;
       g_ws[i].c.setNoDelay(true);
       g_ws[i].open = true;
@@ -244,7 +247,7 @@ void wifiLoop(uint32_t now) {
     for (uint8_t i = 0; i < WS_MAX; i++) {
       WsClient& w = g_ws[i];
       if (!w.open || !w.upgraded) continue;
-      bool want = (t & 0x80) ? ((t & D_WS_MCC) && w.mcc) || ((t & D_WS_VIEW) && !w.mcc) : t == i + 1;
+      bool want = (t & 0x80) ? w.mcc : t == i + 1;
       if (want) wsSend(i, item + 1, n - 1);
     }
     vRingbufferReturnItem(g_wsRing, item);

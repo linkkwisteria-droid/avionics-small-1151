@@ -6,7 +6,7 @@ OpenRocket 飛行模擬。**每個模擬一個資料夾**，裡面有火箭模�
 **Notes**
 - `openrocket/` 依**來源**命名：裡面是 OpenRocket 匯出的 CSV（CSV 就是 OpenRocket 的匯出格式），是**原始數據，永不修改**；`sensor/`（同樣是 CSV，但已轉成感測器數值）、`plot/` 由地面站產生，可以刪掉重做。
 - 匯出 CSV 一定要勾選「包含欄位說明」與「包含飛行事件」，欄位見 §3；格式不對時地面站會跳出教學。
-- **模擬請用 `UNO-12_R_processed.eng`**：`UNO-12_R.eng` 是靜態測試原始紀錄，前 8.95 s 與 10.15–14.2 s 是 0–1.2 N 的雜訊，會讓頂點開傘時仍判定燃燒中而中止模擬。
+- **模擬請用 `UNO-12_R_processed.eng`**：`UNO-12_R.eng` 是靜態測試原始紀錄，前 8.95 s 與 10.15–14.2 s 是 0–1.2 N 的雜訊，會讓頂點開傘時仍判定燃燒中而中止模擬。已確認（2026-12-13）：前段是點火前雜訊，尾段是沒有推力的餘燒，處理檔只留 8.95–10.15 s 是正確的。
 - `.ork` 只記推進器的廠商與名稱（`NCKUISP` `UNO12R-P`），不記路徑：要先讓 OpenRocket 找得到 `.eng`（複製到 `%APPDATA%\OpenRocket\ThrustCurves\`，或在 OpenRocket 偏好設定加入模擬資料夾），再開啟 `.ork`。
 - 請於 §2 記錄 OpenRocket 版本；不同版本的模擬結果可能不同。
 
@@ -44,7 +44,7 @@ simulation
 
 | Simulation | 匯出檔 | Description |
 | :--- | :--- | :--- |
-| `small-rocket-1151` | <待匯出> | 發射角 15°、風速 2 m/s；推力檔 `UNO12R-P`，頂點開傘、不延遲 |
+| `small-rocket-1151` | `openrocket/small-rocket-1151.csv` | 發射角 15°、風速 2 m/s；推力檔 `UNO12R-P`，頂點開傘、不延遲。頂點 46.5 m（3.46 s），開傘後下降約 10.8 m/s、觸地 11.7 m/s（偏快，傘的大小待回收組數據，07） |
 
 ## 3. 新增模擬與匯出
 1. 複製 `template/` 成新資料夾（例如 `simulation/2027-launch-a/`），把 `.ork` 改成同名，在 OpenRocket 裡建好火箭。
@@ -54,4 +54,4 @@ simulation
    ```powershell
    python ground-station/openrocket.py simulation/<模擬>/openrocket/<名稱>.csv --plot
    ```
-5. 終端機或比對圖會列出建議的 `APOGEE_PREDICT_MS`；飛行控制室的「飛行邏輯 → 從 OpenRocket 帶入」可以直接套用。
+5. 建立任務時「參數來源」選 **OpenRocket 匯入並計算**，地面站依模擬自動設定 `APOGEE_PREDICT_MS`（離架到頂點）、`LAUNCH_ACC_MG`（最大軸向加速度 ÷ 3，至少 1.5 g）、`CHUTE_SPEED_CMS`（1.5 × 開傘後下降速度），其餘參數用韌體預設值（[03 §3.2](../docs/design/03-parameters.md#32-建立任務時的參數來源v8)）。

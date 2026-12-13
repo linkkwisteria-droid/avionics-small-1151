@@ -20,7 +20,7 @@
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; }
-body { background: var(--C); color: var(--text); font: var(--fs-g) var(--sans); }
+body { background: var(--C); color: var(--text); font: var(--fs-g) var(--sans); font-variant-numeric: tabular-nums; }   /* 數字等寬，數值變化時不跳動 */
 body::after { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 40; box-shadow: inset 0 0 110px 18px var(--glow); transition: box-shadow .3s; }
 body.amb-ADVISORY { --glow: color-mix(in srgb, var(--blue) 45%, transparent); }
 body.amb-CAUTION { --glow: color-mix(in srgb, var(--amber) 50%, transparent); }

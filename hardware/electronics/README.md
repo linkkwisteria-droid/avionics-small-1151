@@ -139,8 +139,8 @@ HATCH 與主板之間以飛線連接 `HATCH_LIFTOFF`、`HATCH_LED_LIFTOFF`、`HA
 
 | Board | Width | Length / Height |
 | :--- | :--- | :--- |
-| MAIN BOARD | 14 孔（NodeMCU 10 孔 + 邊框與焊接餘裕 4 孔） | 80 mm，實際孔數 TBC |
-| HATCH BOARD | 5 孔 | TBD |
+| MAIN BOARD | 26.6 mm | 80 mm |
+| HATCH BOARD | 13.6 mm | 46 mm |
 | Battery Module | — | 黏在 MAIN BOARD 上（BT1 30 × 40 mm（303040 ×2）、U3 30 × 18 mm） |
 
 ## 6. Charging
@@ -164,10 +164,10 @@ HATCH 與主板之間以飛線連接 `HATCH_LIFTOFF`、`HATCH_LED_LIFTOFF`、`HA
 | `kicad/avionics.kicad_pcb` | MAIN / HATCH 洞洞板接線圖（2.54 mm 格點） |
 
 ## 8. Known Issues
-- **SW1 型號未定**：SW1 承載全部電池電流（含 e-match 點火電流），須選額定 ≥ 3 A 的開關；目前 footprint 為暫定。
+- **SW1 只規定類型**：滑動開關（3 腳、2.54 mm），承載全部電池電流（含 e-match 點火電流），選額定 ≥ 3 A 的即可；不指定型號，footprint 為代表。
 - **模組尺寸未實測**：GY-BMP280、GY-521、MicroSD 模組的排針位置與外形須以實物量測確認；Mini560 孔位取自商品圖（EN 腳未畫）。
 - **BT1 封裝尺寸沿用舊值**：實際電芯為 303040（30 × 40 mm），KiCad 封裝、3D 模型與 perfboard 仍是 30 × 42 mm（`LiPo_2S_30x42`），多 2 mm 不影響擺位與干涉檢查；四隻腳的位置（30 mm 邊、間距 5.08 mm）為假設，焊上前對照實物。
 - **蜂鳴器腳距**假設 7.62 mm、LED 假設 5 mm，須以實物確認。
-- **BZ1 由 GPIO 直接驅動**（3.3 V），若蜂鳴器電流 > 12 mA 或音量不足，須加電晶體驅動。
-- **e-match 點火電流與電芯 PCM 過流保護**的關係未確認：300 mAh 電芯點火 1–2 A 約為 3–7C，點火瞬間可能觸發保護斷電。
+- **BZ1 由 GPIO 直接驅動**（3.3 V）：實測音量正常。
+- **e-match 點火與電芯 PCM**：2026-12-12 實測以真的 e-match 測試點火，航電沒有斷線或重開機，PCM 沒有跳脫；點火迴路不串限流電阻。
 - **PCB 尚未同步**：原理圖已移除 R4、C4、R7、R8、C1、C2、C3，並斷開 U2 CSB / SDO、U5 AD0，Q2 改為 IRLZ44N（footprint 換成 TO-220，F8 時勾選「更新 footprint」），BT2 併入 BT1（四腳）、BT1 與 U3 改為上板。`avionics.kicad_pcb` 需在 KiCad 中執行「從原理圖更新 PCB」（F8），並清掉這些元件留下的走線、補上 IO32 → Q2 閘極的連線；GY-521 與 Mini560 的 footprint 名稱沒變但內容改了，須再執行「工具 → 從封裝庫更新封裝」。

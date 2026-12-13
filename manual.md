@@ -33,7 +33,6 @@
 | 航電（韌體） | 讀感測器、判斷飛行階段、到頂點時點火開傘、把數據寫進 SD 卡 | [firmware/](firmware/README.md) |
 | 地面站 | 電腦上的程式：大廳 → 飛行控制室（即時監控、參數、ARM / NO-GO、結束任務存檔）、任務檔案室（數據、回放、OpenRocket 模擬） | [ground-station](ground-station/README.md) |
 | 數據 | 每個任務一個資料夾：原始 `.bin`＋CSV＋JSON | [data](data/README.md) |
-| 觀眾網頁 | 手機連上航電熱點會自動跳出，看即時數字（只看不能控制） | `http://192.168.4.1` |
 
 ### 1.1 需要準備
 | 類別 | 項目 |
@@ -41,7 +40,7 @@
 | 硬體 | 組好的航電（主板、艙門板、電池）、MicroSD 卡（FAT32）、離架插銷、e-match、航電艙（3D 列印）；完整材料見 [hardware/BOM.md](hardware/BOM.md) |
 | 充電 | Molex 4P 充電線＋兩個 Type-C 1S 充電模組（充電電流 ≤ 300 mA）、兩個**各自獨立**的 USB 電源（見 [3.2](#32-充電)） |
 | 電腦 | Windows / macOS / Linux，Python 3.8+（`pip install pyserial numpy matplotlib`）；燒錄時另需 Arduino IDE 與 Micro-USB 線 |
-| 測試用 | 小燈泡或電阻（代替 e-match 做測試點火）、三用電表（校準電池電壓） |
+| 測試用 | 測試點火用的 e-match（多備幾顆）、三用電表（校準電池電壓） |
 
 ### 1.2 飛行階段（狀態）
 航電依飛行階段自動切換狀態；地面站大螢幕的「任務剖面」顯示目前在哪一個。
@@ -66,7 +65,7 @@ IDLE ─建立任務─► STANDBY ─ARM─► ARMED ─發射─► BOOST ─�
 2. **任何時候不要把臉或手放在 e-match 與降落傘艙前方**，尤其是 `ARMED` 之後與測試點火時。
 3. 上架前確認離架插銷**插好且綁在發射架上**；插銷拔出時艙門的紅燈會亮。
 4. `RECOVERY_ENABLE`（回收致能，桌面紅色 REC 按鈕）只在要真正飛行時才打開；地面測試與 HIL 保持關閉，頂點時只會記錄「應點火」而不會輸出。**HIL 任務不看離架插銷**，`RECOVERY_ENABLE` 是唯一的保險。
-5. 測試點火一律先用**燈泡或電阻**代替 e-match。
+5. 測試點火**直接用真的 e-match**（能同時確認電流足夠點燃）；點火前確認 e-match 遠離人、易燃物與降落傘。
 6. 充電時 SW1 一定要 OFF，並拔掉 e-match（[3.2](#32-充電)）。
 7. 出現任何不確定的狀況（`ARMED` 時）：按 **NO-GO**（或空白鍵），航電立刻回到 `STANDBY`。
 
@@ -84,7 +83,7 @@ IDLE ─建立任務─► STANDBY ─ARM─► ARMED ─發射─► BOOST ─�
 | 主板 | MicroSD 卡槽 | 數據記錄；開機前插好 |
 | 主板 | NodeMCU Micro-USB | 燒錄韌體、有線連接地面站 |
 
-腳位與電路見 [hardware/electronics §3](hardware/electronics/README.md#3-pin-assignment)。航電艙列印設定見 [hardware/bay](hardware/bay/README.md)（組裝步驟待補）。
+腳位與電路見 [hardware/electronics §3](hardware/electronics/README.md#3-pin-assignment)。航電艙列印設定見 [hardware/bay](hardware/bay/README.md)，組裝步驟見 [3.4](#34-組裝進航電艙與火箭)。
 
 ### 3.2 充電
 電池是兩顆 303040 1S 鋰電池（3.7 V 300 mAh）串成 2S（6.0–8.4 V），直接焊在板上，充電時兩顆**分開**充。
@@ -124,7 +123,7 @@ IDLE ─建立任務─► STANDBY ─ARM─► ARMED ─發射─► BOOST ─�
 ### 4.1 燒錄韌體（只需做一次）
 1. 安裝 Arduino IDE → 開發板管理員安裝 **esp32 by Espressif Systems**（3.x 以上）。不需要其他函式庫。
 2. 開啟 `firmware/avionics/avionics.ino`，開發板選 **NodeMCU-32S**，選序列埠後上傳。
-3. 之後所有設定都由地面站修改，不用再燒錄；只有改了 `config.h`（裝置名稱、WiFi 密碼、腳位）、`protocol.yaml` 或觀眾網頁時才需要重燒（步驟見 [firmware/README.md](firmware/README.md#2-build--upload)）。有多台航電時，每台的 `DEVICE_NAME` 要不同。
+3. 之後所有設定都由地面站修改，不用再燒錄；只有改了 `config.h`（裝置名稱、WiFi 密碼、腳位）或 `protocol.yaml` 時才需要重燒（步驟見 [firmware/README.md](firmware/README.md#2-build--upload)）。有多台航電時，每台的 `DEVICE_NAME` 要不同。
 
 ### 4.2 指示燈與蜂鳴器
 | 狀態 | 綠燈 D2 | 蜂鳴器 |
@@ -133,7 +132,8 @@ IDLE ─建立任務─► STANDBY ─ARM─► ARMED ─發射─► BOOST ─�
 | `STANDBY` | 恆亮 | — |
 | `ARMED` | 5 Hz 快閃 | 每 2 s 短響 |
 | `BOOST`～`DESCENT` | 恆亮 | — |
-| `LANDED` / `RECOVERED` | 每 2 s 雙閃 | 每 2 s 長響（找箭用） |
+| `LANDED` | 每 2 s 雙閃 | 每 2 s 長響（找箭用） |
+| `RECOVERED` | 每 2 s 雙閃 | 完全靜音（拿起來後就不響） |
 | `COMPLETE` | 每 2 s 短閃（等地面站存檔） | — |
 
 - 紅燈 D1：離架插銷拔出時亮。
@@ -142,13 +142,14 @@ IDLE ─建立任務─► STANDBY ─ARM─► ARMED ─發射─► BOOST ─�
 ### 4.3 不接地面站的快速檢查
 1. SW1 ON：綠燈 1 Hz 慢閃（`IDLE`）、蜂鳴器響一聲。若上次的任務還沒結束，會直接續接該任務並進入 `STANDBY`（綠燈恆亮）。
 2. 拔出離架插銷：紅燈亮；插回：紅燈滅。
-3. 手機連上熱點 `avionics-small-1151`（= `DEVICE_NAME`，密碼 `12345678`），觀眾網頁會自動跳出；沒跳出就開 `http://192.168.4.1`。
+3. 電腦連上熱點 `avionics-small-1151`（= `DEVICE_NAME`，密碼 `12345678`），開地面站確認收得到數據。
 
-### 4.4 WiFi 與觀眾網頁
+### 4.4 WiFi
 - 開機就開熱點；地面站以 USB 連上（有心跳）或建立 HIL 任務時會**關閉熱點**，拔掉 USB 約 3 s 後重新開啟。面板的「WiFi」燈顯示熱點是否開著。
-- 熱點沒有網際網路，手機可能會提示「無法上網」，選擇保持連線即可。
-- WiFi 密碼大家都知道（給觀眾用）；危險操作另外需要任務密碼，只給負責的幹部。
-- 觀眾網頁只顯示數字、目前狀態與是否按過 NO-GO，**不能控制航電**。同時連線數上限為 `WIFI_MAX_CLIENTS`（預設 4，含地面站）。
+- 熱點沒有網際網路，電腦可能會提示「無法上網」，選擇保持連線即可。
+- **WiFi 只給地面站用**（沒有觀眾網頁）：第一台連上的地面站成為 MCC，另一台地面站連上會被拒絕、收不到數據。發射時由地面站幹部通知指揮官，再由指揮官以對講機告訴所有人。
+- 危險操作需要任務密碼，只給負責的幹部。
+- 發射功率：地面時最大（`WIFI_TX_GROUND`，19.5 dBm），`BOOST` 到 `LANDED` 前降到 `WIFI_TX_FLIGHT`（2 dBm，飛行時不需要連線）。
 
 ### 4.5 關機與意外重開機
 - 不用時直接關 SW1（沒有休眠）。任務存在 SD 與 NVS，重新開機後自動續接；地面站重新連上時會記錄電腦時間，回放時可以看出關機了多久。
@@ -208,7 +209,7 @@ python ground-station/start.py
 | 任務名稱、地點 | 可中文 |
 | 負責人 | 全名 |
 | 密碼 | 必填，輸入兩次；之後危險操作都要輸入 |
-| 參數來源 | 韌體預設值，或沿用目前（上次）的參數 |
+| 參數來源 | **OpenRocket 匯入並計算**（有模擬時預設：依模擬算出 `APOGEE_PREDICT_MS`、`LAUNCH_ACC_MG`、`CHUTE_SPEED_CMS`，其餘用預設值）、韌體預設值，或使用韌體內的參數 |
 
 - 建立後航電進入 `STANDBY`。不需要「開始記錄」：航電自動記錄整個任務的狀態與事件，姿態數據只記錄飛行段。
 - **危險操作**（ARM、REC、測試點火、結束任務、恢復預設參數、重新開機，以 🔑 標示）會跳出確認視窗並要求輸入任務密碼；還沒有任務時只要按確認。
@@ -258,10 +259,10 @@ python ground-station/start.py
 ### 5.8 安全設定與測試點火
 測試點火用來在裝箭前確認 e-match 線路（只在 `STANDBY`）。
 
-1. 在 J1 接上**燈泡或電阻**（不要先接 e-match）。
+1. 在 J1 接上**真的 e-match**，放在遠離人與易燃物的地方（不要裝進降落傘艙）。
 2. **拔出**離架插銷（插著時會回 `SAFETY` 拒絕）。
 3. 安全設定 →「測試點火」→ 確認＋密碼。
-4. 燈泡亮 `PYRO_FIRE_MS` 後熄滅；地面站記錄 `TEST_FIRE`，同時記下電池電壓是否大幅下降。
+4. e-match 點燃（輸出 `PYRO_FIRE_MS` 後自動拉回 LOW）；地面站記錄 `TEST_FIRE`。確認航電沒有斷線或重開機（點火瞬間的電壓讀值會跳動，不準）。
 5. 插回離架插銷。
 
 ### 5.9 終端機
@@ -308,7 +309,7 @@ python ground-station/start.py
 - [ ] 建立任務（任務類型選「實際飛行」），記住密碼。
 - [ ] 完成校準（[5.6](#56-校準)），「未校準」燈不亮或已確認可接受。
 - [ ] 檢查飛行邏輯參數，特別是 `APOGEE_PREDICT_MS` 符合這次的馬達與火箭模擬。
-- [ ] 用燈泡做一次測試點火（[5.8](#58-安全設定與測試點火)）。
+- [ ] 用一顆 e-match 做一次測試點火（[5.8](#58-安全設定與測試點火)）。
 - [ ] 帶齊：e-match、離架插銷、充電線與充電器、筆電（已安裝地面站）、USB 線；清單見 [hardware/BOM.md](hardware/BOM.md)。
 
 ### 6.2 發射場：組裝
@@ -348,7 +349,7 @@ python ground-station/start.py
 4. **ARM**：照常按 ARM；`ARMED` 後倒數 3 s 自動播放飛行段，觀察狀態是否依序切換。模擬狀態區塊顯示播放進度。
 5. **END**：落地後按 END，照一般流程存檔（[5.7](#57-結束任務與存檔)），數據存到 `data/hil/` 或 `data/sil/`。
 
-- ⚠ **HIL 點火不看實體離架插銷，只看 `RECOVERY_ENABLE`**：保持 REC 關閉，頂點只會記錄 `RECOVERY_WOULD_FIRE`；要測試點火輸出時才打開 REC，並在 J1 接**燈泡或電阻**代替 e-match。
+- ⚠ **HIL 點火不看實體離架插銷，只看 `RECOVERY_ENABLE`**：保持 REC 關閉，頂點只會記錄 `RECOVERY_WOULD_FIRE`；要測試點火輸出時才打開 REC，並在 J1 接一顆**真的 e-match**（放在安全的地方，不裝進傘艙）。
 - SIL 的計時比實機慢（約 40 Hz），門檻反應時間與實機不同；門檻以 HIL 為準。
 
 ## 8. 故障排除

@@ -1,4 +1,4 @@
-"""protocol.yaml → C header / Markdown / JS / Python
+"""protocol.yaml → C header / Markdown / Python
 
 用法（在 firmware/avionics/ 內）：
     python protocol_gen.py
@@ -6,12 +6,10 @@
 產出（勿手動修改）：
     firmware/avionics/protocol_gen.h                    韌體
     firmware/avionics/protocol.md                       文件
-    firmware/viewer/protocol.js                         觀眾網頁（只含解碼需要的部分）
     ground-station/protocol.py                          地面站
 
 需要 PyYAML：pip install pyyaml
 """
-import json
 import pprint
 import sys
 from pathlib import Path
@@ -175,12 +173,11 @@ def gen_c(p):
     L.append("// ---- Records ----")
     L.append("enum : uint8_t { " + ", ".join(f"REC_{r['name']} = 0x{r['id']:02X}" for r in p["records"]) + " };")
     L.append("#define RF_LOG 0x01      // 寫入 SD（並送 serial）")
-    L.append("#define RF_WIFI_ALL 0x02 // WiFi：MCC 與觀眾")
     L.append("#define RF_WIFI_MCC 0x04 // WiFi：只送 MCC")
     L.append("#define RF_REPLY 0x08    // 只回給發出指令的連線")
     L.append("static inline uint8_t recFlags(uint8_t type) {")
     L.append("  switch (type) {")
-    wifi = {"all": "RF_WIFI_ALL", "mcc": "RF_WIFI_MCC", "reply": "RF_REPLY", "none": None}
+    wifi = {"mcc": "RF_WIFI_MCC", "reply": "RF_REPLY", "none": None}   # v8 起沒有觀眾，不再有 all
     for r in p["records"]:
         fl = [x for x in ("RF_LOG" if r["log"] else None, wifi[r["wifi"]]) if x]
         if fl:
@@ -306,36 +303,30 @@ def gen_md(p):
 
 
 # ---------------------------------------------------------------------------
-# JS（觀眾網頁）與 Python（地面站）
+# Python（地面站）
 # ---------------------------------------------------------------------------
-def model(p, full):
+def model(p):
     m = {"version": p["version"], "sync": p["sync"], "sensors": p["sensors"], "network": p["network"],
-         "enums": {k: [v if full else {"id": v["id"], "name": v["name"], "zh": v["zh"]} for v in e["values"]]   # 地面站保留 note / exit
-                   for k, e in p["enums"].items() if full or k in ("state", "mode", "severity", "domain")},
+         "enums": {k: e["values"] for k, e in p["enums"].items()},   # 地面站保留 note / exit
          "records": [{"id": r["id"], "name": r["name"], "zh": r["zh"], "log": r["log"], "wifi": r["wifi"],
                       "fields": [{k: f[k] for k in ("name", "type", "bits", "of", "scale", "unit") if k in f}
                                  for f in r["fields"]]}
-                     for r in p["records"] if full or r["wifi"] == "all"],
+                     for r in p["records"]],
          "events": [{"id": e["id"], "name": e["name"], "zh": e["zh"]} for e in p["events"]],
          "errors": [{"code": e["value"], "name": e["name"], "zh": e["zh"]} for e in p["errors"]]}
-    if full:
-        m["param_groups"] = p["param_groups"]
-        m["params"] = p["params"]
-        m["commands"] = p["commands"]
-        for r in m["records"]:
-            fs = scalar_prefix(r["fields"])
-            r["struct"] = "<I" + "".join(PY_FMT[base_type(f["type"])] for f in fs)  # 含 t
-            r["struct_fields"] = ["t"] + [f["name"] for f in fs]
+    m["param_groups"] = p["param_groups"]
+    m["params"] = p["params"]
+    m["commands"] = p["commands"]
+    for r in m["records"]:
+        fs = scalar_prefix(r["fields"])
+        r["struct"] = "<I" + "".join(PY_FMT[base_type(f["type"])] for f in fs)  # 含 t
+        r["struct_fields"] = ["t"] + [f["name"] for f in fs]
     return m
-
-
-def gen_js(p):
-    return f"// {BANNER}\nconst PROTOCOL = {json.dumps(model(p, False), ensure_ascii=False, separators=(',', ':'))};\n"
 
 
 def gen_py(p):
     return (f'"""{BANNER}"""\n'
-            f"PROTOCOL = {pprint.pformat(model(p, True), indent=1, width=120, sort_dicts=False)}\n")
+            f"PROTOCOL = {pprint.pformat(model(p), indent=1, width=120, sort_dicts=False)}\n")
 
 
 def write(path, text):
@@ -350,7 +341,6 @@ def main():
     p = load()
     write(HERE / "protocol_gen.h", gen_c(p))
     write(HERE / "protocol.md", gen_md(p))
-    write(ROOT / "firmware" / "viewer" / "protocol.js", gen_js(p))
     write(ROOT / "ground-station" / "protocol.py", gen_py(p))
 
 

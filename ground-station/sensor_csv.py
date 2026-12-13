@@ -68,6 +68,26 @@ def qnh_hpa(rows, alt_m):
     return p0 / (1 - (alt_m or 0) / 44330.0) ** (1 / 0.190295)
 
 
+def suggest(info):
+    """OpenRocket 摘要 → 建議的飛行參數（建立任務「OpenRocket 匯入並計算」與參數視窗「從 OpenRocket 模擬帶入」共用）。
+    判斷標準刻意放低一點，寧可早點判定發射、晚點判定開傘：
+      APOGEE_PREDICT_MS = BOOST → 頂點時間（取整到 100 ms）
+      LAUNCH_ACC_MG     = 最大軸向比力 ÷ 3（至少 1.5 g）
+      CHUTE_SPEED_CMS   = 開傘下降速率 × 1.5（沒有開傘段就不給）
+    """
+    from protocol import PROTOCOL
+    rng = {p["name"]: (p["min"], p["max"]) for p in PROTOCOL["params"]}
+    clamp = lambda k, v: int(max(rng[k][0], min(rng[k][1], v)))  # noqa: E731
+    out = {}
+    if info.get("apogee_from_boost_ms"):
+        out["APOGEE_PREDICT_MS"] = clamp("APOGEE_PREDICT_MS", round(info["apogee_from_boost_ms"], -2))
+    if info.get("max_axial_g"):
+        out["LAUNCH_ACC_MG"] = clamp("LAUNCH_ACC_MG", max(1500, round(info["max_axial_g"] * 1000 / 3, -2)))
+    if info.get("chute_descent_ms"):
+        out["CHUTE_SPEED_CMS"] = clamp("CHUTE_SPEED_CMS", round(info["chute_descent_ms"] * 150, -2))
+    return out
+
+
 def read_meta(path):
     """只讀檔頭（任務檔案室列出模擬時用）。"""
     meta = {}

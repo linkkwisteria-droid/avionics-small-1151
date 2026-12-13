@@ -19,9 +19,9 @@ const uint32_t LED_STATUS_PATTERN[STATE_COUNT] = {
   0x00001,            // COMPLETE          每 2 s 短閃
 };
 
-// 蜂鳴器：ARMED 每 2 s 短響；落地後每 2 s 長響方便找箭
+// 蜂鳴器：ARMED 每 2 s 短響；LANDED 每 2 s 長響方便找箭；拿起來（RECOVERED）後完全靜音
 const uint32_t BUZZER_PATTERN[STATE_COUNT] = {
-  0, 0, 0x00001, 0, 0, 0, 0, 0, 0x0001F, 0x0001F, 0,
+  0, 0, 0x00001, 0, 0, 0, 0, 0, 0x0001F, 0, 0,
 };
 
 uint8_t g_beeps;             // 待響的短嗶聲數（錯誤提示、開機）
@@ -57,6 +57,7 @@ void indicatorUpdate(uint32_t now) {   // link task 每圈呼叫
     }
     buzz = g_beepOn;
   }
+  if (g_state == STATE_RECOVERED) buzz = false;   // 拿起來後連提示音也不響
   digitalWrite(PIN_BUZZER, (buzz && PV(BUZZER_ENABLE)) ? BUZZER_ON : !BUZZER_ON);
 }
 

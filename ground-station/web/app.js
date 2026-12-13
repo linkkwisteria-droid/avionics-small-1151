@@ -77,11 +77,10 @@ function onItem(it) {
 // 警報（05 §5）：環境光＋主警示燈；CAUTION 提示音、WARNING 持續警報直到按「警報確認」（沒有靜音）
 // ---------------------------------------------------------------------------
 const SEV = ["INFO", "ADVISORY", "CAUTION", "WARNING"];
-let ambient = 0, audio, alarmTimer;
-function beep(freq, ms, vol = 0.15) {
+let ambient = 0, alarmTimer;
+function beep(freq, ms, vol = 0.15) {   // AudioContext 與操作音效共用（sound.js）
   try {
-    audio ??= new AudioContext();
-    const o = audio.createOscillator(), g = audio.createGain();
+    const audio = SND.ac(), o = audio.createOscillator(), g = audio.createGain();
     o.frequency.value = freq; o.type = "square"; g.gain.value = vol;
     o.connect(g).connect(audio.destination); o.start(); o.stop(audio.currentTime + ms / 1000);
   } catch { /* 瀏覽器還不允許發聲 */ }
@@ -262,11 +261,11 @@ function renderGauges() {
   const u = S.sensor;
   for (const [id, , , kind, max, f, d] of GAUGES) {
     const v = u ? f(u) : null;
-    $(`#v-${id}`).textContent = v == null ? "—" : v.toFixed(d);
+    $(`#v-${id}`).textContent = fixw(v, d);
     const a = v == null ? 0 : kind === "alti" ? (((v % max) + max) % max) / max * 360 : 135 * Math.max(-1, Math.min(1, v / max));
     $(`#n-${id}`).style.transform = `rotate(${a}deg)`;
   }
-  for (const [id, , , f, d] of READOUTS) { const v = f(); $(`#ro-${id}`).textContent = v == null ? "—" : v.toFixed(d); }
+  for (const [id, , , f, d] of READOUTS) $(`#ro-${id}`).textContent = fixw(f(), d);
 }
 function renderDash() {
   renderLamps();
@@ -303,7 +302,7 @@ function renderInfo() {
     ["任務時間", S.t != null ? fmtT(S.t).slice(0, -4) : "—"],
     ["已進行", S.t != null ? `${Math.floor(S.t / 60000)} 分 ${Math.floor(S.t / 1000) % 60} 秒` : "—"],
     ["連線", link],
-    ["天氣", WX.paused ? "HIL / SIL 任務：停止更新" : WX.text],
+    ["天氣", wxShow()],
     ["QNH", `${pv("QNH") != null ? fmtParam(PN.QNH, pv("QNH")) : "—"}（${WX.manual ? "手動" : "自動"}）`],
     ["模擬", hp ? `${hp}` : "—"],
     ["模擬數據", S.hil?.file ? `${S.hil.file}${hm?.apogee_m != null ? `　頂點 ${hm.apogee_m} m` : ""}` : "—"],
@@ -314,7 +313,11 @@ function renderInfo() {
 // 天氣（05 §1）：Open-Meteo（免 API key），位置向瀏覽器要一次。開頁先抓一次、之後每 10 分鐘；
 // 沒抓到且 QNH 不是手動時每分鐘重試。HIL / SIL 任務不抓（注入的是 OpenRocket 的標準大氣，QNH 應維持 1013.2 hPa）。
 // 抓到後自動把海平面氣壓寫進 QNH（連線中、ARMED 前、相差 ≥ 0.1 hPa）；手動改過 QNH 就不覆蓋，直到按「改回自動」。
-const WX = { text: "取得中…", got: false, qnh: null, manual: localStorage.getItem("mcc.qnhManual") === "1", pos: null, next: 0, busy: false, paused: false, tried: null };
+// 更新失敗（沒網路）時保留上一次的天氣與 QNH，並標上取得時間；上一次的資料存在 localStorage，重開頁面 12 h 內仍沿用。
+const WX = { text: "取得中…", got: false, qnh: null, t: 0, manual: localStorage.getItem("mcc.qnhManual") === "1", pos: null, next: 0, busy: false, paused: false, tried: null };
+try { const o = JSON.parse(localStorage.getItem("mcc.weather")); if (Date.now() - o.t < 43200000) Object.assign(WX, { text: o.text, qnh: o.qnh, t: o.t, got: true }); } catch { }
+const wxShow = (paused = "HIL / SIL 任務：停止更新") => WX.paused ? paused
+  : WX.text + (WX.stale ? `（${new Date(WX.t).toTimeString().slice(0, 5)} 的資料，更新失敗）` : "");
 const WMO = [[0, "☀"], [3, "⛅"], [48, "🌫"], [67, "🌧"], [77, "🌨"], [82, "🌦"], [99, "⛈"]];
 const simMission = () => S.link.active === "SIL" || ["HIL", "SIL"].includes(EN.purpose?.[S.header?.purpose]?.name);
 function weatherTick() {
@@ -336,11 +339,13 @@ async function getWeather() {
     const { latitude: la, longitude: lo } = await locate();
     const j = await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${la.toFixed(2)}&longitude=${lo.toFixed(2)}&current=temperature_2m,wind_speed_10m,wind_direction_10m,pressure_msl,weather_code&wind_speed_unit=ms`)).json();
     const c = j.current, icon = WMO.find(([k]) => c.weather_code <= k)?.[1] ?? "";
-    WX.got = true; WX.qnh = c.pressure_msl; WX.tried = null;
+    WX.got = true; WX.qnh = c.pressure_msl; WX.tried = null; WX.t = Date.now(); WX.stale = false;
     WX.text = `${icon} ${c.temperature_2m.toFixed(0)}°C  風 ${c.wind_speed_10m.toFixed(1)} m/s ${c.wind_direction_10m}°  ${c.pressure_msl.toFixed(1)} hPa`;
+    localStorage.setItem("mcc.weather", JSON.stringify({ text: WX.text, qnh: WX.qnh, t: WX.t }));
     WX.next = Date.now() + 600000;
   } catch {
-    WX.text = WX.pos ? "無法取得天氣（沒有網路？）" : "無法定位（瀏覽器未允許位置？）";
+    WX.stale = WX.got;   // 已有天氣：保留舊資料（含 QNH），只標註更新失敗
+    if (!WX.got) WX.text = WX.pos ? "無法取得天氣（沒有網路？）" : "無法定位（瀏覽器未允許位置？）";
     WX.next = Date.now() + (WX.manual ? 600000 : 60000);
   }
   WX.busy = false; renderInfo(); applyQnh();
@@ -361,7 +366,7 @@ const BLOCKS = [
   { id: "data", zh: "數據與濾波", en: "DATA", groups: ["log", "filter"], tools: () => sdTools() },
   { id: "link", zh: "通訊設定", en: "LINK", groups: ["link"], open: linkDialog },
   { id: "flight", zh: "飛行與安全", en: "FLIGHT", groups: ["flight", "safety"], top: (rows) => simPicker(rows), tools: () => fireTools() },
-  { id: "cal", zh: "校準系統", en: "CAL / SYS", groups: ["cal", "sys"], top: () => [calTools(), qnhTools()] },
+  { id: "cal", zh: "校準系統", en: "CAL / SYS", groups: ["cal", "sys"], top: () => [calTools(), qnhTools(), soundTools()] },
 ];
 const groupParams = (g) => { const G = PR.param_groups.find((x) => x.name === g); return PR.params.filter((p) => p.id >= G.from && p.id <= G.to); };
 
@@ -490,19 +495,23 @@ async function missionNewDialog() {
     sim: el("select", {}, sims.map((x, i) => el("option", { value: i }, `${x.folder} / ${x.sim}${x.sensor ? "" : "（尚未轉換）"}${x.used_by.length ? "" : "　· 未經 HIL/SIL 測試"}`))),
     lead: el("input", { size: 30, placeholder: "全名" }), password: el("input", { type: "password", autocomplete: "new-password" }),
     password2: el("input", { type: "password", autocomplete: "new-password" }),
-    source: el("select", {}, PR.enums.param_source.map((p) => el("option", { value: p.name }, p.zh))),
+    // 參數來源：OPENROCKET 是地面站的選項（以韌體預設值建立任務，再送 OpenRocket 算出的參數，sensor_csv.suggest）
+    source: el("select", {}, [["OPENROCKET", "OpenRocket 匯入並計算"], ["DEFAULT", "韌體預設值"], ["CURRENT", "使用韌體內的參數"]]
+      .map(([v, zh]) => el("option", { value: v, selected: v === (sims.length ? "OPENROCKET" : "CURRENT"), disabled: v === "OPENROCKET" && !sims.length }, zh))),
   };
   const simRow = [el("label", {}, "OpenRocket 模擬"), el("div", { class: "row" }, f.sim, el("a", { href: "/archive#sim", target: "_blank" }, "管理模擬…"))];
-  const showSim = () => simRow.forEach((e) => (e.hidden = !["HIL", "SIL"].includes(f.purpose.value)));
-  f.purpose.onchange = showSim;
+  // 用 style.display 隱藏：.row 有自己的 display，hidden 屬性蓋不掉，格線會錯位（實際飛行 / 實際測試時版面跑掉）
+  const needSim = () => ["HIL", "SIL"].includes(f.purpose.value) || f.source.value === "OPENROCKET";
+  const showSim = () => simRow.forEach((e) => (e.style.display = needSim() ? "" : "none"));
+  f.purpose.onchange = f.source.onchange = showSim;
   const m = msgBox(), ok = el("button", { class: "primary" }, "建立"), cancel = el("button", { onclick: () => closeModal() }, "取消");
   ok.onclick = async () => {
-    const purpose = f.purpose.value, sim = sims[+f.sim.value];
+    const purpose = f.purpose.value, sim = needSim() ? sims[+f.sim.value] : null;
     if (!f.name.value.trim()) return setMsg(m, "請輸入任務名稱");
     if (!f.lead.value.trim()) return setMsg(m, "請輸入負責人");
     if (!f.password.value) return setMsg(m, "請設定密碼（危險操作時需要）");
     if (f.password.value !== f.password2.value) return setMsg(m, "兩次密碼不同");
-    if (["HIL", "SIL"].includes(purpose)) {
+    if (needSim()) {
       if (!sim) return setMsg(m, "simulation/ 沒有 OpenRocket 匯出檔，請先到任務檔案室加入模擬");
       if (!sim.sensor) {
         setMsg(m, "轉換 OpenRocket 數據中…", true);
@@ -731,7 +740,7 @@ async function boot() {
     else if (e.code === "Space" && !typing && !modalClose) { e.preventDefault(); nogo(); }
     else if (e.key === "`" && !modalClose) { e.preventDefault(); toggleTerm(); }
   });
-  document.addEventListener("click", () => { audio ??= new AudioContext(); }, { once: true });
+  document.addEventListener("click", () => SND.ac(), { once: true });   // 瀏覽器要求使用者操作後才能發聲
   renderAll();
   connectBackend();
   setInterval(() => { weatherTick(); renderInfo(); }, 1000);
