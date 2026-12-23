@@ -1,6 +1,6 @@
 # 09 Electronics
 
-> 狀態：草案。本文件記錄電路的**設計決定與理由**；元件表、腳位、footprint 與充電接法的正式內容在 [hardware/electronics/README.md](../../hardware/electronics/README.md)，兩者不一致時以 README 與原理圖為準。
+> 狀態：已實作（協定 v8）。本文件記錄電路的**設計決定與理由**；元件表、腳位、footprint 與充電接法的正式內容在 [electronics/README.md](../../electronics/README.md)，兩者不一致時以 README 與原理圖為準。
 
 ## 1. 系統分割
 | 單元 | 製作 | 內容 | 為什麼這樣分 |
@@ -18,7 +18,7 @@ HATCH SW2 / D1 / D2  ══ 飛線（含 GND）══►  MAIN Hatch I/O
 ```
 - 只剩兩個接頭：J1（e-match，每次飛行要換）與 J2（Molex 4P 母，唯一的外接接頭：1 A+、2 A−、3 B+、4 B−）。接頭在原理圖設為 `on_board no`，不進 PCB，以飛線焊在洞洞板上。
 - 電池不能整組拔下，兩顆電芯經 J2 各自用一個 1S 充電模組充電，不需要平衡板（README §6）。
-- 為什麼合成一個 4P：原本 XT30（+BATT / GND）＋JST（中間點）兩個接頭剛好是同樣 4 條線；合成一個接頭較輕、不會插錯，也能直接接選配充電器（Molex 4P 公頭＋兩個 USB-C 1S 充電模組，`hardware/electronics/kicad/charger.kicad_sch`）。
+- 為什麼合成一個 4P：原本 XT30（+BATT / GND）＋JST（中間點）兩個接頭剛好是同樣 4 條線；合成一個接頭較輕、不會插錯，也能直接接選配充電器（Molex 4P 公頭＋兩個 USB-C 1S 充電模組，`electronics/kicad/charger.kicad_sch`）。
 
 ## 2. 電源架構
 ```text
@@ -90,8 +90,10 @@ IO32 ── Q2 G ── R5 10k ── GND
 | 洞洞板（2.54 mm）而非打樣 PCB | 教學用，學生可自行焊接與修改 |
 | 模組以排母插接，footprint 只畫排母 | 模組可重複使用、故障可替換；外形畫在 Fab 層檢查干涉 |
 | 被動元件 footprint 腳距改為 2.54 mm 的整數倍 | 對齊洞洞板孔位 |
-| 符號採功能分組（非實物排針順序） | 讓新生習慣 IC 原理圖的標準畫法；實物對應交給 PCB / perfboard 編輯器 |
-| 佈線依 `hardware/electronics/perfboard/` 的佈線檔（v7 刪除 `tools/perfboard` 編輯器，檔案保留） | 直接表達焊錫橋與飛線；KiCad PCB 用於擺放與 3D 干涉檢查 |
+| 符號採功能分組（非實物排針順序） | 讓新生習慣 IC 原理圖的標準畫法；實物對應看 PCB 與佈局圖 |
+| 佈線照原理圖與飛線接線圖（electronics §5），KiCad PCB 只用於擺放與 3D 干涉檢查 | 洞洞板用飛線與焊錫橋，不需要完整佈線 |
+| U5、U4、BT1 在主板背面，其餘在正面；Q2 彎下平躺 | 主板只有 80 mm 長，單面放不下四個模組；電池夾在 U4 與主板之間 |
+| 板厚 1.4 mm | 對應航電艙 1.6 mm 卡槽 |
 
 ## 7. 驗證
 | 項目 | 方法 | 時機 |

@@ -27,7 +27,7 @@ AXES = [a["name"] for a in P["enums"]["axis"]]
 
 # OpenRocket 欄位名稱（不含單位）→ 內部名稱；單位換算成 SI（角度維持 °）
 COLS = {"Time": "t", "Altitude": "alt", "Vertical velocity": "vz", "Vertical acceleration": "az",
-        "Roll rate": "roll", "Pitch rate": "pitch", "Yaw rate": "yaw", "Vertical orientation (zenith)": "zen",
+        "Roll rate": "roll", "Vertical orientation (zenith)": "zen", "Lateral orientation (azimuth)": "azi",
         "Mass": "mass", "Thrust": "thrust", "Drag force": "drag", "Air temperature": "temp", "Air pressure": "p"}
 NEED = ["t", "alt", "vz", "az", "zen", "mass", "thrust", "drag", "temp", "p"]
 UNIT = {"s": 1, "m": 1, "m/s": 1, "m/s²": 1, "°": 1, "°/s": 1, "°C": 1, "N": 1,
@@ -66,7 +66,7 @@ def read_openrocket(path):
     if miss:
         need = {v: k for k, v in COLS.items()}
         raise SystemExit("OpenRocket CSV 缺少欄位：" + "、".join(need[k] for k in miss))
-    for k in ("roll", "pitch", "yaw"):
+    for k in ("roll", "azi"):
         cols.setdefault(k, np.zeros(len(arr)))
     if "LIFTOFF" not in events:
         raise SystemExit("找不到 LIFTOFF 事件（匯出時要勾選「包含飛行事件」）")
@@ -93,6 +93,33 @@ def axis_vec(a):
     return v
 
 
+def body_rates(c, t):
+    """箭身角速度（°/s，機體座標 u、f、s）：由箭身軸方向（仰角、方位角）的變化計算，滾轉用 OpenRocket 的 Roll rate。
+    不用匯出的 Pitch / Yaw rate：正負號會隨攻角方向反轉，積分後對不上仰角。"""
+    z, a = np.radians(c["zen"]), np.radians(c["azi"])
+    d = np.stack([np.cos(z) * np.sin(a), np.cos(z) * np.cos(a), np.sin(z)], 1)   # 東、北、上（方位角由北順時針）
+    d = np.stack([np.interp(t, c["t"], d[:, k]) for k in range(3)], 1)           # 內插方向向量：通過垂直時方位角會跳 180°
+    d /= np.linalg.norm(d, axis=1)[:, None]
+    dt, roll = t[1] - t[0], np.radians(np.interp(t, c["t"], c["roll"]))
+    f = np.array([0, 0, 1.0]) - d[0, 2] * d[0]                                   # 正面軸：發射架上朝上的一側（與側向比力一致）
+    if np.linalg.norm(f) < 1e-6:                                                 # 垂直發射：任選一個水平方向
+        f = np.array([0, 1.0, 0])
+    w = np.zeros((len(t) - 1, 3))                                                # 每一段（i → i+1）的角速度
+    for i in range(len(w)):
+        u = d[i]
+        f = f - (f @ u) * u
+        f /= np.linalg.norm(f)
+        n = np.cross(u, d[i + 1])
+        sn = np.linalg.norm(n)
+        if sn > 1e-12:
+            n *= math.atan2(sn, u @ d[i + 1]) / sn
+        w[i] = roll[i], n @ f / dt, n @ np.cross(u, f) / dt
+        r = roll[i] * dt
+        f = f + np.cross(n, f)                                                   # 正面軸跟著箭身轉，再繞箭身軸滾轉
+        f = f * math.cos(r) + np.cross(d[i + 1], f) * math.sin(r)
+    return np.degrees((np.vstack([w[:1], w]) + np.vstack([w, w[-1:]])) / 2)
+
+
 def convert(c, ev, hz, axis_up, axis_fwd, noise=True, seed=1, still_s=10.0, pickup_s=3.0):
     """→ (rows, info)。機體座標：u = 箭頭方向，f = 正面軸（基準尾翼），s = u × f。"""
     eu, ef = axis_vec(axis_up), axis_vec(axis_fwd)
@@ -113,7 +140,7 @@ def convert(c, ev, hz, axis_up, axis_fwd, noise=True, seed=1, still_s=10.0, pick
     ff = np.where(pad | rail, G * np.cos(z), 0.0)  # 導軌上：側向由導軌支撐
     fu[chute] = x["az"][chute] + G                 # 開傘後：吊掛在傘下，箭體視為垂直
     fs = np.zeros(len(t))
-    gyro = np.stack([x["roll"], x["pitch"], x["yaw"]], 1)
+    gyro = body_rates(c, t)
     gyro[pad | chute] = 0
     pin = (t >= lift).astype(int)
     p, temp = x["p"], x["temp"]
@@ -133,8 +160,7 @@ def convert(c, ev, hz, axis_up, axis_fwd, noise=True, seed=1, still_s=10.0, pick
 
     # 4. 機體 → IMU 軸向；加雜訊（MPU6050 / BMP280 datasheet 典型值）
     acc = fu[:, None] * eu + ff[:, None] * ef + fs[:, None] * es
-    # 角速度：滾轉繞箭軸 u；俯仰（OpenRocket Pitch rate ≈ −d(仰角)/dt）在 u–f 平面內轉動，也就是繞 s 軸（與發射架上的側向比力 f 一致）；偏航繞 f
-    gyr = gyro[:, :1] * eu - gyro[:, 1:2] * es + gyro[:, 2:] * ef
+    gyr = gyro[:, :1] * eu + gyro[:, 1:2] * ef + gyro[:, 2:] * es
     rng = np.random.default_rng(seed)
     bias = np.zeros(3)
     if noise:
@@ -169,7 +195,7 @@ def plot(png, c, ev, rows, hz, axis_up):
     r = np.array(rows, dtype=float)
     t = r[:, 0] / 1000
     pa = r[:, 7] / 256
-    alt = 44330 * (1 - (pa / pa[:hz].mean()) ** 0.1903)
+    alt = 44330 * (1 - (pa / pa[t <= ev["LIFTOFF"]].mean()) ** 0.1903)
     s = -1 if axis_up % 2 else 1
     fig, ax = plt.subplots(3, 1, sharex=True, figsize=(11, 8))
     ax[0].plot(c["t"], c["alt"], "k", lw=2, label="OpenRocket 高度")

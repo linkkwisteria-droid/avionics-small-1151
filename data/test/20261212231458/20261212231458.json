@@ -1,0 +1,1643 @@
+{
+ "format": "mission-json 2",
+ "id": "20261212231458",
+ "category": "test",
+ "mission": {
+  "name": "TEST-02 手持飛行邏輯測試",
+  "device": "avionics-small-1151",
+  "weather": "☀ 23°C  風 0.7 m/s 106°  1017.6 hPa",
+  "location": "四樓社辦",
+  "lead": "林冠宏",
+  "purpose": "TEST",
+  "purpose_zh": "實際測試",
+  "created_unix_ms": 1797088498782,
+  "created": "2026-12-12T23:14:58+08:00",
+  "utc_offset_min": 480,
+  "format_version": 7
+ },
+ "simulation": null,
+ "files": {
+  "bin": "20261212231458.bin",
+  "csv": "20261212231458.csv",
+  "bin_size": 87282,
+  "bin_crc32": 2637311281,
+  "bad_frames": 0,
+  "sensor_rows": 2632
+ },
+ "header": {
+  "format_version": 7,
+  "mission_created": 1797088498782,
+  "utc_offset_min": 480,
+  "purpose": 0,
+  "acc_fs_g": 16,
+  "gyro_fs_dps": 2000,
+  "imu_dlpf_cfg": 2,
+  "baro_ctrl_meas": 43,
+  "baro_config": 0
+ },
+ "params": {
+  "initial": {
+   "RECOVERY_ENABLE": 0,
+   "PYRO_FIRE_MS": 1000,
+   "PYRO_DELAY_MS": 0,
+   "BACKUP_TIMER_ENABLE": 1,
+   "APOGEE_PREDICT_MS": 3400,
+   "BACKUP_DELAY_MS": 1000,
+   "LAUNCH_ACC_MG": 2500,
+   "LAUNCH_HOLD_MS": 50,
+   "BURNOUT_ACC_MG": 500,
+   "BURNOUT_HOLD_MS": 100,
+   "APOGEE_LOCKOUT_MS": 2000,
+   "APOGEE_DROP_CM": 100,
+   "APOGEE_HOLD_MS": 100,
+   "DESCENT_CONFIRM_CM": 300,
+   "CHUTE_SPEED_CMS": 1500,
+   "CHUTE_HYST_CMS": 200,
+   "LANDED_ALT_CM": 200,
+   "LANDED_ACC_TOL_MG": 150,
+   "LANDED_HOLD_MS": 5000,
+   "RECOVERED_ACC_MG": 300,
+   "STILL_ACC_TOL_MG": 30,
+   "BARO_FILTER_ALPHA": 51,
+   "ACC_FILTER_ALPHA": 128,
+   "VEL_FUSION_ALPHA": 230,
+   "IMU_HZ_GROUND": 10,
+   "BARO_HZ_GROUND": 10,
+   "IMU_HZ_ARMED": 100,
+   "BARO_HZ_ARMED": 50,
+   "IMU_HZ_FLIGHT": 200,
+   "BARO_HZ_FLIGHT": 50,
+   "PRETRIGGER_MS": 2000,
+   "POSTLAND_LOG_MS": 3000,
+   "FLUSH_GROUND_S": 20,
+   "FLUSH_FLIGHT_MS": 1000,
+   "WIFI_MAX_CLIENTS": 4,
+   "TLM_HZ_GROUND": 5,
+   "TLM_HZ_ARMED": 5,
+   "TLM_HZ_FLIGHT": 2,
+   "TLM_HZ_IDLE": 1,
+   "IMU_AXIS_UP": 2,
+   "IMU_AXIS_FWD": 0,
+   "ACC_OFS_X": 0,
+   "ACC_OFS_Y": 0,
+   "ACC_OFS_Z": 0,
+   "ACC_GAIN_X": 10000,
+   "ACC_GAIN_Y": 10000,
+   "ACC_GAIN_Z": 10000,
+   "GYRO_BIAS_X": 0,
+   "GYRO_BIAS_Y": 0,
+   "GYRO_BIAS_Z": 0
+  },
+  "final": {
+   "RECOVERY_ENABLE": 0,
+   "PYRO_FIRE_MS": 100,
+   "PYRO_DELAY_MS": 0,
+   "BACKUP_TIMER_ENABLE": 0,
+   "APOGEE_PREDICT_MS": 3400,
+   "BACKUP_DELAY_MS": 0,
+   "LAUNCH_ACC_MG": 1500,
+   "LAUNCH_HOLD_MS": 20,
+   "BURNOUT_ACC_MG": -2000,
+   "BURNOUT_HOLD_MS": 20,
+   "APOGEE_LOCKOUT_MS": 0,
+   "APOGEE_DROP_CM": 10,
+   "APOGEE_HOLD_MS": 0,
+   "DESCENT_CONFIRM_CM": 50,
+   "CHUTE_SPEED_CMS": 100,
+   "CHUTE_HYST_CMS": 0,
+   "LANDED_ALT_CM": 20,
+   "LANDED_ACC_TOL_MG": 20,
+   "LANDED_HOLD_MS": 500,
+   "RECOVERED_ACC_MG": 50,
+   "STILL_ACC_TOL_MG": 5,
+   "BARO_FILTER_ALPHA": 51,
+   "ACC_FILTER_ALPHA": 128,
+   "VEL_FUSION_ALPHA": 230,
+   "IMU_HZ_GROUND": 10,
+   "BARO_HZ_GROUND": 10,
+   "IMU_HZ_ARMED": 100,
+   "BARO_HZ_ARMED": 50,
+   "IMU_HZ_FLIGHT": 200,
+   "BARO_HZ_FLIGHT": 50,
+   "PRETRIGGER_MS": 2000,
+   "POSTLAND_LOG_MS": 3000,
+   "FLUSH_GROUND_S": 20,
+   "FLUSH_FLIGHT_MS": 1000,
+   "WIFI_MAX_CLIENTS": 4,
+   "TLM_HZ_GROUND": 5,
+   "TLM_HZ_ARMED": 5,
+   "TLM_HZ_FLIGHT": 2,
+   "TLM_HZ_IDLE": 1,
+   "IMU_AXIS_UP": 2,
+   "IMU_AXIS_FWD": 0,
+   "ACC_OFS_X": 0,
+   "ACC_OFS_Y": 0,
+   "ACC_OFS_Z": 0,
+   "ACC_GAIN_X": 10000,
+   "ACC_GAIN_Y": 10000,
+   "ACC_GAIN_Z": 10000,
+   "GYRO_BIAS_X": 2,
+   "GYRO_BIAS_Y": 77,
+   "GYRO_BIAS_Z": 41,
+   "QNH": 10132,
+   "VBAT_K": 31277,
+   "VBAT_B": 0,
+   "BUZZER_ENABLE": 1,
+   "VBAT_CAUTION_MV": 7000,
+   "VBAT_WARNING_MV": 6600
+  },
+  "changes": [
+   {
+    "t_ms": 47465,
+    "param": "GYRO_BIAS_X",
+    "old": 0,
+    "new": 2
+   },
+   {
+    "t_ms": 47465,
+    "param": "GYRO_BIAS_Y",
+    "old": 0,
+    "new": 78
+   },
+   {
+    "t_ms": 47465,
+    "param": "GYRO_BIAS_Z",
+    "old": 0,
+    "new": 41
+   },
+   {
+    "t_ms": 54065,
+    "param": "GYRO_BIAS_X",
+    "old": 2,
+    "new": 0
+   },
+   {
+    "t_ms": 54065,
+    "param": "GYRO_BIAS_Y",
+    "old": 78,
+    "new": 77
+   },
+   {
+    "t_ms": 54065,
+    "param": "GYRO_BIAS_Z",
+    "old": 41,
+    "new": 40
+   },
+   {
+    "t_ms": 56065,
+    "param": "GYRO_BIAS_X",
+    "old": 0,
+    "new": 3
+   },
+   {
+    "t_ms": 188165,
+    "param": "GYRO_BIAS_X",
+    "old": 3,
+    "new": -1
+   },
+   {
+    "t_ms": 188165,
+    "param": "GYRO_BIAS_Y",
+    "old": 77,
+    "new": 78
+   },
+   {
+    "t_ms": 188165,
+    "param": "GYRO_BIAS_Z",
+    "old": 40,
+    "new": 43
+   },
+   {
+    "t_ms": 190165,
+    "param": "GYRO_BIAS_X",
+    "old": -1,
+    "new": 0
+   },
+   {
+    "t_ms": 190165,
+    "param": "GYRO_BIAS_Y",
+    "old": 78,
+    "new": 77
+   },
+   {
+    "t_ms": 190165,
+    "param": "GYRO_BIAS_Z",
+    "old": 43,
+    "new": 40
+   },
+   {
+    "t_ms": 192165,
+    "param": "GYRO_BIAS_X",
+    "old": 0,
+    "new": 2
+   },
+   {
+    "t_ms": 192165,
+    "param": "GYRO_BIAS_Z",
+    "old": 40,
+    "new": 41
+   },
+   {
+    "t_ms": 196765,
+    "param": "GYRO_BIAS_X",
+    "old": 2,
+    "new": 3
+   },
+   {
+    "t_ms": 196765,
+    "param": "GYRO_BIAS_Z",
+    "old": 41,
+    "new": 39
+   },
+   {
+    "t_ms": 198765,
+    "param": "GYRO_BIAS_X",
+    "old": 3,
+    "new": 2
+   },
+   {
+    "t_ms": 198765,
+    "param": "GYRO_BIAS_Z",
+    "old": 39,
+    "new": 41
+   },
+   {
+    "t_ms": 230106,
+    "param": "GYRO_BIAS_X",
+    "old": 0,
+    "new": 2
+   },
+   {
+    "t_ms": 230107,
+    "param": "GYRO_BIAS_Y",
+    "old": 0,
+    "new": 77
+   },
+   {
+    "t_ms": 230107,
+    "param": "GYRO_BIAS_Z",
+    "old": 0,
+    "new": 40
+   },
+   {
+    "t_ms": 358506,
+    "param": "GYRO_BIAS_X",
+    "old": 2,
+    "new": 0
+   },
+   {
+    "t_ms": 358506,
+    "param": "GYRO_BIAS_Y",
+    "old": 77,
+    "new": 78
+   },
+   {
+    "t_ms": 358507,
+    "param": "GYRO_BIAS_Z",
+    "old": 40,
+    "new": 45
+   },
+   {
+    "t_ms": 362806,
+    "param": "GYRO_BIAS_X",
+    "old": 0,
+    "new": 4
+   },
+   {
+    "t_ms": 362806,
+    "param": "GYRO_BIAS_Y",
+    "old": 78,
+    "new": 77
+   },
+   {
+    "t_ms": 362807,
+    "param": "GYRO_BIAS_Z",
+    "old": 45,
+    "new": 40
+   },
+   {
+    "t_ms": 370006,
+    "param": "GYRO_BIAS_X",
+    "old": 4,
+    "new": 2
+   },
+   {
+    "t_ms": 370006,
+    "param": "GYRO_BIAS_Z",
+    "old": 40,
+    "new": 41
+   },
+   {
+    "t_ms": 409874,
+    "param": "LAUNCH_ACC_MG",
+    "old": 2500,
+    "new": 1500
+   },
+   {
+    "t_ms": 409978,
+    "param": "LAUNCH_HOLD_MS",
+    "old": 50,
+    "new": 20
+   },
+   {
+    "t_ms": 410088,
+    "param": "BURNOUT_ACC_MG",
+    "old": 500,
+    "new": -2000
+   },
+   {
+    "t_ms": 410201,
+    "param": "BURNOUT_HOLD_MS",
+    "old": 100,
+    "new": 20
+   },
+   {
+    "t_ms": 410300,
+    "param": "APOGEE_LOCKOUT_MS",
+    "old": 2000,
+    "new": 0
+   },
+   {
+    "t_ms": 410404,
+    "param": "APOGEE_DROP_CM",
+    "old": 100,
+    "new": 10
+   },
+   {
+    "t_ms": 410507,
+    "param": "APOGEE_HOLD_MS",
+    "old": 100,
+    "new": 0
+   },
+   {
+    "t_ms": 410622,
+    "param": "DESCENT_CONFIRM_CM",
+    "old": 300,
+    "new": 50
+   },
+   {
+    "t_ms": 410730,
+    "param": "CHUTE_SPEED_CMS",
+    "old": 1500,
+    "new": 100
+   },
+   {
+    "t_ms": 410837,
+    "param": "CHUTE_HYST_CMS",
+    "old": 200,
+    "new": 0
+   },
+   {
+    "t_ms": 411003,
+    "param": "LANDED_ALT_CM",
+    "old": 200,
+    "new": 20
+   },
+   {
+    "t_ms": 411112,
+    "param": "LANDED_ACC_TOL_MG",
+    "old": 150,
+    "new": 20
+   },
+   {
+    "t_ms": 411223,
+    "param": "LANDED_HOLD_MS",
+    "old": 5000,
+    "new": 500
+   },
+   {
+    "t_ms": 411329,
+    "param": "RECOVERED_ACC_MG",
+    "old": 300,
+    "new": 50
+   },
+   {
+    "t_ms": 411430,
+    "param": "STILL_ACC_TOL_MG",
+    "old": 30,
+    "new": 5
+   },
+   {
+    "t_ms": 411536,
+    "param": "PYRO_FIRE_MS",
+    "old": 1000,
+    "new": 100
+   },
+   {
+    "t_ms": 411655,
+    "param": "BACKUP_TIMER_ENABLE",
+    "old": 1,
+    "new": 0
+   },
+   {
+    "t_ms": 411830,
+    "param": "BACKUP_DELAY_MS",
+    "old": 1000,
+    "new": 0
+   }
+  ]
+ },
+ "states": [
+  {
+   "t_ms": 64,
+   "state": "STANDBY",
+   "end_ms": 436206,
+   "zh": "待發"
+  },
+  {
+   "t_ms": 436206,
+   "state": "ARMED",
+   "end_ms": 465536,
+   "zh": "待射"
+  },
+  {
+   "t_ms": 465536,
+   "state": "BOOST",
+   "end_ms": 506916,
+   "zh": "動力飛行"
+  },
+  {
+   "t_ms": 506916,
+   "state": "COAST",
+   "end_ms": 506927,
+   "zh": "慣性爬升"
+  },
+  {
+   "t_ms": 506927,
+   "state": "APOGEE",
+   "end_ms": 506932,
+   "zh": "頂點"
+  },
+  {
+   "t_ms": 506932,
+   "state": "DESCENT_FREEFALL",
+   "end_ms": 507047,
+   "zh": "下降：自由落體"
+  },
+  {
+   "t_ms": 507047,
+   "state": "DESCENT_CHUTE",
+   "end_ms": 507167,
+   "zh": "下降：開傘"
+  },
+  {
+   "t_ms": 507167,
+   "state": "DESCENT_FREEFALL",
+   "end_ms": 507307,
+   "zh": "下降：自由落體"
+  },
+  {
+   "t_ms": 507307,
+   "state": "DESCENT_CHUTE",
+   "end_ms": 507407,
+   "zh": "下降：開傘"
+  },
+  {
+   "t_ms": 507407,
+   "state": "DESCENT_FREEFALL",
+   "end_ms": 507427,
+   "zh": "下降：自由落體"
+  },
+  {
+   "t_ms": 507427,
+   "state": "DESCENT_CHUTE",
+   "end_ms": 508107,
+   "zh": "下降：開傘"
+  },
+  {
+   "t_ms": 508107,
+   "state": "DESCENT_FREEFALL",
+   "end_ms": 508127,
+   "zh": "下降：自由落體"
+  },
+  {
+   "t_ms": 508127,
+   "state": "DESCENT_CHUTE",
+   "end_ms": 508987,
+   "zh": "下降：開傘"
+  },
+  {
+   "t_ms": 508987,
+   "state": "DESCENT_FREEFALL",
+   "end_ms": 509107,
+   "zh": "下降：自由落體"
+  },
+  {
+   "t_ms": 509107,
+   "state": "DESCENT_CHUTE",
+   "end_ms": 509227,
+   "zh": "下降：開傘"
+  },
+  {
+   "t_ms": 509227,
+   "state": "DESCENT_FREEFALL",
+   "end_ms": 509307,
+   "zh": "下降：自由落體"
+  },
+  {
+   "t_ms": 509307,
+   "state": "DESCENT_CHUTE",
+   "end_ms": 509427,
+   "zh": "下降：開傘"
+  },
+  {
+   "t_ms": 509427,
+   "state": "DESCENT_FREEFALL",
+   "end_ms": 509607,
+   "zh": "下降：自由落體"
+  },
+  {
+   "t_ms": 509607,
+   "state": "DESCENT_CHUTE",
+   "end_ms": 509647,
+   "zh": "下降：開傘"
+  },
+  {
+   "t_ms": 509647,
+   "state": "DESCENT_FREEFALL",
+   "end_ms": 509767,
+   "zh": "下降：自由落體"
+  },
+  {
+   "t_ms": 509767,
+   "state": "DESCENT_CHUTE",
+   "end_ms": 511387,
+   "zh": "下降：開傘"
+  },
+  {
+   "t_ms": 511387,
+   "state": "DESCENT_FREEFALL",
+   "end_ms": 511407,
+   "zh": "下降：自由落體"
+  },
+  {
+   "t_ms": 511407,
+   "state": "DESCENT_CHUTE",
+   "end_ms": 511707,
+   "zh": "下降：開傘"
+  },
+  {
+   "t_ms": 511707,
+   "state": "DESCENT_FREEFALL",
+   "end_ms": 511716,
+   "zh": "下降：自由落體"
+  },
+  {
+   "t_ms": 511716,
+   "state": "DESCENT_CHUTE",
+   "end_ms": 512027,
+   "zh": "下降：開傘"
+  },
+  {
+   "t_ms": 512027,
+   "state": "DESCENT_FREEFALL",
+   "end_ms": 512167,
+   "zh": "下降：自由落體"
+  },
+  {
+   "t_ms": 512167,
+   "state": "DESCENT_CHUTE",
+   "end_ms": 512381,
+   "zh": "下降：開傘"
+  },
+  {
+   "t_ms": 512381,
+   "state": "DESCENT_FREEFALL",
+   "end_ms": 512387,
+   "zh": "下降：自由落體"
+  },
+  {
+   "t_ms": 512387,
+   "state": "DESCENT_CHUTE",
+   "end_ms": 513247,
+   "zh": "下降：開傘"
+  },
+  {
+   "t_ms": 513247,
+   "state": "DESCENT_FREEFALL",
+   "end_ms": 513367,
+   "zh": "下降：自由落體"
+  },
+  {
+   "t_ms": 513367,
+   "state": "DESCENT_CHUTE",
+   "end_ms": 513387,
+   "zh": "下降：開傘"
+  },
+  {
+   "t_ms": 513387,
+   "state": "DESCENT_FREEFALL",
+   "end_ms": 513407,
+   "zh": "下降：自由落體"
+  },
+  {
+   "t_ms": 513407,
+   "state": "DESCENT_CHUTE",
+   "end_ms": 513747,
+   "zh": "下降：開傘"
+  },
+  {
+   "t_ms": 513747,
+   "state": "DESCENT_FREEFALL",
+   "end_ms": 513867,
+   "zh": "下降：自由落體"
+  },
+  {
+   "t_ms": 513867,
+   "state": "DESCENT_CHUTE",
+   "end_ms": 514107,
+   "zh": "下降：開傘"
+  },
+  {
+   "t_ms": 514107,
+   "state": "DESCENT_FREEFALL",
+   "end_ms": 514227,
+   "zh": "下降：自由落體"
+  },
+  {
+   "t_ms": 514227,
+   "state": "DESCENT_CHUTE",
+   "end_ms": 514527,
+   "zh": "下降：開傘"
+  },
+  {
+   "t_ms": 514527,
+   "state": "DESCENT_FREEFALL",
+   "end_ms": 514727,
+   "zh": "下降：自由落體"
+  },
+  {
+   "t_ms": 514727,
+   "state": "DESCENT_CHUTE",
+   "end_ms": 514867,
+   "zh": "下降：開傘"
+  },
+  {
+   "t_ms": 514867,
+   "state": "DESCENT_FREEFALL",
+   "end_ms": 514927,
+   "zh": "下降：自由落體"
+  },
+  {
+   "t_ms": 514927,
+   "state": "DESCENT_CHUTE",
+   "end_ms": 514947,
+   "zh": "下降：開傘"
+  },
+  {
+   "t_ms": 514947,
+   "state": "DESCENT_FREEFALL",
+   "end_ms": 515067,
+   "zh": "下降：自由落體"
+  },
+  {
+   "t_ms": 515067,
+   "state": "DESCENT_CHUTE",
+   "end_ms": 515571,
+   "zh": "下降：開傘"
+  },
+  {
+   "t_ms": 515571,
+   "state": "LANDED",
+   "end_ms": 524572,
+   "zh": "落地"
+  },
+  {
+   "t_ms": 524572,
+   "state": "RECOVERED",
+   "end_ms": 542171,
+   "zh": "已回收"
+  },
+  {
+   "t_ms": 542171,
+   "state": "COMPLETE",
+   "end_ms": 542518,
+   "zh": "任務結束"
+  }
+ ],
+ "events": [
+  {
+   "t_ms": 1,
+   "code": 12,
+   "value": 0,
+   "name": "MISSION_START",
+   "zh": "任務開始",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 64,
+   "code": 2,
+   "value": 1,
+   "name": "STATE_CHANGE",
+   "zh": "狀態改變：待發",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 47466,
+   "code": 10,
+   "value": 43071490,
+   "name": "GYRO_BIAS",
+   "zh": "陀螺儀零點更新 x=2 y=78 z=41 LSB",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 54066,
+   "code": 10,
+   "value": 42021888,
+   "name": "GYRO_BIAS",
+   "zh": "陀螺儀零點更新 x=0 y=77 z=40 LSB",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 56065,
+   "code": 10,
+   "value": 42021891,
+   "name": "GYRO_BIAS",
+   "zh": "陀螺儀零點更新 x=3 y=77 z=40 LSB",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 80165,
+   "code": 4,
+   "value": 9221,
+   "name": "NOT_STILL",
+   "zh": "校準時未靜止",
+   "severity": "ADVISORY",
+   "domain": "SENSOR"
+  },
+  {
+   "t_ms": 82165,
+   "code": 4,
+   "value": 9221,
+   "name": "NOT_STILL",
+   "zh": "校準時未靜止",
+   "severity": "ADVISORY",
+   "domain": "SENSOR"
+  },
+  {
+   "t_ms": 87465,
+   "code": 4,
+   "value": 9221,
+   "name": "NOT_STILL",
+   "zh": "校準時未靜止",
+   "severity": "ADVISORY",
+   "domain": "SENSOR"
+  },
+  {
+   "t_ms": 93365,
+   "code": 4,
+   "value": 9221,
+   "name": "NOT_STILL",
+   "zh": "校準時未靜止",
+   "severity": "ADVISORY",
+   "domain": "SENSOR"
+  },
+  {
+   "t_ms": 95565,
+   "code": 4,
+   "value": 9221,
+   "name": "NOT_STILL",
+   "zh": "校準時未靜止",
+   "severity": "ADVISORY",
+   "domain": "SENSOR"
+  },
+  {
+   "t_ms": 99065,
+   "code": 4,
+   "value": 9221,
+   "name": "NOT_STILL",
+   "zh": "校準時未靜止",
+   "severity": "ADVISORY",
+   "domain": "SENSOR"
+  },
+  {
+   "t_ms": 101365,
+   "code": 4,
+   "value": 9221,
+   "name": "NOT_STILL",
+   "zh": "校準時未靜止",
+   "severity": "ADVISORY",
+   "domain": "SENSOR"
+  },
+  {
+   "t_ms": 105065,
+   "code": 4,
+   "value": 9221,
+   "name": "NOT_STILL",
+   "zh": "校準時未靜止",
+   "severity": "ADVISORY",
+   "domain": "SENSOR"
+  },
+  {
+   "t_ms": 107965,
+   "code": 4,
+   "value": 9221,
+   "name": "NOT_STILL",
+   "zh": "校準時未靜止",
+   "severity": "ADVISORY",
+   "domain": "SENSOR"
+  },
+  {
+   "t_ms": 110765,
+   "code": 4,
+   "value": 9221,
+   "name": "NOT_STILL",
+   "zh": "校準時未靜止",
+   "severity": "ADVISORY",
+   "domain": "SENSOR"
+  },
+  {
+   "t_ms": 141165,
+   "code": 4,
+   "value": 9221,
+   "name": "NOT_STILL",
+   "zh": "校準時未靜止",
+   "severity": "ADVISORY",
+   "domain": "SENSOR"
+  },
+  {
+   "t_ms": 144165,
+   "code": 4,
+   "value": 9221,
+   "name": "NOT_STILL",
+   "zh": "校準時未靜止",
+   "severity": "ADVISORY",
+   "domain": "SENSOR"
+  },
+  {
+   "t_ms": 188166,
+   "code": 10,
+   "value": 45169663,
+   "name": "GYRO_BIAS",
+   "zh": "陀螺儀零點更新 x=-1 y=78 z=43 LSB",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 190166,
+   "code": 10,
+   "value": 42021888,
+   "name": "GYRO_BIAS",
+   "zh": "陀螺儀零點更新 x=0 y=77 z=40 LSB",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 192165,
+   "code": 10,
+   "value": 43070466,
+   "name": "GYRO_BIAS",
+   "zh": "陀螺儀零點更新 x=2 y=77 z=41 LSB",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 196765,
+   "code": 10,
+   "value": 40973315,
+   "name": "GYRO_BIAS",
+   "zh": "陀螺儀零點更新 x=3 y=77 z=39 LSB",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 198765,
+   "code": 10,
+   "value": 43070466,
+   "name": "GYRO_BIAS",
+   "zh": "陀螺儀零點更新 x=2 y=77 z=41 LSB",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 219405,
+   "code": 1,
+   "value": 6,
+   "name": "BOOT",
+   "zh": "開機",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 222577,
+   "code": 22,
+   "value": 1,
+   "name": "WIFI",
+   "zh": "WiFi 開關",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 224659,
+   "code": 17,
+   "value": 2,
+   "name": "MCC_CLAIM",
+   "zh": "MCC 身分取得",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 224694,
+   "code": 3,
+   "value": 2,
+   "name": "LINK_CHANGE",
+   "zh": "連線改變：無線",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 224698,
+   "code": 17,
+   "value": 2,
+   "name": "MCC_CLAIM",
+   "zh": "MCC 身分取得",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 230107,
+   "code": 10,
+   "value": 42021890,
+   "name": "GYRO_BIAS",
+   "zh": "陀螺儀零點更新 x=2 y=77 z=40 LSB",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 243206,
+   "code": 4,
+   "value": 9221,
+   "name": "NOT_STILL",
+   "zh": "校準時未靜止",
+   "severity": "ADVISORY",
+   "domain": "SENSOR"
+  },
+  {
+   "t_ms": 255506,
+   "code": 4,
+   "value": 9221,
+   "name": "NOT_STILL",
+   "zh": "校準時未靜止",
+   "severity": "ADVISORY",
+   "domain": "SENSOR"
+  },
+  {
+   "t_ms": 259306,
+   "code": 4,
+   "value": 9221,
+   "name": "NOT_STILL",
+   "zh": "校準時未靜止",
+   "severity": "ADVISORY",
+   "domain": "SENSOR"
+  },
+  {
+   "t_ms": 260806,
+   "code": 4,
+   "value": 9221,
+   "name": "NOT_STILL",
+   "zh": "校準時未靜止",
+   "severity": "ADVISORY",
+   "domain": "SENSOR"
+  },
+  {
+   "t_ms": 262006,
+   "code": 4,
+   "value": 9221,
+   "name": "NOT_STILL",
+   "zh": "校準時未靜止",
+   "severity": "ADVISORY",
+   "domain": "SENSOR"
+  },
+  {
+   "t_ms": 263106,
+   "code": 4,
+   "value": 9221,
+   "name": "NOT_STILL",
+   "zh": "校準時未靜止",
+   "severity": "ADVISORY",
+   "domain": "SENSOR"
+  },
+  {
+   "t_ms": 264206,
+   "code": 4,
+   "value": 9221,
+   "name": "NOT_STILL",
+   "zh": "校準時未靜止",
+   "severity": "ADVISORY",
+   "domain": "SENSOR"
+  },
+  {
+   "t_ms": 274106,
+   "code": 4,
+   "value": 9221,
+   "name": "NOT_STILL",
+   "zh": "校準時未靜止",
+   "severity": "ADVISORY",
+   "domain": "SENSOR"
+  },
+  {
+   "t_ms": 276906,
+   "code": 4,
+   "value": 9221,
+   "name": "NOT_STILL",
+   "zh": "校準時未靜止",
+   "severity": "ADVISORY",
+   "domain": "SENSOR"
+  },
+  {
+   "t_ms": 289806,
+   "code": 4,
+   "value": 9221,
+   "name": "NOT_STILL",
+   "zh": "校準時未靜止",
+   "severity": "ADVISORY",
+   "domain": "SENSOR"
+  },
+  {
+   "t_ms": 292206,
+   "code": 4,
+   "value": 9221,
+   "name": "NOT_STILL",
+   "zh": "校準時未靜止",
+   "severity": "ADVISORY",
+   "domain": "SENSOR"
+  },
+  {
+   "t_ms": 294006,
+   "code": 4,
+   "value": 9221,
+   "name": "NOT_STILL",
+   "zh": "校準時未靜止",
+   "severity": "ADVISORY",
+   "domain": "SENSOR"
+  },
+  {
+   "t_ms": 304006,
+   "code": 4,
+   "value": 9221,
+   "name": "NOT_STILL",
+   "zh": "校準時未靜止",
+   "severity": "ADVISORY",
+   "domain": "SENSOR"
+  },
+  {
+   "t_ms": 314006,
+   "code": 4,
+   "value": 9221,
+   "name": "NOT_STILL",
+   "zh": "校準時未靜止",
+   "severity": "ADVISORY",
+   "domain": "SENSOR"
+  },
+  {
+   "t_ms": 322606,
+   "code": 4,
+   "value": 9221,
+   "name": "NOT_STILL",
+   "zh": "校準時未靜止",
+   "severity": "ADVISORY",
+   "domain": "SENSOR"
+  },
+  {
+   "t_ms": 328906,
+   "code": 4,
+   "value": 9221,
+   "name": "NOT_STILL",
+   "zh": "校準時未靜止",
+   "severity": "ADVISORY",
+   "domain": "SENSOR"
+  },
+  {
+   "t_ms": 333506,
+   "code": 4,
+   "value": 9221,
+   "name": "NOT_STILL",
+   "zh": "校準時未靜止",
+   "severity": "ADVISORY",
+   "domain": "SENSOR"
+  },
+  {
+   "t_ms": 358507,
+   "code": 10,
+   "value": 47265792,
+   "name": "GYRO_BIAS",
+   "zh": "陀螺儀零點更新 x=0 y=78 z=45 LSB",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 362807,
+   "code": 10,
+   "value": 42021892,
+   "name": "GYRO_BIAS",
+   "zh": "陀螺儀零點更新 x=4 y=77 z=40 LSB",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 370007,
+   "code": 10,
+   "value": 43070466,
+   "name": "GYRO_BIAS",
+   "zh": "陀螺儀零點更新 x=2 y=77 z=41 LSB",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 436206,
+   "code": 2,
+   "value": 2,
+   "name": "STATE_CHANGE",
+   "zh": "狀態改變：待射",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 436206,
+   "code": 9,
+   "value": 101507,
+   "name": "GROUND_ZERO",
+   "zh": "地面歸零 101507",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 436206,
+   "code": 4,
+   "value": 22530,
+   "name": "LIFTOFF_PIN_IN",
+   "zh": "待射但離架插銷已拔出",
+   "severity": "CAUTION",
+   "domain": "PYRO"
+  },
+  {
+   "t_ms": 465536,
+   "code": 2,
+   "value": 3,
+   "name": "STATE_CHANGE",
+   "zh": "狀態改變：動力飛行",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 506916,
+   "code": 2,
+   "value": 4,
+   "name": "STATE_CHANGE",
+   "zh": "狀態改變：慣性爬升",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 506927,
+   "code": 2,
+   "value": 5,
+   "name": "STATE_CHANGE",
+   "zh": "狀態改變：頂點",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 506927,
+   "code": 19,
+   "value": 269,
+   "name": "APOGEE_ALT",
+   "zh": "最高高度 2.7 m",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 506931,
+   "code": 6,
+   "value": 2,
+   "name": "RECOVERY_WOULD_FIRE",
+   "zh": "應點火未點火（RECOVERY_ENABLE 關閉）",
+   "severity": "CAUTION",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 506932,
+   "code": 2,
+   "value": 6,
+   "name": "STATE_CHANGE",
+   "zh": "狀態改變：下降：自由落體",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 507047,
+   "code": 2,
+   "value": 7,
+   "name": "STATE_CHANGE",
+   "zh": "狀態改變：下降：開傘",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 507167,
+   "code": 2,
+   "value": 6,
+   "name": "STATE_CHANGE",
+   "zh": "狀態改變：下降：自由落體",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 507307,
+   "code": 2,
+   "value": 7,
+   "name": "STATE_CHANGE",
+   "zh": "狀態改變：下降：開傘",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 507407,
+   "code": 2,
+   "value": 6,
+   "name": "STATE_CHANGE",
+   "zh": "狀態改變：下降：自由落體",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 507427,
+   "code": 2,
+   "value": 7,
+   "name": "STATE_CHANGE",
+   "zh": "狀態改變：下降：開傘",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 508107,
+   "code": 2,
+   "value": 6,
+   "name": "STATE_CHANGE",
+   "zh": "狀態改變：下降：自由落體",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 508127,
+   "code": 2,
+   "value": 7,
+   "name": "STATE_CHANGE",
+   "zh": "狀態改變：下降：開傘",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 508987,
+   "code": 2,
+   "value": 6,
+   "name": "STATE_CHANGE",
+   "zh": "狀態改變：下降：自由落體",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 509107,
+   "code": 2,
+   "value": 7,
+   "name": "STATE_CHANGE",
+   "zh": "狀態改變：下降：開傘",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 509227,
+   "code": 2,
+   "value": 6,
+   "name": "STATE_CHANGE",
+   "zh": "狀態改變：下降：自由落體",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 509307,
+   "code": 2,
+   "value": 7,
+   "name": "STATE_CHANGE",
+   "zh": "狀態改變：下降：開傘",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 509427,
+   "code": 2,
+   "value": 6,
+   "name": "STATE_CHANGE",
+   "zh": "狀態改變：下降：自由落體",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 509607,
+   "code": 2,
+   "value": 7,
+   "name": "STATE_CHANGE",
+   "zh": "狀態改變：下降：開傘",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 509647,
+   "code": 2,
+   "value": 6,
+   "name": "STATE_CHANGE",
+   "zh": "狀態改變：下降：自由落體",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 509767,
+   "code": 2,
+   "value": 7,
+   "name": "STATE_CHANGE",
+   "zh": "狀態改變：下降：開傘",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 511387,
+   "code": 2,
+   "value": 6,
+   "name": "STATE_CHANGE",
+   "zh": "狀態改變：下降：自由落體",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 511407,
+   "code": 2,
+   "value": 7,
+   "name": "STATE_CHANGE",
+   "zh": "狀態改變：下降：開傘",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 511707,
+   "code": 2,
+   "value": 6,
+   "name": "STATE_CHANGE",
+   "zh": "狀態改變：下降：自由落體",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 511716,
+   "code": 2,
+   "value": 7,
+   "name": "STATE_CHANGE",
+   "zh": "狀態改變：下降：開傘",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 512027,
+   "code": 2,
+   "value": 6,
+   "name": "STATE_CHANGE",
+   "zh": "狀態改變：下降：自由落體",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 512167,
+   "code": 2,
+   "value": 7,
+   "name": "STATE_CHANGE",
+   "zh": "狀態改變：下降：開傘",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 512381,
+   "code": 2,
+   "value": 6,
+   "name": "STATE_CHANGE",
+   "zh": "狀態改變：下降：自由落體",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 512387,
+   "code": 2,
+   "value": 7,
+   "name": "STATE_CHANGE",
+   "zh": "狀態改變：下降：開傘",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 513247,
+   "code": 2,
+   "value": 6,
+   "name": "STATE_CHANGE",
+   "zh": "狀態改變：下降：自由落體",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 513367,
+   "code": 2,
+   "value": 7,
+   "name": "STATE_CHANGE",
+   "zh": "狀態改變：下降：開傘",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 513387,
+   "code": 2,
+   "value": 6,
+   "name": "STATE_CHANGE",
+   "zh": "狀態改變：下降：自由落體",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 513407,
+   "code": 2,
+   "value": 7,
+   "name": "STATE_CHANGE",
+   "zh": "狀態改變：下降：開傘",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 513747,
+   "code": 2,
+   "value": 6,
+   "name": "STATE_CHANGE",
+   "zh": "狀態改變：下降：自由落體",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 513867,
+   "code": 2,
+   "value": 7,
+   "name": "STATE_CHANGE",
+   "zh": "狀態改變：下降：開傘",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 514107,
+   "code": 2,
+   "value": 6,
+   "name": "STATE_CHANGE",
+   "zh": "狀態改變：下降：自由落體",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 514227,
+   "code": 2,
+   "value": 7,
+   "name": "STATE_CHANGE",
+   "zh": "狀態改變：下降：開傘",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 514527,
+   "code": 2,
+   "value": 6,
+   "name": "STATE_CHANGE",
+   "zh": "狀態改變：下降：自由落體",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 514727,
+   "code": 2,
+   "value": 7,
+   "name": "STATE_CHANGE",
+   "zh": "狀態改變：下降：開傘",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 514867,
+   "code": 2,
+   "value": 6,
+   "name": "STATE_CHANGE",
+   "zh": "狀態改變：下降：自由落體",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 514927,
+   "code": 2,
+   "value": 7,
+   "name": "STATE_CHANGE",
+   "zh": "狀態改變：下降：開傘",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 514947,
+   "code": 2,
+   "value": 6,
+   "name": "STATE_CHANGE",
+   "zh": "狀態改變：下降：自由落體",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 515067,
+   "code": 2,
+   "value": 7,
+   "name": "STATE_CHANGE",
+   "zh": "狀態改變：下降：開傘",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 515571,
+   "code": 2,
+   "value": 8,
+   "name": "STATE_CHANGE",
+   "zh": "狀態改變：落地",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 524572,
+   "code": 2,
+   "value": 9,
+   "name": "STATE_CHANGE",
+   "zh": "狀態改變：已回收",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 542171,
+   "code": 2,
+   "value": 10,
+   "name": "STATE_CHANGE",
+   "zh": "狀態改變：任務結束",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 542518,
+   "code": 13,
+   "value": 7,
+   "name": "MISSION_END",
+   "zh": "任務結束（檢查全部通過）",
+   "severity": "INFO",
+   "domain": "EVENT"
+  }
+ ],
+ "boots": [
+  {
+   "t_ms": 219405,
+   "reason": 6,
+   "pc_unix_ms": 1797088723548,
+   "off_s": 5.4
+  }
+ ],
+ "time_syncs": [
+  {
+   "t_ms": 0,
+   "unix_ms": 1797088498782
+  },
+  {
+   "t_ms": 224659,
+   "unix_ms": 1797088728802
+  }
+ ],
+ "time_segments": [
+  {
+   "from_ms": 0,
+   "offset_ms": 1797088498782
+  },
+  {
+   "from_ms": 219405,
+   "offset_ms": 1797088504143
+  }
+ ],
+ "summary": {
+  "duration_s": 542.5,
+  "apogee_m": -12.87,
+  "max_acc_g": 16.241,
+  "max_alt_m": 1.13,
+  "max_vel_ms": 48.14,
+  "boost_t_ms": 465536,
+  "pyro": {
+   "name": "RECOVERY_WOULD_FIRE",
+   "value": 2
+  }
+ },
+ "exported": "2026-12-12T23:25:50+08:00"
+}

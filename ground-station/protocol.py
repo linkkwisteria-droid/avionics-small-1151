@@ -1,4 +1,4 @@
-"""由 firmware/avionics/protocol_gen.py 從 protocol.yaml 產生，勿手動修改。"""
+"""由 firmware/protocol_gen.py 從 protocol.yaml 產生，勿手動修改。"""
 PROTOCOL = {'version': 8,
  'sync': 165,
  'sensors': {'imu': {'afs_sel': 3,

@@ -5,7 +5,7 @@
 
 **Notes**
 - 電腦需求：Windows / macOS / Linux，Python 3.8 以上，任何現代瀏覽器。套件：`pip install pyserial`（連線航電）；OpenRocket 比對圖另需 `pip install numpy matplotlib`。前端不用網路（發射場可能沒有網路），只有「天氣」會連 Open-Meteo。
-- `protocol.py` 由 [firmware/avionics/protocol_gen.py](../firmware/avionics/protocol_gen.py) 產生，**勿手動修改**；`protocol.yaml` 改過就在 `firmware/avionics/` 執行 `python protocol_gen.py`。
+- `protocol.py` 由 [firmware/protocol_gen.py](../firmware/protocol_gen.py) 產生，**勿手動修改**；`protocol.yaml` 改過就在 `firmware/` 執行 `python protocol_gen.py`。
 - 狀態以航電為準：地面站關掉重開、重新連線後，航電會重送 `HEADER` → `PARAM_DUMP` → `STATUS`，畫面就會恢復。
 - 正式數據是結束任務後下載的 `data/<類別>/<任務編號>/`；`logs/` 只是收到的原始 record 備份（不進 git）。
 - 設計見 [docs/design/](../docs/design/README.md)：05（飛行控制室）、06（任務檔案室與回放）、08（終端機指令）。
@@ -36,6 +36,7 @@ ground-station
 ├─export.py         # 任務檔 .bin → CSV＋JSON（也可單獨執行）
 ├─openrocket.py     # OpenRocket 匯出 CSV → 感測器層級 CSV＋比對圖（也可單獨執行）
 ├─sensor_csv.py     # 感測器層級 CSV 讀寫
+├─paramfile.py      # 參數檔 params/<名稱>.params.json：匯出、列出、匯入規則（03 §3.3）
 ├─codec.py          # record 編碼 / 解碼、CRC16、密碼雜湊、單位換算（全部查 protocol.py）
 ├─ws.py             # 最小的 WebSocket
 ├─protocol.py       # 由 protocol.yaml 產生，勿手動修改
@@ -49,6 +50,7 @@ ground-station
 │  ├─app.js         # FCR：狀態、儀表、圖表、警報、任務（建立、結束、存檔）、連線、密碼
 │  ├─console.js     # FCR 控制台：指示燈、數字顯示、透視桌面、直接控制按鈕
 │  ├─screen.js      # FCR 大螢幕各區塊的詳細視窗
+│  ├─sound.js       # 操作音效與警報聲（WebAudio 合成）
 │  ├─rocket3d.js    # 姿態估算、3D 火箭（加速度 / 速度箭頭）、姿態球（回放共用）
 │  ├─system.js      # 參數視窗內的工具：測試點火、SD 清單、校準精靈
 │  └─term.js        # 終端機：指令表、輸入輔助、模糊比對
@@ -57,6 +59,8 @@ ground-station
 ```
 
 ## 2. 使用方式
+![飛行控制室](../docs/images/ground-station/fcr-flight.png)
+
 ```powershell
 pip install pyserial numpy matplotlib
 ```
@@ -87,9 +91,11 @@ python ground-station/start.py
 - 警報：`CAUTION` / `WARNING` 時「警報確認」按鈕閃爍、環境光變色、發出提示音或警報聲（沒有靜音），按「警報確認」停止。
 - 天氣與 `QNH`：開啟飛行控制室就抓天氣（每 10 分鐘，失敗每分鐘重試），`ARMED` 前自動寫入 `QNH`；手動改 `QNH` 後不再自動覆蓋（校準系統 →「改回自動」）。HIL / SIL 任務不抓天氣。
 - 高度一律是海拔（`QNH` 換算）。
-- **HIL**：航電接 serial，建立 HIL 任務並選模擬，地面站立刻開始注入；照常 ARM，`ARMED` 後倒數 3 s 播放飛行段。HIL 點火只看 `RECOVERY_ENABLE`（不看實體插銷）：桌上測試保持關閉，要測輸出時用燈泡或電阻代替 e-match。
+- **HIL**：航電接 serial，建立 HIL 任務並選模擬，地面站立刻開始注入；照常 ARM，`ARMED` 後倒數 3 s 播放飛行段。HIL 點火只看 `RECOVERY_ENABLE`（不看實體插銷）：桌上測試保持關閉，要測輸出時接一顆真的 e-match，放在安全處、不裝進傘艙。
 - **SIL**：不接航電也能練習整個流程：建立 SIL 任務 → ARM → 等飛行結束 → END → 存檔 → 回放。
 - **OpenRocket 模擬**：任務檔案室 → OpenRocket 模擬 → 比對圖（自動轉換）。匯出格式不對時會跳出匯出教學；匯出方式也見 [simulation/README.md](../simulation/README.md)。
+
+![任務檔案室](../docs/images/ground-station/archive-list.png)
 
 ## 3. 架構
 ```text
@@ -100,7 +106,7 @@ ESP32 ─serial / WiFi WS─► mcc.py ─JSON over WS (/ws)─► 瀏覽器（w
                            └ archive.py / export.py / openrocket.py：任務檔案室與回放的 /api
 ```
 - **解碼只寫一次**：全部在 Python（`codec.py`），瀏覽器只收 JSON；名稱、範圍、單位都從 `/protocol.json`（= `protocol.py`）查表，沒有另寫對照表。
-- **單位換算**（`codec.Units`）：加速度扣偏移乘比例、陀螺儀扣零點、軸向依 `IMU_AXIS_UP`、高度用 `QNH` 的標準大氣公式（海拔）。速度與攻角由瀏覽器端 `rocket3d.js` 估算（只供參考）。
+- **單位換算**（`codec.Units`）：加速度扣偏移乘比例、陀螺儀扣零點、軸向依 `IMU_AXIS_UP`、高度用 `QNH` 的標準大氣公式（海拔）。姿態（傾角）由瀏覽器端 `rocket3d.js` 以陀螺儀積分計算。
 - **任務密碼**：地面站送出 UTF-8 字串的 CRC32（zlib）；只防誤觸，不是加密（07 #19）。
 
 ## 4. 命令列工具

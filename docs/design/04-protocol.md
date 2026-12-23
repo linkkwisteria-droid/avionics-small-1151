@@ -1,6 +1,6 @@
 # 04 Protocol & Data Format
 
-> 狀態：草案。正式版本由 `protocol.yaml` 產生，並有版本號（目前 v8）；**韌體與地面站修改格式時必須同時更新版本號**。完整欄位表見產生出來的 [firmware/avionics/protocol.md](../../firmware/avionics/protocol.md)。
+> 狀態：已實作（協定 v8）。正式版本由 `protocol.yaml` 產生，並有版本號（目前 v8）；**韌體與地面站修改格式時必須同時更新版本號**。完整欄位表見產生出來的 [firmware/protocol.md](../../firmware/protocol.md)。
 
 ## 1. 原則
 - **全部 binary**，SD 卡、serial、WiFi 使用**同一種 record 格式**，地面站只需一套解析器。
@@ -23,7 +23,7 @@ CRC16 = CRC-16/CCITT-FALSE，計算範圍 TYPE..PAYLOAD
 - `LEN` 為 u8，payload（含 `t`）最長 255 bytes；`CMD` 的 args 最長 240 bytes。
 
 ## 3. Record 類型（初稿）
-> 正式欄位以 [firmware/avionics/protocol.yaml](../../firmware/avionics/protocol.yaml) 為準；下表為摘要。參數編號為 u8。另有 `PARAM_DUMP`（0x03，參數快照，每筆最多 50 個）與 `TLM`（0x14，WiFi 合併遙測）。
+> 正式欄位以 [firmware/protocol.yaml](../../firmware/protocol.yaml) 為準；下表為摘要。參數編號為 u8。另有 `PARAM_DUMP`（0x03，參數快照，每筆最多 50 個）與 `TLM`（0x14，WiFi 合併遙測）。
 
 | Type | Name | Payload（不含 `t`） | 頻率 |
 | :-: | :--- | :--- | :--- |
@@ -72,7 +72,7 @@ CRC16 = CRC-16/CCITT-FALSE，計算範圍 TYPE..PAYLOAD
 - 結束任務後 NVS 記下 `complete`，重開機仍停在 `COMPLETE`；地面站確認收到（`MISSION_DONE`）後才刪除 SD 上的檔案並清除 NVS 中的檔名，開機沒有檔名就在 `IDLE` 等待。
 - `/missions/history.jsonl`：裝置歷史紀錄，每個完成的任務一行 JSON（名稱、目的、建立時間、大小、CRC32、各狀態時間、最高高度、點火、重開機與錯誤次數、存 NVS 的參數）。任務檔刪除後仍可查這台航電飛過什麼。
 - 任務名稱等中文以 UTF-8 存在 `HEADER` 內，檔名維持純數字，避免 FAT 檔名編碼問題。
-- 寫入：湊滿 512 B（一個磁區）再寫；flush 間隔依狀態（見 [02-fsm.md](02-fsm.md#5-各狀態資源配置預設值-tbd)）。
+- 寫入：湊滿 512 B（一個磁區）再寫；flush 間隔依狀態（見 [02-fsm.md](02-fsm.md#5-各狀態資源配置)）。
 
 ## 5. 時間戳
 - `t` = 任務時間（ms），**以 ESP32 為準**，從進入主迴圈後開始計算。

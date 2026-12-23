@@ -1,31 +1,33 @@
 # 01 Architecture
 
-> 狀態：草案。名詞見 [README](README.md#2-glossary)。
+> 狀態：已實作（協定 v8）。名詞見 [README](README.md#2-glossary)。
 
 ## 1. 軟體分工
 
 | 軟體 | 位置 | 技術 | 職責 |
 | :--- | :--- | :--- | :--- |
-| 正式韌體 | `firmware/avionics/` | Arduino (ESP32 core 3.x+) + FreeRTOS，只用 core 內建函式庫 | 感測、狀態機、點火、SD 記錄、serial / WiFi 通訊 |
-| 協定定義 | `firmware/avionics/protocol.yaml` | YAML + Python 產生器 | 參數、數據、事件、錯誤碼的唯一來源 |
+| 正式韌體 | `firmware/` | Arduino (ESP32 core 3.x+) + FreeRTOS，只用 core 內建函式庫 | 感測、狀態機、點火、SD 記錄、serial / WiFi 通訊 |
+| 協定定義 | `firmware/protocol.yaml` | YAML + Python 產生器 | 參數、數據、事件、錯誤碼的唯一來源 |
 | 地面站 | `ground-station/` | Python 後端 + HTML 前端 | 一個指令開啟大廳：飛行控制室（MCC：連線、任務、即時監控與控制、HIL 注入）、任務檔案室（任務資料管理、回放、OpenRocket 模擬）；SIL 虛擬航電 |
 | 模擬 | `simulation/` | OpenRocket | 每個模擬一個資料夾（`.ork`、推進器、匯出檔、轉換結果、比對圖） |
+| 參數檔 | `params/` | 地面站 | 調好的參數組合 `<名稱>.params.json`（03 §3.3） |
 
 v7（2026-12-12）把原本的 MCC 與 Data Center 合併成一個地面站、刪除 `tools/`（perfboard 編輯器、假航電）：假航電的角色由 SIL（`ground-station/sil.py`，韌體狀態機的 Python 版本）取代。
 v8（2026-12-13）刪除觀眾網頁（`firmware/viewer/`）：發射時由地面站幹部通知指揮官，指揮官再以對講機告訴所有人；WiFi 只服務 MCC。
 
 ## 2. 資料夾規劃
 ```text
-firmware
-├─avionics                      # 正式韌體（Arduino sketch）
-│  ├─avionics.ino               # 主程式，從此開啟（setup 與三個 task）
-│  ├─config.h                   # 腳位、baud、WiFi 等「改了必須重新編譯」的設定
-│  ├─protocol.yaml              # 協定定義（唯一來源）
-│  ├─protocol_gen.py            # 產生器：產出 C header、Markdown、Python（Arduino 不會編譯 .py）
-│  ├─protocol_gen.h / protocol.md  # 由 protocol.yaml 產生，勿手動修改
-│  └─*.h                        # header-only，依功能拆分：core、params、sensors、fsm、pyro、logger、mission、link、wifi_link、indicator
-├─<tutorial-*>                  # 教學用韌體（之後由人撰寫）
-└─README.md
+electronics                     # 電路（KiCad）
+bay                             # 航電艙與鑽孔治具（SolidWorks、STL）
+docs                            # 手冊、設計規格、教學、圖片
+params                          # 參數檔
+firmware                        # 正式韌體（Arduino sketch，資料夾與 .ino 同名）
+├─firmware.ino                  # 主程式，從此開啟（setup 與三個 task）
+├─config.h                      # 腳位、baud、WiFi 等「改了必須重新編譯」的設定
+├─protocol.yaml                 # 協定定義（唯一來源）
+├─protocol_gen.py               # 產生器：產出 C header、Markdown、Python（Arduino 不會編譯 .py）
+├─protocol_gen.h / protocol.md  # 由 protocol.yaml 產生，勿手動修改
+└─*.h                           # header-only，依功能拆分：core、params、sensors、fsm、pyro、logger、mission、link、wifi_link、indicator
 ground-station
 ├─start.py                      # 入口：python ground-station/start.py → 開啟大廳
 ├─mcc.py                        # 飛行控制室後端：自動找航電、心跳、指令、任務建立、結束後下載存檔
@@ -69,8 +71,7 @@ data
  MPU6050 ─I2C┴─►│        │                                    ▲
  (HIL: serial)  │        └─► FSM / pyro         同一種 record 格式
                 │        └─► link task ─┬─ serial ──► MCC (Python) ─WS─► MCC HTML
-                │                       └─ WiFi AP ─┬► MCC（控制；危險指令需密碼）
-                │                                   └► Viewer（瀏覽器，只收）
+                │                       └─ WiFi AP ──► MCC（控制；危險指令需密碼）
                 └────────────────────────────────┘
  結束任務 ─► 地面站下載 SD .bin ─► 檢查 ─► MISSION_DONE ─► data/<類別>/<編號>/（.bin＋CSV＋JSON）─► 回放
  OpenRocket CSV（simulation/）─► 感測器層級數據 ─► HIL 注入 / SIL

@@ -1,5 +1,5 @@
-// 火箭 3D 姿態（05 §4.3）：陀螺儀積分＋加速度計修正傾角（互補濾波），在 canvas 上畫 3D 火箭。飛行控制室與回放共用。
-// 沒有磁力計：方位（繞垂直軸）會漂移，只有傾角可信。
+// 火箭 3D 姿態（05 §4.3）：陀螺儀積分＋加速度計修正傾角（互補濾波；BOOST … APOGEE 不修正），在 canvas 上畫 3D 火箭。飛行控制室與回放共用。
+// 沒有磁力計與 GPS：方位角、水平速度、攻角量不到，不顯示；只有傾角可信。
 // 世界座標 = 發射架上的 IMU 軸向：X = 正面軸（IMU_AXIS_FWD）、Z = 朝上軸（IMU_AXIS_UP）、Y = 朝上 × 正面；
 // 軸名依參數標示（例如朝上 +y、正面 +x、第三軸 −z），開機對齊時把正面軸轉到 +X。
 // 畫面：黑底、三面網格（三個正方向平面），火箭在第一象限中央；預設視角方位角 45°、俯角 15°，可拖曳旋轉、按「預設視角」還原。
@@ -7,7 +7,6 @@
 "use strict";
 const R3D = (() => {
   const AX = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];   // enum axis
-  const G0 = 9.80665;
   const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
   const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
   const norm = (a) => { const n = Math.hypot(...a) || 1; return a.map((x) => x / n); };
@@ -23,10 +22,8 @@ const R3D = (() => {
   };
   const Z = [0, 0, 1];
   let q = null, lastT = null, dirty = true, tilt = null, rate = 0, last = null;
-  // 地面站估算的速度向量（世界座標 m/s）：垂直＝航電的垂直速度；水平＝BOOST、COAST 把加速度轉到世界座標後積分，
-  // 過頂點後（傘下多半只是隨風飄，積分誤差又越來越大）以 3 s 時間常數衰減到 0，在地面歸零
-  let vh = [0, 0], mot = { v: null, speed: null, aoa: null };
-  const flying = () => { const s = stateId(); return s != null && s >= 3 && s <= 7; };   // BOOST … DESCENT
+  // BOOST … APOGEE：加速度計只量得到推力與阻力、量不到重力，大小剛好 1 g 也不代表方向朝上 → 只用陀螺儀積分
+  const ascending = () => { const s = stateId(); return s != null && s >= 3 && s <= 5; };
 
   const axes = () => {
     const up = AX[pv("IMU_AXIS_UP") ?? 2], f0 = AX[pv("IMU_AXIS_FWD") ?? 0];
@@ -37,24 +34,17 @@ const R3D = (() => {
     const a = u.acc_g, g = u.gyro_dps;
     if (!a || !g) return;
     last = u;
-    if (!q || lastT == null || t < lastT) { q = align(a); lastT = t; vh = [0, 0]; dirty = true; return; }
+    if (!q || lastT == null || t < lastT) { q = align(a); lastT = t; dirty = true; return; }
     const dt = Math.min(0.1, (t - lastT) / 1000); lastT = t;
     const w = g.map((x) => x * Math.PI / 180 * dt / 2);
     q = norm(qmul(q, [1, ...w]));
     const an = Math.hypot(...a);
-    if (Math.abs(an - 1) < 0.15) {   // 接近 1 g（靜止或等速）時用重力方向修正傾角
+    if (!ascending() && Math.abs(an - 1) < 0.15) {   // 接近 1 g（靜止或傘下等速）時用重力方向修正傾角
       const e = cross(qrot(q, a.map((x) => x / an)), Z);
       q = norm(qmul([1, ...e.map((x) => x * 0.02)], q));
     }
     tilt = Math.acos(Math.max(-1, Math.min(1, qrot(q, axes().up)[2]))) * 180 / Math.PI;
     rate = Math.hypot(...g);
-    // 速度與攻角
-    if (!flying()) vh = [0, 0];
-    else if (stateId() < 5) { const aw = qrot(q, a); vh = [vh[0] + aw[0] * G0 * dt, vh[1] + aw[1] * G0 * dt]; }
-    else vh = mul(vh, Math.exp(-dt / 3));
-    const v = [vh[0], vh[1], u.vel_ms ?? 0], m = Math.hypot(...v);
-    const U = qrot(q, axes().up);
-    mot = { v, speed: (v[2] < 0 ? -1 : 1) * m, aoa: m < 3 ? null : Math.acos(Math.max(-1, Math.min(1, dot(v, U) / m))) * 180 / Math.PI };
     dirty = true;
   }
 
@@ -68,7 +58,6 @@ const R3D = (() => {
   // 世界軸的名稱與顏色：X、Y、Z 對應到 IMU 的哪一軸（含正負號）
   const SIGNED = ["+x", "−x", "+y", "−y", "+z", "−z"];
   const axisName = (v) => { const i = AX.findIndex((e) => dot(e, v) > 0.9); return i < 0 ? ["?", col("dim")] : [SIGNED[i], XYZ()[i >> 1]]; };
-  const neg = (s) => (s[0] === "+" ? "−" : "+") + s.slice(1);
   const worldAxes = () => { const { up, fwd, side } = axes(); return [axisName(fwd), axisName(side), axisName(up)]; };   // [X, Y, Z]
 
   // 相機（可拖曳）：view = {az, el}（度）；回傳 世界點 → [右, 上, 朝相機] 的函式
@@ -122,7 +111,7 @@ const R3D = (() => {
     const c = $("#rocket3d"); if (c?.clientWidth && c.clientHeight) paint(c);   // 看不見（大小 0）的畫布不畫
     drawBall();
     const info = $("#r3d-info");
-    if (info) info.textContent = tilt == null ? "等待感測器數據" : `傾角 ${fixw(tilt, 1, 5)}°  ·  角速度 ${fixw(rate, 0, 4)} °/s  ·  無磁力計，方位會漂移`;
+    if (info) info.textContent = tilt == null ? "等待感測器數據" : `傾角 ${fixw(tilt, 1, 5)}°  ·  角速度 ${fixw(rate, 0, 4)} °/s`;
   }
   function arrowHead(g, A, B, size) {   // 在 B 畫箭頭（A → B）
     const dx = B[0] - A[0], dy = B[1] - A[1], d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d;
@@ -143,7 +132,7 @@ const R3D = (() => {
     g.save(); g.beginPath(); g.rect(X0, 0, W3, h); g.clip();
     const cam = camOf(VIEW3, C), persp = (p) => { const [x, y, d] = cam(p), f = DIST / (DIST - d); return [x * f, y * f, d]; };
     const xs = [-1, 1], ys = [-1, 1];   // 以箱子的外接球決定比例（旋轉時大小不變）
-    const TXT = 26, H3 = h - 2 * TXT;   // 上方一行數值、下方一行方位角與俯仰角
+    const TXT = 26, H3 = h - 2 * TXT;   // 上方一行 G 值、下方一行俯仰角
     const sc = Math.min(W3 / (Math.max(...xs) - Math.min(...xs)), H3 / (Math.max(...ys) - Math.min(...ys))) * 0.92;
     const ox = X0 + W3 / 2 - (Math.max(...xs) + Math.min(...xs)) / 2 * sc, oy = h / 2 + (Math.max(...ys) + Math.min(...ys)) / 2 * sc;
     const view = (p) => { const [x, y, d] = persp(p); return [ox + x * sc, oy - y * sc, d]; };
@@ -184,7 +173,7 @@ const R3D = (() => {
       g.moveTo(nose[0], nose[1]); g.lineTo(top[0] - rw, top[1]); g.moveTo(nose[0], nose[1]); g.lineTo(top[0] + rw, top[1]); g.stroke();
       g.fillStyle = col("amber"); g.beginPath(); g.ellipse(top[0], top[1], rw, rw * 0.6, 0, Math.PI, 0); g.fill();
     }
-    // 中央的向量：感測器 x / y / z 軸（只標軸名）、G 值（黃）、速度（白）；長度依大小（飽和曲線）。數值寫在上方
+    // 中央的向量：感測器 x / y / z 軸（只標軸名）、G 值（黃）；長度依大小（飽和曲線）。數值寫在上方
     const O = view(C);
     const vec = (dir, len, color, label, wdt = 3) => {
       const T = view(add(C, mul(norm(dir), len)));
@@ -192,15 +181,13 @@ const R3D = (() => {
       g.beginPath(); g.moveTo(O[0], O[1]); g.lineTo(T[0], T[1]); g.stroke(); arrowHead(g, O, T, 11);
       if (label) { g.font = `bold ${font} monospace`; g.fillText(label, T[0] + 6, T[1] - 6); }
     };
-    let gm = null, mv = null;
+    let gm = null;
     if (q) {
       ["x", "y", "z"].forEach((n, k) => { const e = [0, 0, 0]; e[k] = 1; vec(qrot(qq, e), 0.3, XYZ()[k], n, 2); });
       if (last?.acc_g) { const a = qrot(q, last.acc_g); gm = Math.hypot(...a); if (gm > 0.02) vec(a, 0.12 + 0.36 * Math.tanh(gm / 3), col("amber")); }
-      mv = mot.v && Math.hypot(...mot.v);
-      if (mv > 0.3) vec(mot.v, 0.12 + 0.36 * Math.tanh(mv / 30), col("text"));
     }
     g.restore();
-    // 上方：G 值（黃）、速度（白）、攻角；下方：箭體軸的方位角與俯仰角（沒有磁力計，方位角只是相對於開機時）
+    // 上方：G 值（黃）；下方：俯仰角（白）
     const row = (y, parts) => {   // 一行置中；放不下時縮小字（回放的小方塊）
       const fs0 = parseFloat(font) || 16, measure = (fs) => { g.font = `bold ${fs}px monospace`; return parts.map(([t]) => g.measureText(t).width); };
       let ws = measure(fs0), gap = 18, tot = ws.reduce((s, v) => s + v, 0) + gap * (parts.length - 1);
@@ -208,9 +195,8 @@ const R3D = (() => {
       let x = X0 + (W3 - tot) / 2;
       parts.forEach(([t, c], i) => { g.fillStyle = c; g.fillText(t, x, y); x += ws[i] + gap; });
     };
-    row(TXT - 8, [[`G ${fixw(gm, 2)} g`, col("amber")], [`速度 ${fixw(mv, 1)} m/s`, col("text")], [`攻角 ${fixw(mot.aoa, 0, 4)}°`, col("text")]]);
-    const { az, el: el_ } = attitude();
-    row(h - 9, [[`方位角 ${fixw(az, 0, 4)}°`, col("dim")], [`俯仰角 ${fixw(el_, 1)}°`, col("dim")]]);
+    row(TXT - 8, [[`G ${fixw(gm, 2)} g`, col("amber")]]);
+    row(h - 9, [[`俯仰角 ${fixw(attitude().el, 1)}°`, col("text")]]);
 
     // --- 左右細條：垂直速度、垂直加速度（白色箭頭從中間朝上或朝下） ---
     const strip = (x, name, unit, v, k, d) => {
@@ -273,16 +259,15 @@ const R3D = (() => {
     g.beginPath(); g.moveTo(cx - R_ * 0.35, cy + R_ * 0.18); g.lineTo(cx, cy - R_ * 0.12); g.lineTo(cx + R_ * 0.35, cy + R_ * 0.18); g.stroke();
     g.beginPath(); g.arc(cx, cy, 3.5, 0, 2 * Math.PI); g.fill(); g.lineCap = "butt";
   }
-  // 箭體軸的方位角（世界 X 起算、往 Y 為正，0–360°）與俯仰角（相對水平面）
+  // 箭體軸的俯仰角（相對水平面）、傾角（與垂直線的夾角）、滾轉率（繞箭身軸，°/s）
   function attitude() {
     const U = q ? qrot(q, axes().up) : null;
-    return { az: U && Math.hypot(U[0], U[1]) > 1e-3 ? (Math.atan2(U[1], U[0]) * 180 / Math.PI + 360) % 360 : null,
-      el: U ? Math.asin(Math.max(-1, Math.min(1, U[2]))) * 180 / Math.PI : null };
+    return { el: U ? Math.asin(Math.max(-1, Math.min(1, U[2]))) * 180 / Math.PI : null, tilt: q ? tilt : null,
+      roll: last ? dot(last.gyro_dps, axes().up) : null };
   }
-  const reset = () => { q = null; lastT = null; vh = [0, 0]; mot = { v: null, speed: null, aoa: null }; dirty = true; };   // 重新以重力方向對齊
-  const world = (v) => q ? qrot(q, v) : null;   // 機體座標 → 世界座標（回放的軌跡估算用）
+  const reset = () => { q = null; lastT = null; dirty = true; };   // 重新以重力方向對齊
   const touch = () => { dirty = true; };
   const bind = (cv) => drag(cv, VIEW3, () => { dirty = true; draw(); });   // 姿態圖可拖曳
   const home = () => { Object.assign(VIEW3, DEFAULT_VIEW); dirty = true; draw(); };   // 回到預設視角
-  return { feed, draw, vertAcc, world, reset, motion: () => mot, attitude, touch, bind, home, drag, camOf, worldAxes, neg, arrowHead, DEFAULT_VIEW };
+  return { feed, draw, vertAcc, reset, attitude, touch, bind, home };
 })();

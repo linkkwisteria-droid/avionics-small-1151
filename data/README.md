@@ -80,6 +80,11 @@ UTF-8（含 BOM，Excel 不會亂碼），每列一筆 `SENSOR`，依任務時�
 
 ## 3. Data Log
 
-| Mission | Description |
-| :--- | :--- |
-| `sil/20261212071744` | SIL 範例（2026-12-12，地面站 UI 完整流程測試）：模擬 `example/sim-deploy-delay`（已移除，見 git 歷史；回放不受影響），頂點 43.3 m，`RECOVERY_ENABLE` 關閉 → `RECOVERY_WOULD_FIRE`。可直接在任務檔案室回放。 |
+保留四筆標準測試，其餘已移除。都不是實際飛行數據。
+
+| Mission | 名稱 | 說明 |
+| :--- | :--- | :--- |
+| `sil/20261223175239` | SIL-01 標準飛行流程驗證 | 模擬 `small-rocket-1151` 完整跑完；頂點 44.2 m、最大 7.0 g。`RECOVERY_ENABLE` 關閉，所以記錄 `RECOVERY_WOULD_FIRE` = 2 |
+| `test/20261212230102` | TEST-01 回收點火測試 | 實機，在 `STANDBY` 測試點火兩次（`TEST_FIRE`） |
+| `test/20261212231458` | TEST-02 手持飛行邏輯測試 | 實機，手持晃動觸發發射判定，確認狀態依序切換；`RECOVERY_WOULD_FIRE` = 2 |
+| `test/20261213021322` | TEST-03 待命續航測試 | 實機，記錄約 30 分鐘；末段曾進入 `BOOST`，不是飛行，高度與速度不代表飛行性能 |

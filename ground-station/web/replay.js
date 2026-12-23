@@ -1,7 +1,7 @@
-// 回放（06 §3）：版面固定。上 3/5＝任務資訊、3D 軌跡、3D 姿態、數值；下 2/5＝圖表設定、播放控制、圖表、滑桿。顏色與飛行控制室相同。
+// 回放（06 §3）：版面固定。上 3/5＝任務資訊、3D 姿態、數值；下 2/5＝圖表設定、播放控制、圖表、滑桿。顏色與飛行控制室相同。
 // 數據來自 data/<類別>/<任務編號>/<任務編號>.csv（export.py 轉出）與 .json（狀態、事件、開機、時間對照）。
 // 濾波只在這個畫面（任務資訊下方的平滑滑桿：指數平滑，套用到全部圖表、數值與 3D），不改檔案。
-// 速度、攻角、姿態與 3D 飛行控制室相同（rocket3d.js 估算）；位移從離架（進入 BOOST）的發射點開始算，水平位移只是粗估。
+// 3D 姿態與飛行控制室相同（rocket3d.js）。水平速度、水平位置、攻角、方位角量不到，不顯示（05 §4.2）。
 "use strict";
 const ID = new URLSearchParams(location.search).get("id");
 let M, C, N = 0;                   // 任務 JSON、CSV 欄位陣列、筆數
@@ -21,14 +21,13 @@ const stateId = () => STATE_ID[stateAt(tNow)?.state] ?? null;
 // 推導數據（每筆一次）與濾波
 // ---------------------------------------------------------------------------
 let D = {}, F = {};                // 推導的數據、濾波後的數據（key → 陣列）
-let AXN = [];                      // 世界軸名稱 [[X], [Y], [Z]]（依 IMU 朝上 / 正面軸）
 function derive() {
-  const K = ["vel", "vacc", "spd", "g", "aoa", "pitch", "azi", "vx", "vy", "vz", "gx", "gy", "gz", "px", "py", "pz", "hd", "agl"];
+  const K = ["vel", "vacc", "g", "pitch", "agl"];
   for (const k of K) D[k] = new Array(N).fill(null);
-  const tL = (M.summary?.boost_t_ms ?? Infinity) / 1000;   // 離架（進入 BOOST）＝位移的原點
+  const tL = (M.summary?.boost_t_ms ?? Infinity) / 1000;   // 離架（進入 BOOST）＝離地高度的原點
   const iL = Math.max(0, idxAt(tL));
   const altL = C.altitude_m[iL] ?? C.altitude_m.find((v) => v != null) ?? 0;
-  let v = 0, x = 0, y = 0;
+  let v = 0;
   R3D.reset();
   for (let i = 0; i < N; i++) {
     const t = C.t_s[i], dt = i ? Math.min(0.1, t - C.t_s[i - 1]) : 0, h = C.altitude_m[i];
@@ -38,18 +37,10 @@ function derive() {
     tNow = t;
     const a = [C.ax_g[i], C.ay_g[i], C.az_g[i]];
     R3D.feed(t * 1000, { acc_g: a, gyro_dps: [C.gx_dps[i], C.gy_dps[i], C.gz_dps[i]], vel_ms: v });
-    const w = R3D.world(a) ?? [0, 0, 1], mo = R3D.motion(), at = R3D.attitude();
-    [D.gx[i], D.gy[i], D.gz[i]] = w;
-    D.vacc[i] = w[2] - 1; D.g[i] = Math.hypot(...a);
-    D.spd[i] = mo.speed; D.aoa[i] = mo.aoa; D.pitch[i] = at.el; D.azi[i] = at.az;
-    if (mo.v) [D.vx[i], D.vy[i], D.vz[i]] = mo.v;
-    if (t >= tL && dt > 0 && mo.v) { x += mo.v[0] * dt; y += mo.v[1] * dt; }
-    D.px[i] = x; D.py[i] = y; D.hd[i] = Math.hypot(x, y);
+    D.vacc[i] = R3D.vertAcc(a); D.g[i] = Math.hypot(...a); D.pitch[i] = R3D.attitude().el;
     D.agl[i] = h != null ? h - altL : null;
-    D.pz[i] = t >= tL ? D.agl[i] : 0;
   }
   R3D.reset();
-  AXN = R3D.worldAxes();
 }
 const raw = (k) => D[k] ?? C[k];
 const CSV_NUM = ["ax_g", "ay_g", "az_g", "gx_dps", "gy_dps", "gz_dps", "pressure_hpa", "temperature_c", "altitude_m", "vbat_v"];
@@ -92,6 +83,8 @@ function renderInfo() {
 }
 function infoDialog() {
   const mi = M.mission ?? {}, sm = M.summary ?? {}, fl = M.files ?? {};
+  const PSRC = { OPENROCKET: "OpenRocket 匯入並計算", FILE: "參數檔", DEFAULT: "韌體預設值", CURRENT: "使用韌體內的參數" };
+  const paramSourceText = (s) => s && (s.source === "FILE" ? `參數檔 params/${s.file}.params.json${s.include_cal ? "（含校準參數）" : ""}` : PSRC[s.source] ?? s.source);
   const dur = (s) => s.end_ms != null ? `${((s.end_ms - s.t_ms) / 1000).toFixed(2)} s` : "—";
   const bad = (M.events ?? []).filter((e) => e.severity === "WARNING" || e.severity === "CAUTION");
   openModal(el("h2", {}, `任務資訊　${mi.name || "（未命名）"}`),
@@ -99,7 +92,8 @@ function infoDialog() {
       el("div", {},
         el("h3", {}, "任務"),
         kv([["任務編號", M.id], ["類型", mi.purpose_zh], ["建立時間", fmtId(M.id)], ["地點", mi.location || null], ["負責人", mi.lead], ["裝置", mi.device],
-          ["天氣", mi.weather || "（未記錄）"], ["模擬", M.simulation ? `${M.simulation.folder}/${M.simulation.sim}` : null]]),
+          ["天氣", mi.weather || "（未記錄）"], ["模擬", M.simulation ? `${M.simulation.folder}/${M.simulation.sim}` : null],
+          ["參數來源", paramSourceText(M.param_source)]]),
         el("h3", {}, "統計"),
         kv([["任務長度", fix(sm.duration_s, 1, "s")], ["頂點（航電判定）", fix(sm.apogee_m, 1, "m")], ["最高海拔", fix(sm.max_alt_m, 1, "m")],
           ["最大垂直速度", fix(sm.max_vel_ms, 1, "m/s")], ["最大加速度", fix(sm.max_acc_g, 2, "g")], ["離架（BOOST）", sm.boost_t_ms != null ? fmtT(sm.boost_t_ms / 1000) : null],
@@ -122,11 +116,10 @@ function infoDialog() {
 // ---------------------------------------------------------------------------
 const VALS = () => [   // 名稱、key、小數、單位
   ["海拔", "altitude_m", 1, "m"], ["離地高度", "agl", 1, "m"], ["氣壓", "pressure_hpa", 2, "hPa"], ["溫度", "temperature_c", 1, "°C"], ["電池電壓", "vbat_v", 2, "V"],
-  ["垂直速度", "vel", 1, "m/s"], ["垂直加速度", "vacc", 2, "g"], ["速度", "spd", 1, "m/s"], ["G 值", "g", 2, "g"], ["攻角", "aoa", 0, "°"],
+  ["垂直速度", "vel", 1, "m/s"], ["垂直加速度", "vacc", 2, "g"], ["G 值", "g", 2, "g"],
   ["加速度 x", "ax_g", 2, "g"], ["加速度 y", "ay_g", 2, "g"], ["加速度 z", "az_g", 2, "g"],
   ["角速度 x", "gx_dps", 1, "°/s"], ["角速度 y", "gy_dps", 1, "°/s"], ["角速度 z", "gz_dps", 1, "°/s"],
-  ["俯仰角", "pitch", 1, "°"], ["方位角", "azi", 0, "°"],
-  [`位移 ${AXN[0]?.[0] ?? "X"}`, "px", 1, "m"], [`位移 ${AXN[1]?.[0] ?? "Y"}`, "py", 1, "m"], ["垂直位移", "pz", 1, "m"],
+  ["俯仰角", "pitch", 1, "°"],
 ];
 function buildVals() {
   $("#rp-vals").replaceChildren(...VALS().map(([zh, k]) => el("div", { class: "vr" }, el("span", {}, zh), el("b", { id: `v-${k}` }), el("i", { id: `u-${k}` }))));
@@ -135,89 +128,23 @@ function renderVals() {
   for (const [, k, d, unit] of VALS()) { $(`#v-${k}`).textContent = fixw(valAt(k), d, 7); $(`#u-${k}`).textContent = unit; }
 }
 
-// ---------------------------------------------------------------------------
-// 上：3D 軌跡（從發射點開始；與 3D 姿態同一個世界座標，軸名依 IMU 朝上 / 正面軸）
-// ---------------------------------------------------------------------------
-const TJ = { ...R3D.DEFAULT_VIEW, zoom: 1 };
 const ctx2d = (c) => {
   const dpr = devicePixelRatio, w = c.clientWidth, h = c.clientHeight;
   if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
   const g = c.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h); return [g, w, h];
 };
 function niceStep(span, n) { const raw = span / n, p = 10 ** Math.floor(Math.log10(raw)); return [1, 2, 2.5, 5, 10].map((x) => x * p).find((x) => x >= raw); }
-function drawTraj() {
-  const c = $("#traj"), [g, w, h] = ctx2d(c), k = idxAt(cur);
-  g.fillStyle = col("k0"); g.fillRect(0, 0, w, h);
-  if (!N || !w || !h) return;
-  const X = F.px, Y = F.py, Z = F.pz, fs = 13, TXT = 22;   // 軌跡與向量用平滑後的數據
-  let lo = [0, 0, 0], hi = [0, 0, 0];
-  for (let i = 0; i < N; i++) [X[i], Y[i], Z[i] ?? 0].forEach((v, j) => { lo[j] = Math.min(lo[j], v); hi[j] = Math.max(hi[j], v); });
-  const ext = Math.max(5, ...hi.map((v, j) => v - lo[j]));
-  hi = hi.map((v, j) => Math.max(v, lo[j] + ext * 0.2));
-  const ctr = lo.map((v, j) => (v + hi[j]) / 2), R = Math.hypot(...hi.map((v, j) => (v - lo[j]) / 2)) || 1;
-  const cam = R3D.camOf(TJ, ctr), H3 = h - 2 * TXT, sc = Math.min(w, H3) / (2 * R) * 0.95 * TJ.zoom;
-  const pr = (p) => { const [x, y] = cam(p); return [w / 2 + x * sc, TXT + H3 / 2 - y * sc]; };
-  const L = (a, b, color, wd = 1, dash = []) => { const A = pr(a), B = pr(b); g.strokeStyle = color; g.lineWidth = wd; g.setLineDash(dash); g.beginPath(); g.moveTo(...A); g.lineTo(...B); g.stroke(); g.setLineDash([]); };
-  // 地面（水平面）網格，含原點
-  const gx0 = Math.min(lo[0], 0), gx1 = Math.max(hi[0], 0), gy0 = Math.min(lo[1], 0), gy1 = Math.max(hi[1], 0);
-  const st = niceStep(Math.max(gx1 - gx0, gy1 - gy0), 6), ax0 = Math.floor(gx0 / st) * st, ax1 = Math.ceil(gx1 / st) * st, ay0 = Math.floor(gy0 / st) * st, ay1 = Math.ceil(gy1 / st) * st;
-  for (let v = ax0; v <= ax1 + 1e-9; v += st) L([v, ay0, 0], [v, ay1, 0], col("A"));
-  for (let v = ay0; v <= ay1 + 1e-9; v += st) L([ax0, v, 0], [ax1, v, 0], col("A"));
-  // 座標軸：水平兩軸畫正負兩邊，垂直軸只畫正向
-  g.font = `bold ${fs}px monospace`;
-  const lab = (p, s, cc) => { const P = pr(p); g.fillStyle = cc; g.fillText(s, P[0] + 3, P[1] - 3); };
-  [[0, ax0, ax1], [1, ay0, ay1]].forEach(([j, a, b]) => {
-    const [n, cc] = AXN[j], e0 = [0, 0, 0], e1 = [0, 0, 0]; e0[j] = a; e1[j] = b;
-    L(e0, e1, cc, 2); lab(e1, n, cc); lab(e0, R3D.neg(n), cc);
-  });
-  const zt = Math.max(hi[2], st) * 1.05; L([0, 0, 0], [0, 0, zt], AXN[2][1], 2); lab([0, 0, zt], AXN[2][0], AXN[2][1]);
-  g.fillStyle = col("dim"); g.font = `${fs}px monospace`; g.fillText(`格 ${+st.toFixed(2)} m`, 6, h - 6 - TXT);
-  // 軌跡：全程灰、已經過的黃；狀態改變點
-  const path = (i1, color, wd) => { g.strokeStyle = color; g.lineWidth = wd; g.beginPath(); for (let i = 0; i <= i1; i++) (i ? g.lineTo : g.moveTo).call(g, ...pr([X[i], Y[i], Z[i] ?? 0])); g.stroke(); };
-  path(N - 1, col("k5"), 1); if (k >= 0) path(k, col("amber"), 2);
-  for (const s of M.states) {
-    const j = idxAt(s.t_ms / 1000); if (j < 0 || j > k || Math.abs(C.t_s[j] - s.t_ms / 1000) > 0.5) continue;
-    const p = pr([X[j], Y[j], Z[j] ?? 0]); g.fillStyle = stateColor(s.state); g.beginPath(); g.arc(...p, 4, 0, 7); g.fill();
-  }
-  // 目前位置：投影到地面的虛線、速度（白）與 G 值（黃）向量
-  let gm = null, vm = null;
-  if (k >= 0) {
-    const P = [X[k], Y[k], Z[k] ?? 0];
-    L(P, [P[0], P[1], 0], col("dim"), 1, [4, 4]);
-    const vec = (v, m, kk, color) => {
-      if (!(m > 1e-3)) return;
-      const len = R * 0.45 * Math.tanh(m / kk) / TJ.zoom, T = P.map((p, j) => p + v[j] / m * len), A = pr(P), B = pr(T);
-      g.strokeStyle = g.fillStyle = color; g.lineWidth = 3; g.beginPath(); g.moveTo(...A); g.lineTo(...B); g.stroke(); R3D.arrowHead(g, A, B, 11);
-    };
-    const gv = [F.gx[k], F.gy[k], F.gz[k]], vv = [F.vx[k], F.vy[k], F.vz[k]];
-    gm = F.g[k]; vm = vv[0] == null ? null : Math.hypot(...vv);
-    if (gv[0] != null) vec(gv, Math.hypot(...gv), 3, col("amber"));
-    if (vm != null) vec(vv, vm, 30, col("text"));
-    g.fillStyle = col("text"); g.beginPath(); g.arc(...pr(P), 5, 0, 7); g.fill();
-  }
-  // 上方：數值；下方：水平兩軸的速度與位移分量
-  const row = (y, parts) => {
-    g.font = `bold ${fs}px monospace`;
-    const gap = 16, ws = parts.map(([t]) => g.measureText(t).width), tot = ws.reduce((s, v) => s + v, 0) + gap * (parts.length - 1);
-    const f = Math.min(1, (w - 8) / tot); g.font = `bold ${fs * f}px monospace`;
-    let x = (w - tot * f) / 2; parts.forEach(([t, cc], i) => { g.fillStyle = cc; g.fillText(t, x, y); x += (ws[i] + gap) * f; });
-  };
-  row(TXT - 7, [[`G ${fix(gm, 2, "g")}`, col("amber")], [`速度 ${fix(vm, 1, "m/s")}`, col("text")], [`攻角 ${fix(k >= 0 ? F.aoa[k] : null, 0, "°")}`, col("text")]]);
-  const comp = (j) => `${AXN[j][0]}　速度 ${fix(k >= 0 ? [F.vx, F.vy][j][k] : null, 1, "m/s")}　位移 ${fix(k >= 0 ? [X, Y][j][k] : null, 1, "m")}`;
-  row(h - 7, [[comp(0), AXN[0][1]], [comp(1), AXN[1][1]]]);
-}
 
 // ---------------------------------------------------------------------------
-// 下：圖表（7 種，按鈕切換；不同單位左右各一條縱軸，各自自動縮放）
+// 下：圖表（6 種，按鈕切換；不同單位左右各一條縱軸，各自自動縮放）
 // ---------------------------------------------------------------------------
 const CHARTS = {   // 名稱、線：[key、名稱、單位、顏色（col 名稱或 x / y / z）]；baro：一條海拔線，左軸換算成氣壓
   baro: ["氣壓高度", [["altitude_m", "海拔", "m", "text"]], "baro"],
   vert: ["垂直速度、垂直加速度", [["vel", "垂直速度", "m/s", "amber"], ["vacc", "垂直加速度", "g", "text"]]],
-  spdg: ["速度、G 值", [["spd", "速度", "m/s", "amber"], ["g", "G 值", "g", "text"]]],
+  g: ["G 值", [["g", "G 值", "g", "text"]]],
   acc: ["三軸加速度", [["ax_g", "x", "g", "x"], ["ay_g", "y", "g", "y"], ["az_g", "z", "g", "z"]]],
   gyro: ["三軸角速度", [["gx_dps", "x", "°/s", "x"], ["gy_dps", "y", "°/s", "y"], ["gz_dps", "z", "°/s", "z"]]],
   tp: ["溫度、氣壓", [["temperature_c", "溫度", "°C", "amber"], ["pressure_hpa", "氣壓", "hPa", "text"]]],
-  disp: ["水平位移、垂直位移", [["hd", "水平位移", "m", "amber"], ["pz", "垂直位移", "m", "text"]]],
 };
 const CHART = { k: localStorage.getItem("replay.chart") ?? "baro" };
 if (!CHARTS[CHART.k]) CHART.k = "baro";
@@ -328,7 +255,7 @@ function drawAll() {
   feedR3D();
   renderInfo(); renderVals();
   R3D.touch(); R3D.draw(true);
-  drawTraj(); drawChart(); renderLegend();
+  drawChart(); renderLegend();
   $("#rp-t").textContent = fmtT(cur);
   $("#rp-pc").textContent = hms(pcTime(cur));
   $("#rp-slider").value = Math.round((cur - T0) / (T1 - T0) * 1000);
@@ -339,11 +266,11 @@ function setRange() {
   if ($("#rp-range").value === "flight" && N) { T0 = Math.max(0, C.t_s[0] - 2); T1 = C.t_s[N - 1] + 2; } else { T0 = 0; T1 = end; }
   seek(cur < T0 || cur > T1 ? T0 : cur);
 }
-// 回放音效（sound.js）：BOOST 發動機聲；飛行中（BOOST..DESCENT）風聲隨速度（60 m/s = 最大）；經過開傘時間「砰」一聲
+// 回放音效（sound.js）：BOOST 發動機聲；飛行中（BOOST..DESCENT）風聲隨垂直速度（60 m/s = 最大）；經過開傘時間「砰」一聲
 const FLY = ["BOOST", "COAST", "APOGEE", "DESCENT_FREEFALL", "DESCENT_CHUTE"];
 function sound(prev) {
   if (!playing || !vol) return SND.stop();
-  const st = stateAt(cur)?.state, spd = Math.abs(valAt("spd") ?? valAt("vel") ?? 0);
+  const st = stateAt(cur)?.state, spd = Math.abs(valAt("vel") ?? 0);
   SND.flight({ engine: st === "BOOST", wind: FLY.includes(st) ? spd / 60 : 0, vol });
   if (tDeploy != null && prev < tDeploy && cur >= tDeploy && speed <= 4) SND.chute(vol);
 }
@@ -389,14 +316,9 @@ async function boot() {
   $("#rp-fwd").onclick = () => seek(cur + 5);
   $("#rp-slider").oninput = (e) => seek(T0 + (T1 - T0) * e.target.value / 1000);
   $("#rp-range").onchange = setRange;
-  // 3D：拖曳旋轉、預設視角；軌跡另可縮放（按鈕或滾輪）
+  // 3D：拖曳旋轉、預設視角
   R3D.bind($("#rocket3d"));
   $("#at-home").onclick = () => R3D.home();
-  R3D.drag($("#traj"), TJ, drawTraj);
-  const zoom = (f) => { TJ.zoom = Math.max(0.2, Math.min(20, TJ.zoom * f)); drawTraj(); };
-  $("#tj-in").onclick = () => zoom(1.25); $("#tj-out").onclick = () => zoom(0.8);
-  $("#traj").onwheel = (e) => { e.preventDefault(); zoom(e.deltaY < 0 ? 1.1 : 0.91); };
-  $("#tj-home").onclick = () => { Object.assign(TJ, R3D.DEFAULT_VIEW, { zoom: 1 }); drawTraj(); };
   $("#rp-info").onclick = infoDialog;
   const ch = $("#rp-chart");
   ch.onpointerdown = (e) => { const f = (m) => seek(tOf(m.offsetX, ch.clientWidth)); f(e); ch.setPointerCapture(e.pointerId); ch.onpointermove = f; ch.onpointerup = () => { ch.onpointermove = null; }; };

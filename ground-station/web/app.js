@@ -225,20 +225,20 @@ function frame() {
 // 儀表盤
 // ---------------------------------------------------------------------------
 let gaugesDirty = false;
-// 儀表盤（05 §4.2）：高度、速度、G 值、姿態球；說明牌在儀表上方（與指示燈相同），儀表內上方寫單位、下方只有數值
-// 高度＝海拔（氣壓計＋天氣的 QNH）；高度計式：指針一圈 100 m。速度、G 值：指針朝上為 0，左負右正
+// 儀表盤（05 §4.2）：高度、垂直速度、G 值、姿態球；水平速度、攻角、方位角量不到，不顯示；說明牌在儀表上方（與指示燈相同），儀表內上方寫單位、下方只有數值
+// 高度＝海拔（氣壓計＋天氣的 QNH）；高度計式：指針一圈 100 m。垂直速度、G 值：指針朝上為 0，左負右正
 const GAUGES = [
   ["alt", "高度", "m", "alti", 100, (u) => u.alt_m, 1],
-  ["spd", "速度", "m/s", "pm", 60, () => R3D.motion().speed, 1],     // 地面站估算（垂直速度＋姿態積分），上升正、下降負
+  ["vel", "垂直速度", "m/s", "pm", 60, (u) => u.vel_ms, 1],         // 航電的垂直速度，上升正、下降負
   ["g", "G 值", "g", "pm", 10, (u) => u.axial_g, 2],                // 箭身軸向比力：靜止 +1 g
 ];
 const READOUTS = [
   ["vbat", "電池電壓", "V", () => S.vbat == null ? null : S.vbat / 1000, 2],
   ["temp", "溫度", "°C", () => S.sensor?.temp_c, 1],
-  ["vel", "垂直速度", "m/s", () => S.sensor?.vel_ms, 1],
+  ["tilt", "傾角", "°", () => R3D.attitude().tilt, 1],                  // 箭身與垂直線的夾角（陀螺儀積分）
   ["vacc", "垂直加速度", "g", () => R3D.vertAcc(S.sensor?.acc_g), 2],   // 世界座標的垂直加速度（扣掉重力），用姿態估算
   ["baro", "氣壓", "hPa", () => S.sensor?.pressure_hpa, 1],
-  ["aoa", "攻角", "°", () => R3D.motion().aoa, 1],
+  ["roll", "滾轉率", "°/s", () => R3D.attitude().roll, 0],              // 繞箭身軸的角速度（陀螺儀直接量測）
 ];
 function buildGauges() {
   const pol = (a, r) => [50 + r * Math.sin(a * Math.PI / 180), 50 - r * Math.cos(a * Math.PI / 180)];
@@ -428,6 +428,29 @@ function passwordDialog() {
     form, el("div", { class: "actions" }, el("button", { onclick: () => closeModal() }, "取消")));
 }
 
+// 匯出參數檔（任務設定）：目前航電的參數 → params/<名稱>.params.json；名稱預設為任務名稱。同名時再按一次「覆蓋」
+function paramExportDialog() {
+  const d = new Date(), ymd = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
+  const name = el("input", { size: 30, value: S.texts.find((t) => t.field === 0)?.text || `未命名-${ymd}` });
+  const note = el("input", { size: 40, placeholder: "例如：第二次靜態測試後調整發射門檻" });
+  const m = msgBox(), ok = el("button", { class: "primary" }, "匯出");
+  let overwrite = false;
+  name.oninput = () => { overwrite = false; ok.textContent = "匯出"; ok.className = "primary"; setMsg(m, ""); };
+  ok.onclick = async () => {
+    const r = await api({ k: "param_export", name: name.value, note: note.value, overwrite });
+    if (r.result === "EXISTS") { overwrite = true; ok.textContent = "覆蓋"; ok.className = "danger"; return setMsg(m, `${r.zh}，再按一次「覆蓋」取代舊檔`); }
+    if (r.result !== "OK") return setMsg(m, `${r.result}：${r.zh}`);
+    termLog("ok", r.zh);
+    closeModal();
+  };
+  setTimeout(() => name.select(), 0);
+  return openModal(el("h2", {}, "匯出參數檔"),
+    el("div", { class: "form" }, el("label", {}, "檔名"), el("div", { class: "row" }, name, el("span", { class: "en" }, ".params.json")),
+      el("label", {}, "備註"), note),
+    el("div", { class: "msg" }, `存到 params/（共用的參數組合，可以 commit）。內容是航電目前的全部 ${Object.keys(S.params).length} 個參數；建立任務時「參數來源 = 參數檔」可以再匯入。`),
+    m, el("div", { class: "actions" }, el("button", { onclick: () => closeModal() }, "取消"), ok));
+}
+
 // 送出並在終端機顯示結果
 async function run(label, name, args, auth) {
   const r = await cmd(name, args, auth);
@@ -487,6 +510,7 @@ async function missionNewDialog() {
   api({ k: "scan", op: "pause" });
   const linked = S.link.active !== "NONE" && S.link.active !== "SIL";
   const sims = (await api({ k: "sims" })).sims ?? [];
+  const files = (await api({ k: "param_files" })).files ?? [];
   const order = ["FLIGHT", "TEST", "HIL", "SIL"];
   const f = {
     name: el("input", { size: 30, placeholder: "可中文" }), location: el("input", { size: 30 }),
@@ -495,14 +519,23 @@ async function missionNewDialog() {
     sim: el("select", {}, sims.map((x, i) => el("option", { value: i }, `${x.folder} / ${x.sim}${x.sensor ? "" : "（尚未轉換）"}${x.used_by.length ? "" : "　· 未經 HIL/SIL 測試"}`))),
     lead: el("input", { size: 30, placeholder: "全名" }), password: el("input", { type: "password", autocomplete: "new-password" }),
     password2: el("input", { type: "password", autocomplete: "new-password" }),
-    // 參數來源：OPENROCKET 是地面站的選項（以韌體預設值建立任務，再送 OpenRocket 算出的參數，sensor_csv.suggest）
-    source: el("select", {}, [["OPENROCKET", "OpenRocket 匯入並計算"], ["DEFAULT", "韌體預設值"], ["CURRENT", "使用韌體內的參數"]]
-      .map(([v, zh]) => el("option", { value: v, selected: v === (sims.length ? "OPENROCKET" : "CURRENT"), disabled: v === "OPENROCKET" && !sims.length }, zh))),
+    // 參數來源：OPENROCKET、FILE 是地面站的選項（以韌體預設值建立任務，再送 OpenRocket 算出的參數 / params/ 參數檔的參數）
+    source: el("select", {}, [["OPENROCKET", "OpenRocket 匯入並計算"], ["FILE", "參數檔"], ["DEFAULT", "韌體預設值"], ["CURRENT", "使用韌體內的參數"]]
+      .map(([v, zh]) => el("option", { value: v, selected: v === (sims.length ? "OPENROCKET" : "CURRENT"),
+        disabled: (v === "OPENROCKET" && !sims.length) || (v === "FILE" && !files.length) }, zh))),
+    file: el("select", {}, files.map((x) => el("option", { value: x.name },
+      `${x.name}　· ${x.source?.mission_name || "（沒有任務）"}　${x.exported.slice(0, 16).replace("T", " ")}${x.note ? `　· ${x.note}` : ""}`))),
+    cal: el("input", { type: "checkbox" }),
   };
   const simRow = [el("label", {}, "OpenRocket 模擬"), el("div", { class: "row" }, f.sim, el("a", { href: "/archive#sim", target: "_blank" }, "管理模擬…"))];
+  const fileRows = [el("label", {}, "參數檔"), f.file, el("span"),
+    el("label", { class: "row" }, f.cal, "包含校準參數（IMU 方向、加速度計、電池電壓：跟著板子，換板子不要勾）")];
   // 用 style.display 隱藏：.row 有自己的 display，hidden 屬性蓋不掉，格線會錯位（實際飛行 / 實際測試時版面跑掉）
   const needSim = () => ["HIL", "SIL"].includes(f.purpose.value) || f.source.value === "OPENROCKET";
-  const showSim = () => simRow.forEach((e) => (e.style.display = needSim() ? "" : "none"));
+  const showSim = () => {
+    simRow.forEach((e) => (e.style.display = needSim() ? "" : "none"));
+    fileRows.forEach((e) => (e.style.display = f.source.value === "FILE" ? "" : "none"));
+  };
   f.purpose.onchange = f.source.onchange = showSim;
   const m = msgBox(), ok = el("button", { class: "primary" }, "建立"), cancel = el("button", { onclick: () => closeModal() }, "取消");
   ok.onclick = async () => {
@@ -524,6 +557,7 @@ async function missionNewDialog() {
     const r = await api({
       k: "mission_new", name: f.name.value.trim(), location: f.location.value.trim(), purpose, lead: f.lead.value.trim(),
       password: f.password.value, param_source: f.source.value, sim: sim && { folder: sim.folder, sim: sim.sim },
+      param_file: f.source.value === "FILE" ? f.file.value : undefined, include_cal: f.cal.checked,
       weather: WX.got ? WX.text : "",   // 大螢幕取得的天氣（只存進任務 JSON，回放時顯示）
     });
     ok.disabled = false;
@@ -536,7 +570,8 @@ async function missionNewDialog() {
     el("label", {}, "任務類型"), f.purpose, ...simRow,
     el("label", {}, "任務名稱"), f.name, el("label", {}, "時間"), el("span", {}, `${new Date().toLocaleString()}（電腦時間）`),
     el("label", {}, "地點"), f.location, el("label", {}, "負責人"), f.lead,
-    el("label", {}, "密碼"), f.password, el("label", {}, "再輸入一次"), f.password2, el("label", {}, "參數來源"), f.source),
+    el("label", {}, "密碼"), f.password, el("label", {}, "再輸入一次"), f.password2, el("label", {}, "參數來源"), f.source, ...fileRows),
+    el("div", { class: "msg" }, "參數檔不會帶入 RECOVERY_ENABLE（一律關閉，要用時手動打開）、QNH（天氣或模擬自動設定）與陀螺儀零點（航電自動估計）。"),
     el("div", { class: "msg" }, linked ? "危險操作（ARM、測試點火、回收致能、結束任務、重新開機等）需要輸入這組密碼。"
       : "目前沒有連線航電，只能建立 SIL（軟體迴路模擬）任務；關閉這個視窗後會重新尋找航電。"),
     el("div", { class: "msg" }, "HIL：航電使用注入的感測器數據，不看實體離架插銷，點火只看 RECOVERY_ENABLE。SIL：電腦上的虛擬航電，不需要硬體。"),

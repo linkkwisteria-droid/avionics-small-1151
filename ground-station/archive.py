@@ -59,9 +59,9 @@ def write_meta(mid, m, cat=None):
 
 
 def create(cat, mid, info):
-    """建立任務時先寫一份 JSON（名稱、裝置、模擬），下載轉換後由 export.py 補齊。"""
+    """建立任務時先寫一份 JSON（名稱、裝置、模擬、參數來源），下載轉換後由 export.py 補齊。"""
     write_meta(mid, {"format": export.FORMAT_JSON, "id": mid, "category": cat, "mission": info.get("mission", {}),
-                     "simulation": info.get("simulation")}, cat)
+                     "simulation": info.get("simulation"), "param_source": info.get("param_source")}, cat)
 
 
 def bin_path(mid, cat=None):

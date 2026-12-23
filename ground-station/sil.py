@@ -4,7 +4,7 @@
 其餘照韌體的流程跑：導航估計、狀態機、點火決定、SD 記錄（存在記憶體）、STATUS / POWER / EVENT、指令與 ACK、
 下載（FILE_GET）與 MISSION_DONE。MCC 把它當成一條 serial 連線（link 名稱 SIL）。
 
-對照：firmware/avionics/fsm.h（導航、狀態機、記錄）、pyro.h（點火規則）、link.h（指令）、mission.h、logger.h。
+對照：firmware/fsm.h（導航、狀態機、記錄）、pyro.h（點火規則）、link.h（指令）、mission.h、logger.h。
 韌體改了飛行邏輯時，這裡要一起改（docs/design/05-mission-control-center.md §9.1、02-fsm.md）。
 點火只是事件與旗標，沒有實際輸出；SIL 任務 = HIL 模式：不看實體插銷，只看 RECOVERY_ENABLE。
 """

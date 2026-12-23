@@ -1,6 +1,6 @@
 # 08 Terminal Commands
 
-> 狀態：已實作（`param export` / `param import` 除外，2026-12-12 同步協定 v7：刪除 `time sync`、`log`、`sleep`、`hil load/start/stop`、`file get/stop`，新增 `mission save`）。MCC 終端機的人類指令；MCC 把它翻譯成 [protocol.yaml](../../firmware/avionics/protocol.yaml) 的 `CMD`。終端機與 GUI 按鈕走同一條路徑，任務密碼、確認視窗、參數表完全相同；每個航電指令都有 GUI 入口（下表「GUI」欄）。
+> 狀態：已實作（`param export` / `param import` 除外，2026-12-12 同步協定 v7：刪除 `time sync`、`log`、`sleep`、`hil load/start/stop`、`file get/stop`，新增 `mission save`）。MCC 終端機的人類指令；MCC 把它翻譯成 [protocol.yaml](../../firmware/protocol.yaml) 的 `CMD`。終端機與 GUI 按鈕走同一條路徑，任務密碼、確認視窗、參數表完全相同；每個航電指令都有 GUI 入口（下表「GUI」欄）。
 
 ## 1. 設計原則
 | 原則 | 做法 |

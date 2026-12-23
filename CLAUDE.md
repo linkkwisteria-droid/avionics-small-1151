@@ -4,9 +4,9 @@
 
 ## 先讀
 - 設計規格：[docs/design/](docs/design/README.md)，實作以此為準。
-- 介面與協定的唯一來源：[firmware/avionics/protocol.yaml](firmware/avionics/protocol.yaml)。
-- 硬體與腳位：[hardware/electronics/README.md](hardware/electronics/README.md#3-pin-assignment)。
-- README 格式：[docs/readme-template.md](docs/readme-template.md)。
+- 介面與協定的唯一來源：[firmware/protocol.yaml](firmware/protocol.yaml)。
+- 硬體與腳位：[electronics/README.md](electronics/README.md#3-pin-assignment)。
+- README 格式：[docs/README.md](docs/README.md#2-readme-格式)。
 
 ## 規則
 - **協定只改 `protocol.yaml`**：參數、record、指令、事件、錯誤碼都在這裡定義，再用 `protocol_gen.py` 產生 C / Python / JS / Markdown。不要手動修改產生出來的檔案，也不要在程式中另外寫一份對照表。
@@ -22,14 +22,18 @@
 ## 資料夾
 | 路徑 | 內容 |
 | :--- | :--- |
-| `firmware/avionics/` | 正式韌體（Arduino sketch，`avionics.ino`） |
+| `electronics/` | 電路（KiCad 10）：`kicad/`、`exports/`、`datasheets/` |
+| `bom/` | 材料與工具清單：`parts.csv`、`tools.csv`；改原理圖時同步更新 |
+| `bay/` | 航電艙與鑽孔治具：`.SLDPRT`（SolidWorks 2018）＋`.stl`，不放組合件 |
+| `firmware/` | 正式韌體（Arduino sketch，`firmware.ino`） |
 | `ground-station/` | 地面站（Python + HTML）：`start.py` 開啟大廳 → 飛行控制室（MCC）、任務檔案室（回放、OpenRocket 模擬）；SIL 虛擬航電 `sil.py` |
 | `simulation/` | 每個模擬一個資料夾：`.ork`、推進器 `.eng`、`openrocket/`（OpenRocket 匯出，原始）、`sensor/`、`plot/` |
 | `data/` | `flight` / `test` / `hil` / `sil` 四類，每個任務一個資料夾（任務編號 = 建立時間）：`.bin`＋CSV＋JSON |
-| `tutorial/` | 教學文件（由人撰寫） |
-| `docs/` | 設計規格、圖、圖片（`docs/images/`） |
+| `params/` | 參數檔 `<名稱>.params.json`（MCC 匯出、建立任務時匯入；可手動編輯） |
+| `docs/` | 使用手冊、驗證清單、`design/`（設計規格）、`tutorial/`（教學，HackMD 同步備份）、`images/` |
+| `IMAGES-TODO.md` | 還缺的圖片；補上圖片或新增佔位時同步更新 |
 | `bay_claude/` | 本機實驗，不 commit、不處理 |
 
 ## 協作
-- 教學文件（`tutorial/`）由人撰寫；Claude 只提供大綱與審閱。
+- 教學由人在 HackMD 撰寫，`docs/tutorial/sync.py` 單向同步回 repo，不要手動改章節檔；Claude 只提供大綱與審閱。
 - 只在使用者要求時 commit。

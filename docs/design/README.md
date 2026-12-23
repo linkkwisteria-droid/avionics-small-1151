@@ -4,8 +4,8 @@
 韌體、電路與地面站（大廳 → 飛行控制室、任務檔案室）的設計文件，記錄討論後定案的架構與規格；實作時以此為準，修改設計須先更新這裡。從本 README 的 [2. Glossary](#2-glossary) 開始讀。
 
 **Notes**
-- 狀態：**草案**（2026-12-08 起草；2026-12-12 同步協定 v7：地面站合併、SIL、任務結束下載流程、HIL 點火規則、Molex 充電口），標示 `TBD` 的項目尚未定案，彙整於 [07-open-questions.md](07-open-questions.md)。
-- 參數、數據欄位、指令、事件代號、錯誤碼的**正式定義**在 [firmware/avionics/protocol.yaml](../../firmware/avionics/protocol.yaml)；本資料夾內的表格為摘要，兩者不一致時以 yaml 為準。
+- 狀態：**已實作**（協定 v8，2026-12-23）；完整飛行流程只以 SIL 驗證過。尚未定案的項目彙整於 [07-open-questions.md](07-open-questions.md)。
+- 參數、數據欄位、指令、事件代號、錯誤碼的**正式定義**在 [firmware/protocol.yaml](../../firmware/protocol.yaml)；本資料夾內的表格為摘要，兩者不一致時以 yaml 為準。
 - 程式碼一律使用英文正式名稱；中文只出現在文件與 GUI。
 
 ## Links
@@ -68,7 +68,7 @@ design
 ## 3. Decisions Summary
 | 主題 | 決定 | 詳見 |
 | :--- | :--- | :--- |
-| 正式韌體位置 | `firmware/avionics/avionics.ino`（`firmware/` 只放這一份韌體） | 01 |
+| 正式韌體位置 | `firmware/firmware.ino`（`firmware/` 只放這一份韌體） | 01 |
 | 韌體燒錄 | 只用 Arduino IDE 燒一次；之後一切設定由地面站修改 | 01 |
 | 觀眾網頁 | v8 刪除：發射時由地面站幹部通知指揮官，再以對講機告訴所有人 | 01 |
 | 無線 | WiFi AP + WebSocket，只服務一個 MCC（v8）；SSID = 裝置名稱；發射功率地面大、飛行小；serial 有心跳或 HIL 任務時關閉，心跳中斷後再開；固定 IP 在 `protocol.yaml` `network` | 01、04 |
@@ -87,7 +87,7 @@ design
 | NVS | 存任務檔名＋參數備份；時間戳只寫 SD 卡 | 03、04 |
 | 回放 | 上方視覺化方塊（可合併）、下方圖表（濾波、FSM 背景、時間軸）、速度控制 | 06 §3 |
 | 校準 | IMU 與 ADC 校準不強制，ARM 確認頁提醒 | 03 |
-| 協定定義 | `firmware/avionics/protocol.yaml` | 01 |
+| 協定定義 | `firmware/protocol.yaml` | 01 |
 | 氣象 | Open-Meteo（免 API key） | 05 |
 | 權限 | 沒有權限分級；建立任務時只填負責人＋密碼；危險指令與危險參數（`password`）有任務時需任務密碼，沒有任務時只按確認；v5 取消確認碼 | 03、04、05 |
 | MCC FCR 介面 | 定案：大螢幕 65%、直立面板 25%、桌面 10%；每個航電指令都有 GUI 與終端機入口；顏色與字級集中在 `style.css` 的 `:root`（A / B / C / D 主色，紅黃綠各分發光 / 不發光） | 05 §3、08 |

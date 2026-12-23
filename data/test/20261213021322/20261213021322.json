@@ -1,0 +1,422 @@
+{
+ "format": "mission-json 2",
+ "id": "20261213021322",
+ "category": "test",
+ "mission": {
+  "name": "TEST-03 待命續航測試",
+  "device": "avionics-small-1151",
+  "weather": "⛅ 22°C  風 0.6 m/s 90°  1015.6 hPa",
+  "location": "",
+  "lead": "kk",
+  "purpose": "TEST",
+  "purpose_zh": "實際測試",
+  "created_unix_ms": 1797099202121,
+  "created": "2026-12-13T02:13:22+08:00",
+  "utc_offset_min": 480,
+  "format_version": 7
+ },
+ "simulation": null,
+ "files": {
+  "bin": "20261213021322.bin",
+  "csv": "20261213021322.csv",
+  "bin_size": 161906,
+  "bin_crc32": 3295035926,
+  "bad_frames": 0,
+  "sensor_rows": 4378
+ },
+ "header": {
+  "format_version": 7,
+  "mission_created": 1797099202121,
+  "utc_offset_min": 480,
+  "purpose": 0,
+  "acc_fs_g": 16,
+  "gyro_fs_dps": 2000,
+  "imu_dlpf_cfg": 2,
+  "baro_ctrl_meas": 43,
+  "baro_config": 0
+ },
+ "params": {
+  "initial": {
+   "RECOVERY_ENABLE": 0,
+   "PYRO_FIRE_MS": 1000,
+   "PYRO_DELAY_MS": 0,
+   "BACKUP_TIMER_ENABLE": 1,
+   "APOGEE_PREDICT_MS": 3400,
+   "BACKUP_DELAY_MS": 1000,
+   "LAUNCH_ACC_MG": 2500,
+   "LAUNCH_HOLD_MS": 50,
+   "BURNOUT_ACC_MG": 500,
+   "BURNOUT_HOLD_MS": 100,
+   "APOGEE_LOCKOUT_MS": 2000,
+   "APOGEE_DROP_CM": 100,
+   "APOGEE_HOLD_MS": 100,
+   "DESCENT_CONFIRM_CM": 300,
+   "CHUTE_SPEED_CMS": 1500,
+   "CHUTE_HYST_CMS": 200,
+   "LANDED_ALT_CM": 200,
+   "LANDED_ACC_TOL_MG": 150,
+   "LANDED_HOLD_MS": 5000,
+   "RECOVERED_ACC_MG": 300,
+   "STILL_ACC_TOL_MG": 30,
+   "BARO_FILTER_ALPHA": 51,
+   "ACC_FILTER_ALPHA": 128,
+   "VEL_FUSION_ALPHA": 230,
+   "IMU_HZ_GROUND": 10,
+   "BARO_HZ_GROUND": 10,
+   "IMU_HZ_ARMED": 100,
+   "BARO_HZ_ARMED": 50,
+   "IMU_HZ_FLIGHT": 200,
+   "BARO_HZ_FLIGHT": 50,
+   "PRETRIGGER_MS": 2000,
+   "POSTLAND_LOG_MS": 3000,
+   "FLUSH_GROUND_S": 20,
+   "FLUSH_FLIGHT_MS": 1000,
+   "WIFI_MAX_CLIENTS": 4,
+   "TLM_HZ_GROUND": 5,
+   "TLM_HZ_ARMED": 5,
+   "TLM_HZ_FLIGHT": 2,
+   "TLM_HZ_IDLE": 1,
+   "IMU_AXIS_UP": 2,
+   "IMU_AXIS_FWD": 0,
+   "ACC_OFS_X": 0,
+   "ACC_OFS_Y": 0,
+   "ACC_OFS_Z": 0,
+   "ACC_GAIN_X": 10000,
+   "ACC_GAIN_Y": 10000,
+   "ACC_GAIN_Z": 10000,
+   "GYRO_BIAS_X": 0,
+   "GYRO_BIAS_Y": 0,
+   "GYRO_BIAS_Z": 0
+  },
+  "final": {
+   "RECOVERY_ENABLE": 0,
+   "PYRO_FIRE_MS": 1000,
+   "PYRO_DELAY_MS": 0,
+   "BACKUP_TIMER_ENABLE": 1,
+   "APOGEE_PREDICT_MS": 3400,
+   "BACKUP_DELAY_MS": 1000,
+   "LAUNCH_ACC_MG": 2500,
+   "LAUNCH_HOLD_MS": 50,
+   "BURNOUT_ACC_MG": 500,
+   "BURNOUT_HOLD_MS": 100,
+   "APOGEE_LOCKOUT_MS": 2000,
+   "APOGEE_DROP_CM": 100,
+   "APOGEE_HOLD_MS": 100,
+   "DESCENT_CONFIRM_CM": 300,
+   "CHUTE_SPEED_CMS": 1500,
+   "CHUTE_HYST_CMS": 200,
+   "LANDED_ALT_CM": 200,
+   "LANDED_ACC_TOL_MG": 150,
+   "LANDED_HOLD_MS": 5000,
+   "RECOVERED_ACC_MG": 300,
+   "STILL_ACC_TOL_MG": 30,
+   "BARO_FILTER_ALPHA": 51,
+   "ACC_FILTER_ALPHA": 128,
+   "VEL_FUSION_ALPHA": 230,
+   "IMU_HZ_GROUND": 1000,
+   "BARO_HZ_GROUND": 100,
+   "IMU_HZ_ARMED": 1000,
+   "BARO_HZ_ARMED": 100,
+   "IMU_HZ_FLIGHT": 1000,
+   "BARO_HZ_FLIGHT": 100,
+   "PRETRIGGER_MS": 5000,
+   "POSTLAND_LOG_MS": 30000,
+   "FLUSH_GROUND_S": 5,
+   "FLUSH_FLIGHT_MS": 200,
+   "WIFI_MAX_CLIENTS": 4,
+   "TLM_HZ_GROUND": 5,
+   "TLM_HZ_ARMED": 5,
+   "TLM_HZ_FLIGHT": 2,
+   "TLM_HZ_IDLE": 1,
+   "IMU_AXIS_UP": 2,
+   "IMU_AXIS_FWD": 0,
+   "ACC_OFS_X": 0,
+   "ACC_OFS_Y": 0,
+   "ACC_OFS_Z": 0,
+   "ACC_GAIN_X": 10000,
+   "ACC_GAIN_Y": 10000,
+   "ACC_GAIN_Z": 10000,
+   "GYRO_BIAS_X": 0,
+   "GYRO_BIAS_Y": 0,
+   "GYRO_BIAS_Z": 0,
+   "QNH": 10156,
+   "VBAT_K": 31277,
+   "VBAT_B": 0,
+   "BUZZER_ENABLE": 0,
+   "VBAT_CAUTION_MV": 7000,
+   "VBAT_WARNING_MV": 6600
+  },
+  "changes": [
+   {
+    "t_ms": 326,
+    "param": "QNH",
+    "old": 10132,
+    "new": 10156
+   },
+   {
+    "t_ms": 50122,
+    "param": "QNH",
+    "old": 10156,
+    "new": 10153
+   },
+   {
+    "t_ms": 55342,
+    "param": "IMU_HZ_GROUND",
+    "old": 10,
+    "new": 1000
+   },
+   {
+    "t_ms": 55449,
+    "param": "BARO_HZ_GROUND",
+    "old": 10,
+    "new": 100
+   },
+   {
+    "t_ms": 55561,
+    "param": "IMU_HZ_ARMED",
+    "old": 100,
+    "new": 1000
+   },
+   {
+    "t_ms": 55755,
+    "param": "BARO_HZ_ARMED",
+    "old": 50,
+    "new": 100
+   },
+   {
+    "t_ms": 55865,
+    "param": "IMU_HZ_FLIGHT",
+    "old": 200,
+    "new": 1000
+   },
+   {
+    "t_ms": 55971,
+    "param": "BARO_HZ_FLIGHT",
+    "old": 50,
+    "new": 100
+   },
+   {
+    "t_ms": 56087,
+    "param": "PRETRIGGER_MS",
+    "old": 2000,
+    "new": 5000
+   },
+   {
+    "t_ms": 56196,
+    "param": "POSTLAND_LOG_MS",
+    "old": 3000,
+    "new": 30000
+   },
+   {
+    "t_ms": 56296,
+    "param": "FLUSH_GROUND_S",
+    "old": 20,
+    "new": 5
+   },
+   {
+    "t_ms": 56444,
+    "param": "FLUSH_FLIGHT_MS",
+    "old": 1000,
+    "new": 200
+   },
+   {
+    "t_ms": 63093,
+    "param": "QNH",
+    "old": 10153,
+    "new": 10156
+   },
+   {
+    "t_ms": 84034,
+    "param": "BUZZER_ENABLE",
+    "old": 1,
+    "new": 0
+   }
+  ]
+ },
+ "states": [
+  {
+   "t_ms": 9,
+   "state": "STANDBY",
+   "end_ms": 99903,
+   "zh": "待發"
+  },
+  {
+   "t_ms": 99903,
+   "state": "ARMED",
+   "end_ms": 1743205,
+   "zh": "待射"
+  },
+  {
+   "t_ms": 1743205,
+   "state": "BOOST",
+   "end_ms": 1743320,
+   "zh": "動力飛行"
+  },
+  {
+   "t_ms": 1743320,
+   "state": "COAST",
+   "end_ms": 1745308,
+   "zh": "慣性爬升"
+  },
+  {
+   "t_ms": 1745308,
+   "state": "APOGEE",
+   "end_ms": 1745309,
+   "zh": "頂點"
+  },
+  {
+   "t_ms": 1745309,
+   "state": "DESCENT_CHUTE",
+   "end_ms": 1761988,
+   "zh": "下降：開傘"
+  },
+  {
+   "t_ms": 1761988,
+   "state": "LANDED",
+   "end_ms": 1781933,
+   "zh": "落地"
+  },
+  {
+   "t_ms": 1781933,
+   "state": "COMPLETE",
+   "end_ms": 1781940,
+   "zh": "任務結束"
+  }
+ ],
+ "events": [
+  {
+   "t_ms": 1,
+   "code": 12,
+   "value": 0,
+   "name": "MISSION_START",
+   "zh": "任務開始",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 9,
+   "code": 2,
+   "value": 1,
+   "name": "STATE_CHANGE",
+   "zh": "狀態改變：待發",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 99903,
+   "code": 2,
+   "value": 2,
+   "name": "STATE_CHANGE",
+   "zh": "狀態改變：待射",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 99903,
+   "code": 9,
+   "value": 101436,
+   "name": "GROUND_ZERO",
+   "zh": "地面歸零 101436",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 1743205,
+   "code": 2,
+   "value": 3,
+   "name": "STATE_CHANGE",
+   "zh": "狀態改變：動力飛行",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 1743320,
+   "code": 2,
+   "value": 4,
+   "name": "STATE_CHANGE",
+   "zh": "狀態改變：慣性爬升",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 1745308,
+   "code": 2,
+   "value": 5,
+   "name": "STATE_CHANGE",
+   "zh": "狀態改變：頂點",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 1745308,
+   "code": 19,
+   "value": 1090,
+   "name": "APOGEE_ALT",
+   "zh": "最高高度 10.9 m",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 1745309,
+   "code": 6,
+   "value": 3,
+   "name": "RECOVERY_WOULD_FIRE",
+   "zh": "應點火未點火（實體插銷未拔出、RECOVERY_ENABLE 關閉）",
+   "severity": "CAUTION",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 1745309,
+   "code": 2,
+   "value": 7,
+   "name": "STATE_CHANGE",
+   "zh": "狀態改變：下降：開傘",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 1761988,
+   "code": 2,
+   "value": 8,
+   "name": "STATE_CHANGE",
+   "zh": "狀態改變：落地",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 1781933,
+   "code": 2,
+   "value": 10,
+   "name": "STATE_CHANGE",
+   "zh": "狀態改變：任務結束",
+   "severity": "INFO",
+   "domain": "EVENT"
+  }
+ ],
+ "boots": [],
+ "time_syncs": [
+  {
+   "t_ms": 1,
+   "unix_ms": 1797099202121
+  }
+ ],
+ "time_segments": [
+  {
+   "from_ms": 0,
+   "offset_ms": 1797099202120
+  }
+ ],
+ "summary": {
+  "duration_s": 1781.9,
+  "apogee_m": 21.2,
+  "max_acc_g": 5.912,
+  "max_alt_m": 37.53,
+  "max_vel_ms": 125.72,
+  "boost_t_ms": 1743205,
+  "pyro": {
+   "name": "RECOVERY_WOULD_FIRE",
+   "value": 3
+  }
+ },
+ "exported": "2026-12-13T02:43:10+08:00"
+}

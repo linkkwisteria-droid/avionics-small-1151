@@ -1,6 +1,6 @@
 # 02 Finite State Machine
 
-> 狀態：草案。狀態代號為 uint8，最終以 `protocol.yaml` 為準。
+> 狀態：已實作（協定 v8）。狀態代號為 uint8，最終以 `protocol.yaml` 為準。
 
 ## 1. 狀態一覽
 | Code | State | 中文 | 說明 |
@@ -44,12 +44,12 @@
 | 任何任務狀態 → `COMPLETE` | 結束任務指令（有線或無線；用於組裝後出問題、需要不拆箭重啟任務） | 需要 |
 | `COMPLETE` → `IDLE` | 地面站下載任務檔、比對大小與 CRC32 後送 `MISSION_DONE`（§6） | 需要 |
 
-**NO-GO 鎖定**（`STATUS.flags.NOGO_LATCHED`，實作：`fsm.h`）：`ARMED` 時收到 `NOGO` 才設定（`DISARM` 不設定，兩者都回 `STANDBY`，`EVENT NOGO` 的值區分來源）；之後一直保持，經過 `STANDBY`、結束任務、新任務都不清除，直到**下一次進入 `ARMED`** 才清除。不存 NVS / RTC，重開機也會清除。MCC 的 NO-GO 按鈕與觀眾網頁依此顯示「已按下 NO-GO」。
+**NO-GO 鎖定**（`STATUS.flags.NOGO_LATCHED`，實作：`fsm.h`）：`ARMED` 時收到 `NOGO` 才設定（`DISARM` 不設定，兩者都回 `STANDBY`，`EVENT NOGO` 的值區分來源）；之後一直保持，經過 `STANDBY`、結束任務、新任務都不清除，直到**下一次進入 `ARMED`** 才清除。不存 NVS / RTC，重開機也會清除。MCC 的 NO-GO 按鈕依此顯示「已按下 NO-GO」。
 
 ## 4. 點火（回收）邏輯
 離架插銷**不參與**發射判定，它只是開傘專用的實體保險。
 
-`RECOVERY`（IO32）只有兩種情況可以輸出，其餘一律 LOW（實作：`firmware/avionics/pyro.h`）。
+`RECOVERY`（IO32）只有兩種情況可以輸出，其餘一律 LOW（實作：`firmware/pyro.h`）。
 
 | | 飛行點火 | 測試點火 |
 | :--- | :--- | :--- |
@@ -65,18 +65,20 @@
 應點火 = (state == APOGEE) 且 已過 PYRO_DELAY_MS 且 本次飛行尚未決定
 真點火 = 應點火 且 RECOVERY_ENABLE 且（HIL 任務 或 實體插銷已拔出）
 ```
-- 點火持續時間 `PYRO_FIRE_MS`，由 `esp_timer` 硬體計時拉回 LOW，不依賴飛行迴圈；每圈另外檢查腳位，非點火期間讀到 HIGH 立刻拉回並送 `PYRO_STUCK`。
+- 點火持續時間 `PYRO_FIRE_MS`，由 `esp_timer` 硬體計時拉回 LOW，不依賴飛行迴圈。**先啟動計時器，成功才輸出**；計時器無法使用時 ARM 會被拒絕（`SAFETY`），飛行中則不輸出並記錄 `RECOVERY_WOULD_FIRE` = 0。
+- 第二層保護（飛行迴圈每圈檢查）：非點火期間讀到 HIGH，或輸出超過 `PYRO_FIRE_MS`＋100 ms 還沒關閉，立刻拉回並送 `PYRO_STUCK`。
+- 提早關閉輸出（結束任務、重開機）時一併停掉計時器，避免影響下一次點火。
 - 點火決定完成前不離開 `APOGEE`。
-- HIL 任務不看實體插銷（2026-12-12 改，協定 v7；原本 v3 起看實體插銷）：HIL 是「整套航電照飛行條件跑一次」，插銷在桌上不會被拔，看它就永遠測不到點火輸出。改成只看 `RECOVERY_ENABLE`：桌上 HIL 預設關閉 → 只記錄 `RECOVERY_WOULD_FIRE`（bit0 不檢查）；要測輸出時打開，並以燈泡或電阻代替 e-match。HIL 是任務類型（建立任務時決定），不能在飛行任務中途切換，所以真實飛行一定看實體插銷。
+- HIL 任務不看實體插銷（2026-12-12 改，協定 v7；原本 v3 起看實體插銷）：HIL 是「整套航電照飛行條件跑一次」，插銷在桌上不會被拔，看它就永遠測不到點火輸出。改成只看 `RECOVERY_ENABLE`：桌上 HIL 預設關閉 → 只記錄 `RECOVERY_WOULD_FIRE`（bit0 不檢查）；要測輸出時打開，並接一顆真的 e-match（放在安全處，不裝進傘艙）。HIL 是任務類型（建立任務時決定），不能在飛行任務中途切換，所以真實飛行一定看實體插銷。
 - SIL 在電腦上執行（`ground-station/sil.py`），規則與 HIL 相同，沒有實體輸出。
 - 測試點火用來在裝箭前確認 e-match 線路。
 
 ### 4.1 備援計時器
-氣壓計可能因故障、艙內氣流或通氣孔設計不良而判斷不到頂點。備援計時器從進入 `BOOST` 開始計時，時間到時即使頂點條件沒成立也進入 `APOGEE`（仍受雙保險約束）。預設值為「OpenRocket 預測頂點時間＋2 s」，寧可晚一點開傘，也不要在高速上升中開傘。
+氣壓計可能因故障、艙內氣流或通氣孔設計不良而判斷不到頂點。備援計時器從進入 `BOOST` 開始計時，時間到時即使頂點條件沒成立也進入 `APOGEE`（仍受雙保險約束）。預設值為「OpenRocket 預測頂點時間＋`BACKUP_DELAY_MS`」，寧可晚一點開傘，也不要在高速上升中開傘。
 - 參數：`BACKUP_TIMER_ENABLE`（開關）、`APOGEE_PREDICT_MS`（預測頂點時間，從 `BOOST` 起算，可由 OpenRocket 帶入）、`BACKUP_DELAY_MS`（預設 1000）。觸發時間 = 兩者相加，GUI 顯示總和。
 - **絕對不可以設成從 `BOOST` 起算 2 s**，那會在動力飛行中開傘。
 
-## 5. 各狀態資源配置（預設值 TBD）
+## 5. 各狀態資源配置
 感測器取樣率分 IMU 與氣壓兩個參數，每個狀態各一組。**記錄率 = 兩者中較小的那個**；較高頻的樣本只給狀態判斷使用，不進 SD 緩衝區。
 
 | 狀態 | 感測器取樣 | SD 寫入 | 無線 |
@@ -126,6 +128,8 @@
 
 ## 9. 非預期重開機
 看門狗（飛行迴圈卡住）、panic 或 brownout（例如點火瞬間掉壓）造成重開機時，韌體從 RTC 記憶體恢復 `ARMED`→`RECOVERED` 的狀態、`BOOST` 時刻、地面氣壓、最高高度與 `PYRO_DONE`，並送 `FLIGHT_RESUMED` 與 `RESET_IN_FLIGHT`。
+- 看門狗只監控飛行迴圈，逾時 `FLIGHT_WDT_S`（3 s，`config.h`）；不監控 idle task，傳檔忙碌不會造成重開機。
+- 狀態每圈保存，兩份輪流寫（含編號與 CRC）：寫到一半重開機時，另一份仍然完整，最多退回一圈。
 - 上電、`REBOOT` 指令不恢復（RTC 記憶體斷電即消失）。
-- `PYRO_DONE` 一併恢復：點火瞬間掉壓重開機後**不會再點一次**。
+- `PYRO_DONE` 在輸出**之前**就保存，並一併恢復：點火瞬間掉壓重開機後**不會再點一次**。
 - `ARMED` 也會恢復：在發射架上意外重開機後仍能偵測發射。

@@ -23,6 +23,7 @@ import archive
 import codec
 import export
 import hil
+import paramfile
 import sil
 import ws
 from protocol import PROTOCOL
@@ -457,11 +458,17 @@ class MCC:
             return {"result": "OUT_OF_RANGE", "zh": "任務類型不正確"}
         if not m.get("password"):
             return {"result": "OUT_OF_RANGE", "zh": "任務密碼必填"}
-        # 參數來源：DEFAULT（韌體預設值）、CURRENT（韌體內的參數）、OPENROCKET（地面站專用：以預設值建立，再送 OpenRocket 算出的參數）
+        # 參數來源：DEFAULT（韌體預設值）、CURRENT（韌體內的參數）；地面站專用（以預設值建立，再逐項送 SET_PARAM）：
+        # OPENROCKET（OpenRocket 算出的參數）、FILE（params/ 的參數檔）
         src = m.get("param_source", "CURRENT")
         sim_sel = m.get("sim") if purpose in ("HIL", "SIL") or src == "OPENROCKET" else None
         if src == "OPENROCKET" and not sim_sel:
             return {"result": "OUT_OF_RANGE", "zh": "「OpenRocket 匯入並計算」要選一個 OpenRocket 模擬"}
+        if src == "FILE":   # 建立任務前先讀，檔案有問題就不建立
+            try:
+                file_send, file_skip = paramfile.plan(m.get("param_file"), bool(m.get("include_cal")))
+            except ValueError as e:
+                return {"result": "FAIL", "zh": str(e)}
         if purpose in ("HIL", "SIL"):
             if not sim_sel:
                 return {"result": "OUT_OF_RANGE", "zh": "HIL / SIL 要選一個 OpenRocket 模擬"}
@@ -479,7 +486,7 @@ class MCC:
         for _ in range(10):
             r = await self.command("MISSION_NEW", password=pw, args={
                 "unix_ms": unix, "utc_offset_min": utc, "purpose": p["id"],
-                "param_source": codec.ENUM_ID["param_source"]["DEFAULT" if src == "OPENROCKET" else src]})
+                "param_source": codec.ENUM_ID["param_source"]["DEFAULT" if src in ("OPENROCKET", "FILE") else src]})
             if r["result"] != "BUSY":
                 break
             unix = archive.free_time(unix + 1000, utc)   # 航電 SD 卡上已有同名檔案
@@ -488,7 +495,9 @@ class MCC:
         mid = r["reply"].get("file_name") or archive.id_from_ms(unix, utc)
         device = (self.st["device"] or {}).get("device_name", sil.DEVICE_NAME if purpose == "SIL" else "")
         archive.create(p["folder"], mid, {"mission": {"name": m.get("name", ""), "device": device, "weather": m.get("weather", "")},
-                                          "simulation": sim_sel})
+                                          "simulation": sim_sel,
+                                          "param_source": {"source": src, "file": paramfile.safe_name(m.get("param_file")) if src == "FILE" else None,
+                                                     "include_cal": bool(m.get("include_cal")) if src == "FILE" else None}})
         tf = codec.ENUM_ID["text_field"]
         for field, text in ((tf["MISSION_NAME"], m.get("name", "")), (tf["LOCATION"], m.get("location", "")),
                             (tf["LEAD"], m.get("lead", ""))):
@@ -498,10 +507,11 @@ class MCC:
                     return {**ri, "zh": f"任務已建立，但寫入「{text}」失敗：{ri['zh']}"}
         if src == "OPENROCKET":
             info = next((x["info"] for x in archive.sims() if x["folder"] == sim_sel["folder"] and x["sim"] == sim_sel["sim"]), {})
-            for k, v in (info.get("suggest") or {}).items():
-                rs = await self.command("SET_PARAM", args={"param_id": codec.PARAM[k]["id"], "value": v})
-                self.log("INFO" if rs["result"] == "OK" else "CAUTION",
-                         f"OpenRocket：{k} = {v}" + ("" if rs["result"] == "OK" else f" 設定失敗：{rs['zh']}"))
+            await self.send_params("OpenRocket", info.get("suggest") or {})
+        if src == "FILE":
+            for s in file_skip:
+                self.log("CAUTION", f"參數檔：{s}，略過")
+            await self.send_params(f"參數檔 {paramfile.safe_name(m.get('param_file'))}", file_send)
         if purpose in ("HIL", "SIL"):
             if self.hil.qnh:   # QNH 依模擬的大氣（hil.load 反推），否則海拔會差一截（例如 1020 hPa 的發射場變成 −50 m）
                 p_q = codec.PARAM["QNH"]
@@ -512,6 +522,21 @@ class MCC:
                          + ("" if rq["result"] == "OK" else f" 設定失敗：{rq['zh']}"))
             self.hil.start()
         return {**r, "zh": f"任務 {mid} 已建立"}
+
+    async def send_params(self, label, values):
+        """{名稱: raw} 逐項送 SET_PARAM，終端機記錄每一項（建立任務的 OpenRocket / 參數檔共用）。"""
+        for k, v in values.items():
+            p = codec.PARAM[k]
+            rs = await self.command("SET_PARAM", args={"param_id": p["id"], "value": v})
+            self.log("INFO" if rs["result"] == "OK" else "CAUTION",
+                     f"{label}：{k} = {paramfile.show(p, v)}" + ("" if rs["result"] == "OK" else f" 設定失敗：{rs['zh']}"))
+
+    def param_export(self, m):
+        """任務設定「匯出參數檔…」：目前航電的參數 → params/<名稱>.params.json。"""
+        texts = {t["field"]: t["text"] for t in self.st["texts"]}
+        source = {"mission_id": (self.st["mission"] or {}).get("id"), "mission_name": texts.get(codec.ENUM_ID["text_field"]["MISSION_NAME"]),
+                  "device": (self.st["device"] or {}).get("device_name")}
+        return paramfile.save(m.get("name"), self.params, source, m.get("note", ""), bool(m.get("overwrite")))
 
     # --- 任務結束：下載 → 檢查 → MISSION_DONE → 轉檔 ---
     def on_complete(self):
@@ -669,6 +694,10 @@ class MCC:
             return {"result": "OK", "ports": [{"device": p.device, "desc": p.description} for p in serial.tools.list_ports.comports()]}
         if k == "sims":
             return {"result": "OK", "sims": archive.sims()}
+        if k == "param_files":
+            return {"result": "OK", "files": paramfile.listing()}
+        if k == "param_export":
+            return self.param_export(m)
         if k == "sim_convert":
             return await self.loop.run_in_executor(None, archive.sim_convert, m.get("folder"), m.get("sim"), m.get("extend"))
         if k == "sim_series":

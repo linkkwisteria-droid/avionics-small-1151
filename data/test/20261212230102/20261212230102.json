@@ -1,0 +1,519 @@
+{
+ "format": "mission-json 2",
+ "id": "20261212230102",
+ "category": "test",
+ "mission": {
+  "name": "TEST-01 回收點火測試",
+  "device": "avionics-small-1151",
+  "weather": "☀ 23°C  風 0.6 m/s 105°  1017.7 hPa",
+  "location": "四樓社辦",
+  "lead": "林冠宏",
+  "purpose": "TEST",
+  "purpose_zh": "實際測試",
+  "created_unix_ms": 1797087662094,
+  "created": "2026-12-12T23:01:02+08:00",
+  "utc_offset_min": 480,
+  "format_version": 7
+ },
+ "simulation": null,
+ "files": {
+  "bin": "20261212230102.bin",
+  "csv": "20261212230102.csv",
+  "bin_size": 10696,
+  "bin_crc32": 4231817317,
+  "bad_frames": 0,
+  "sensor_rows": 0
+ },
+ "header": {
+  "format_version": 7,
+  "mission_created": 1797087662094,
+  "utc_offset_min": 480,
+  "purpose": 0,
+  "acc_fs_g": 16,
+  "gyro_fs_dps": 2000,
+  "imu_dlpf_cfg": 2,
+  "baro_ctrl_meas": 43,
+  "baro_config": 0
+ },
+ "params": {
+  "initial": {
+   "RECOVERY_ENABLE": 0,
+   "PYRO_FIRE_MS": 1000,
+   "PYRO_DELAY_MS": 0,
+   "BACKUP_TIMER_ENABLE": 1,
+   "APOGEE_PREDICT_MS": 3400,
+   "BACKUP_DELAY_MS": 1000,
+   "LAUNCH_ACC_MG": 2500,
+   "LAUNCH_HOLD_MS": 50,
+   "BURNOUT_ACC_MG": 500,
+   "BURNOUT_HOLD_MS": 100,
+   "APOGEE_LOCKOUT_MS": 2000,
+   "APOGEE_DROP_CM": 100,
+   "APOGEE_HOLD_MS": 100,
+   "DESCENT_CONFIRM_CM": 300,
+   "CHUTE_SPEED_CMS": 1500,
+   "CHUTE_HYST_CMS": 200,
+   "LANDED_ALT_CM": 200,
+   "LANDED_ACC_TOL_MG": 150,
+   "LANDED_HOLD_MS": 5000,
+   "RECOVERED_ACC_MG": 300,
+   "STILL_ACC_TOL_MG": 30,
+   "BARO_FILTER_ALPHA": 51,
+   "ACC_FILTER_ALPHA": 128,
+   "VEL_FUSION_ALPHA": 230,
+   "IMU_HZ_GROUND": 10,
+   "BARO_HZ_GROUND": 10,
+   "IMU_HZ_ARMED": 100,
+   "BARO_HZ_ARMED": 50,
+   "IMU_HZ_FLIGHT": 200,
+   "BARO_HZ_FLIGHT": 50,
+   "PRETRIGGER_MS": 2000,
+   "POSTLAND_LOG_MS": 3000,
+   "FLUSH_GROUND_S": 20,
+   "FLUSH_FLIGHT_MS": 1000,
+   "WIFI_MAX_CLIENTS": 4,
+   "TLM_HZ_GROUND": 5,
+   "TLM_HZ_ARMED": 5,
+   "TLM_HZ_FLIGHT": 2,
+   "TLM_HZ_IDLE": 1,
+   "IMU_AXIS_UP": 2,
+   "IMU_AXIS_FWD": 0,
+   "ACC_OFS_X": 0,
+   "ACC_OFS_Y": 0,
+   "ACC_OFS_Z": 0,
+   "ACC_GAIN_X": 10000,
+   "ACC_GAIN_Y": 10000,
+   "ACC_GAIN_Z": 10000,
+   "GYRO_BIAS_X": 0,
+   "GYRO_BIAS_Y": 0,
+   "GYRO_BIAS_Z": 0
+  },
+  "final": {
+   "RECOVERY_ENABLE": 0,
+   "PYRO_FIRE_MS": 1000,
+   "PYRO_DELAY_MS": 0,
+   "BACKUP_TIMER_ENABLE": 1,
+   "APOGEE_PREDICT_MS": 3400,
+   "BACKUP_DELAY_MS": 1000,
+   "LAUNCH_ACC_MG": 2500,
+   "LAUNCH_HOLD_MS": 50,
+   "BURNOUT_ACC_MG": 500,
+   "BURNOUT_HOLD_MS": 100,
+   "APOGEE_LOCKOUT_MS": 2000,
+   "APOGEE_DROP_CM": 100,
+   "APOGEE_HOLD_MS": 100,
+   "DESCENT_CONFIRM_CM": 300,
+   "CHUTE_SPEED_CMS": 1500,
+   "CHUTE_HYST_CMS": 200,
+   "LANDED_ALT_CM": 200,
+   "LANDED_ACC_TOL_MG": 150,
+   "LANDED_HOLD_MS": 5000,
+   "RECOVERED_ACC_MG": 300,
+   "STILL_ACC_TOL_MG": 30,
+   "BARO_FILTER_ALPHA": 51,
+   "ACC_FILTER_ALPHA": 128,
+   "VEL_FUSION_ALPHA": 230,
+   "IMU_HZ_GROUND": 10,
+   "BARO_HZ_GROUND": 10,
+   "IMU_HZ_ARMED": 100,
+   "BARO_HZ_ARMED": 50,
+   "IMU_HZ_FLIGHT": 200,
+   "BARO_HZ_FLIGHT": 50,
+   "PRETRIGGER_MS": 2000,
+   "POSTLAND_LOG_MS": 3000,
+   "FLUSH_GROUND_S": 20,
+   "FLUSH_FLIGHT_MS": 1000,
+   "WIFI_MAX_CLIENTS": 4,
+   "TLM_HZ_GROUND": 5,
+   "TLM_HZ_ARMED": 5,
+   "TLM_HZ_FLIGHT": 2,
+   "TLM_HZ_IDLE": 1,
+   "IMU_AXIS_UP": 2,
+   "IMU_AXIS_FWD": 0,
+   "ACC_OFS_X": 0,
+   "ACC_OFS_Y": 0,
+   "ACC_OFS_Z": 0,
+   "ACC_GAIN_X": 10000,
+   "ACC_GAIN_Y": 10000,
+   "ACC_GAIN_Z": 10000,
+   "GYRO_BIAS_X": 3,
+   "GYRO_BIAS_Y": 75,
+   "GYRO_BIAS_Z": 40,
+   "QNH": 10132,
+   "VBAT_K": 31277,
+   "VBAT_B": 0,
+   "BUZZER_ENABLE": 0,
+   "VBAT_CAUTION_MV": 7000,
+   "VBAT_WARNING_MV": 6600
+  },
+  "changes": [
+   {
+    "t_ms": 112255,
+    "param": "GYRO_BIAS_X",
+    "old": 0,
+    "new": 3
+   },
+   {
+    "t_ms": 112256,
+    "param": "GYRO_BIAS_Y",
+    "old": 0,
+    "new": 75
+   },
+   {
+    "t_ms": 112256,
+    "param": "GYRO_BIAS_Z",
+    "old": 0,
+    "new": 40
+   },
+   {
+    "t_ms": 208320,
+    "param": "BUZZER_ENABLE",
+    "old": 1,
+    "new": 0
+   }
+  ]
+ },
+ "states": [
+  {
+   "t_ms": 25,
+   "state": "STANDBY",
+   "end_ms": 400340,
+   "zh": "待發"
+  },
+  {
+   "t_ms": 400340,
+   "state": "COMPLETE",
+   "end_ms": 400346,
+   "zh": "任務結束"
+  }
+ ],
+ "events": [
+  {
+   "t_ms": 0,
+   "code": 12,
+   "value": 0,
+   "name": "MISSION_START",
+   "zh": "任務開始",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 25,
+   "code": 2,
+   "value": 1,
+   "name": "STATE_CHANGE",
+   "zh": "狀態改變：待發",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 31916,
+   "code": 7,
+   "value": 1000,
+   "name": "TEST_FIRE",
+   "zh": "測試點火 1000 ms",
+   "severity": "ADVISORY",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 39954,
+   "code": 1,
+   "value": 1,
+   "name": "BOOT",
+   "zh": "開機",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 43400,
+   "code": 22,
+   "value": 1,
+   "name": "WIFI",
+   "zh": "WiFi 開關",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 64905,
+   "code": 17,
+   "value": 2,
+   "name": "MCC_CLAIM",
+   "zh": "MCC 身分取得",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 64926,
+   "code": 3,
+   "value": 2,
+   "name": "LINK_CHANGE",
+   "zh": "連線改變：無線",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 64945,
+   "code": 17,
+   "value": 2,
+   "name": "MCC_CLAIM",
+   "zh": "MCC 身分取得",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 112256,
+   "code": 10,
+   "value": 42019843,
+   "name": "GYRO_BIAS",
+   "zh": "陀螺儀零點更新 x=3 y=75 z=40 LSB",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 141755,
+   "code": 4,
+   "value": 9221,
+   "name": "NOT_STILL",
+   "zh": "校準時未靜止",
+   "severity": "ADVISORY",
+   "domain": "SENSOR"
+  },
+  {
+   "t_ms": 148255,
+   "code": 4,
+   "value": 9221,
+   "name": "NOT_STILL",
+   "zh": "校準時未靜止",
+   "severity": "ADVISORY",
+   "domain": "SENSOR"
+  },
+  {
+   "t_ms": 150355,
+   "code": 4,
+   "value": 9221,
+   "name": "NOT_STILL",
+   "zh": "校準時未靜止",
+   "severity": "ADVISORY",
+   "domain": "SENSOR"
+  },
+  {
+   "t_ms": 152655,
+   "code": 4,
+   "value": 9221,
+   "name": "NOT_STILL",
+   "zh": "校準時未靜止",
+   "severity": "ADVISORY",
+   "domain": "SENSOR"
+  },
+  {
+   "t_ms": 154355,
+   "code": 4,
+   "value": 9221,
+   "name": "NOT_STILL",
+   "zh": "校準時未靜止",
+   "severity": "ADVISORY",
+   "domain": "SENSOR"
+  },
+  {
+   "t_ms": 156455,
+   "code": 4,
+   "value": 9221,
+   "name": "NOT_STILL",
+   "zh": "校準時未靜止",
+   "severity": "ADVISORY",
+   "domain": "SENSOR"
+  },
+  {
+   "t_ms": 158055,
+   "code": 4,
+   "value": 9221,
+   "name": "NOT_STILL",
+   "zh": "校準時未靜止",
+   "severity": "ADVISORY",
+   "domain": "SENSOR"
+  },
+  {
+   "t_ms": 159655,
+   "code": 4,
+   "value": 9221,
+   "name": "NOT_STILL",
+   "zh": "校準時未靜止",
+   "severity": "ADVISORY",
+   "domain": "SENSOR"
+  },
+  {
+   "t_ms": 259497,
+   "code": 1,
+   "value": 1,
+   "name": "BOOT",
+   "zh": "開機",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 262633,
+   "code": 22,
+   "value": 1,
+   "name": "WIFI",
+   "zh": "WiFi 開關",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 296549,
+   "code": 17,
+   "value": 2,
+   "name": "MCC_CLAIM",
+   "zh": "MCC 身分取得",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 296581,
+   "code": 3,
+   "value": 2,
+   "name": "LINK_CHANGE",
+   "zh": "連線改變：無線",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 296585,
+   "code": 17,
+   "value": 2,
+   "name": "MCC_CLAIM",
+   "zh": "MCC 身分取得",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 361353,
+   "code": 7,
+   "value": 1000,
+   "name": "TEST_FIRE",
+   "zh": "測試點火 1000 ms",
+   "severity": "ADVISORY",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 379439,
+   "code": 1,
+   "value": 1,
+   "name": "BOOT",
+   "zh": "開機",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 382613,
+   "code": 22,
+   "value": 1,
+   "name": "WIFI",
+   "zh": "WiFi 開關",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 396463,
+   "code": 17,
+   "value": 2,
+   "name": "MCC_CLAIM",
+   "zh": "MCC 身分取得",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 396489,
+   "code": 3,
+   "value": 2,
+   "name": "LINK_CHANGE",
+   "zh": "連線改變：無線",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 396493,
+   "code": 17,
+   "value": 2,
+   "name": "MCC_CLAIM",
+   "zh": "MCC 身分取得",
+   "severity": "INFO",
+   "domain": "EVENT"
+  },
+  {
+   "t_ms": 400340,
+   "code": 2,
+   "value": 10,
+   "name": "STATE_CHANGE",
+   "zh": "狀態改變：任務結束",
+   "severity": "INFO",
+   "domain": "EVENT"
+  }
+ ],
+ "boots": [
+  {
+   "t_ms": 39954,
+   "reason": 1,
+   "pc_unix_ms": 1797087718302,
+   "off_s": 16.3
+  },
+  {
+   "t_ms": 259497,
+   "reason": 1,
+   "pc_unix_ms": 1797088050895,
+   "off_s": 113.0
+  },
+  {
+   "t_ms": 379439,
+   "reason": 1,
+   "pc_unix_ms": 1797088316323,
+   "off_s": 145.5
+  }
+ ],
+ "time_syncs": [
+  {
+   "t_ms": 0,
+   "unix_ms": 1797087662094
+  },
+  {
+   "t_ms": 64905,
+   "unix_ms": 1797087743253
+  },
+  {
+   "t_ms": 296549,
+   "unix_ms": 1797088087947
+  },
+  {
+   "t_ms": 396464,
+   "unix_ms": 1797088333348
+  }
+ ],
+ "time_segments": [
+  {
+   "from_ms": 0,
+   "offset_ms": 1797087662094
+  },
+  {
+   "from_ms": 39954,
+   "offset_ms": 1797087678348
+  },
+  {
+   "from_ms": 259497,
+   "offset_ms": 1797087791398
+  },
+  {
+   "from_ms": 379439,
+   "offset_ms": 1797087936884
+  }
+ ],
+ "summary": {
+  "duration_s": 400.3,
+  "apogee_m": null,
+  "max_acc_g": 0.0,
+  "max_alt_m": null,
+  "max_vel_ms": null,
+  "boost_t_ms": null,
+  "pyro": null
+ },
+ "exported": "2026-12-12T23:12:17+08:00"
+}
