@@ -139,7 +139,7 @@ HATCH 與主板之間以飛線連接 `HATCH_LIFTOFF`、`HATCH_LED_LIFTOFF`、`HA
 
 ![洞洞板佈局](../docs/images/electronics/perfboard-layout.svg)
 
-飛線接線圖由原理圖網表產生，直線表示「哪兩點要接」，不是走線路徑：
+飛線接線圖由原理圖網表產生，線只表示「哪兩點要接」，不是走線路徑；畫成彎的是為了避開其他焊點，實際走線自行決定。4、5、14 號與電池、J1、J2 的線沒有畫在圖上，請照圖右側的接線表接：
 
 ![飛線接線圖](../docs/images/electronics/wiring-airwires.svg)
 
