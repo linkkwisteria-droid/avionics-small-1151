@@ -26,7 +26,6 @@
 
 ## 1. 啟動與使用
 - clone repo 後以一行指令啟動：`python ground-station/start.py`（需要 `pip install pyserial`；OpenRocket 比對圖另需 numpy、matplotlib），跨平台，不限瀏覽器。開啟大廳 → 飛行控制室。
-- 開啟時顯示 splash：專案名稱＋logo（[docs/images](../images/)）。
 - **天氣與 `QNH`**：開啟飛行控制室就定位並查 [Open-Meteo](https://open-meteo.com/en/docs)（免 API key，`pressure_msl`），之後每 10 分鐘更新；沒抓到（而且 `QNH` 不是手動）就每分鐘重試。建立任務時帶入任務資訊。
   - 已經有天氣時更新失敗（沒有網路）：保留上一次的天氣與 `QNH`，顯示「HH:MM 的資料，更新失敗」。上一次的天氣存在這台電腦的瀏覽器，重開飛行控制室 12 小時內仍沿用。
   - 抓到的海平面氣壓自動寫入 `QNH`（一般的 `SET_PARAM`）：只在已連線、本頁是 MCC、`QNH` 未鎖定（`ARMED` 前）、差 ≥ 0.1 hPa 時送出。

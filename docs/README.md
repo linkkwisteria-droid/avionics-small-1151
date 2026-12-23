@@ -30,8 +30,7 @@ docs
 │  ├─electronics                # 洞洞板佈局、飛線接線圖
 │  ├─ground-station             # 地面站截圖
 │  ├─photos                     # 實體照片（待補）
-│  ├─tutorial                   # 教學圖片（同步時下載）
-│  └─logo-black.svg / logo-white.svg
+│  └─tutorial                   # 教學圖片（同步時下載）
 ├─manual.md                     # 使用手冊
 ├─VERIFICATION.md               # 暫時：實機驗證清單
 └─README.md
