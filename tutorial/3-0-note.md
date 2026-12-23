@@ -75,10 +75,10 @@ MPU6050 與 BMP280 皆使用 **I2C 通訊協定**，兩顆感測器可以並聯�
 ### 2-1. 安裝 ESP32 開發板套件與程式庫
 
 1. **安裝 ESP32 套件**：開啟 Arduino IDE，點擊左側「開發板管理員（Boards Manager）」，搜尋 `esp32`（Espressif Systems）並安裝[cite: 4]。
-![image](../images/tutorial/be22705bab.png)
+![image](images/be22705bab.png)
 
 2. **選擇開發板型號**：前往上方選單 `工具 → 開發板 → ESP32 Arduino → ESP32 Dev Module`[cite: 4]。
-![image](../images/tutorial/12cfaf1782.png)
+![image](images/12cfaf1782.png)
 
 :::warning
 若編譯時錯誤訊息出現 `hardware\avr`，代表 Arduino IDE 選到了傳統的 Arduino Uno 或 Nano，而不是 ESP32，請重新確認開發板設定[cite: 4]！

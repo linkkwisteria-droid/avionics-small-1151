@@ -1,13 +1,13 @@
 # avionics-small-1151/docs
 
 ## Overview
-給人讀的文件。想操作航電看 [manual.md](manual.md)，想知道為什麼這樣設計看 [design/](design/README.md)，想從零學起看 [tutorial/](tutorial/README.md)。
+給人讀的文件。想操作航電看 [manual.md](manual.md)，想知道為什麼這樣設計看 [design/](design/README.md)，想從零學起看 [tutorial/](../tutorial/README.md)（在根目錄）。
 
 **Notes**
 - 設計規格是實作的依據；介面與協定的唯一來源是 [firmware/protocol.yaml](../firmware/protocol.yaml)，`design/` 內的表格只是摘要。
 - 設計檔名以兩位數編號開頭，新增主題用下一個編號，不重複使用。
-- 教學與設計**分開**：教學給初學者、文字由人撰寫；設計給維護者，跟著程式更新。
-- 圖片一律放 `images/`，檔名小寫、用連字號，以相對路徑引用。還缺的圖片列在根目錄的 [IMAGES-TODO.md](../IMAGES-TODO.md)。
+- 教學與設計**分開**，教學在根目錄 `tutorial/`：教學給初學者、文字由人撰寫；設計給維護者，跟著程式更新。
+- 圖片一律放 `images/`（教學的圖片放 `tutorial/images/`），檔名小寫、用連字號，以相對路徑引用。還缺的圖片列在根目錄的 [IMAGES-TODO.md](../IMAGES-TODO.md)。
 
 ## Links
 - [draw.io](https://app.diagrams.net/)：編輯 `images/system-block-diagram.drawio`
@@ -23,14 +23,12 @@
 ```text
 docs
 ├─design                        # 設計規格 01–09，見 design/README.md
-├─tutorial                      # 教學（HackMD 同步備份）
 ├─images
 │  ├─system-block-diagram.drawio / .svg  # 系統方塊圖
 │  ├─assembly                   # 爆炸圖、組裝步驟、鑽孔治具
 │  ├─electronics                # 洞洞板佈局、飛線接線圖
 │  ├─ground-station             # 地面站截圖
-│  ├─photos                     # 實體照片（待補）
-│  └─tutorial                   # 教學圖片（同步時下載）
+│  └─photos                     # 實體照片（待補）
 ├─manual.md                     # 使用手冊
 ├─VERIFICATION.md               # 暫時：實機驗證清單
 └─README.md

@@ -30,10 +30,11 @@
 | `simulation/` | 每個模擬一個資料夾：`.ork`、推進器 `.eng`、`openrocket/`（OpenRocket 匯出，原始）、`sensor/`、`plot/` |
 | `data/` | `flight` / `test` / `hil` / `sil` 四類，每個任務一個資料夾（任務編號 = 建立時間）：`.bin`＋CSV＋JSON |
 | `params/` | 參數檔 `<名稱>.params.json`（MCC 匯出、建立任務時匯入；可手動編輯） |
-| `docs/` | 使用手冊、驗證清單、`design/`（設計規格）、`tutorial/`（教學，HackMD 同步備份）、`images/` |
+| `docs/` | 使用手冊、驗證清單、`design/`（設計規格）、`images/` |
+| `tutorial/` | 教學（HackMD 同步備份）：章節、`images/`、`sync.py` |
 | `IMAGES-TODO.md` | 還缺的圖片；補上圖片或新增佔位時同步更新 |
 | `bay_claude/` | 本機實驗，不 commit、不處理 |
 
 ## 協作
-- 教學由人在 HackMD 撰寫，`docs/tutorial/sync.py` 單向同步回 repo，不要手動改章節檔；Claude 只提供大綱與審閱。
+- 教學由人在 HackMD 撰寫，`tutorial/sync.py` 單向同步回 repo，不要手動改章節檔；Claude 只提供大綱與審閱。
 - 只在使用者要求時 commit。

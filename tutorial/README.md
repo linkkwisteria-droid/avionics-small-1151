@@ -1,4 +1,4 @@
-# avionics-small-1151/docs/tutorial
+# avionics-small-1151/tutorial
 
 ## Overview
 從 0 基礎開始的航電教學，內容來自 [HackMD 教學書](https://hackmd.io/@linkk-wisteria/small-avionics-1151)，本資料夾是它的備份，方便離線閱讀、和程式一起保存版本。
@@ -7,17 +7,17 @@
 - **文字以 HackMD 為準**：要改內容請到 HackMD 改，再執行同步；直接改這裡的章節檔，下次同步會被覆蓋。
 - 同步（只用 Python 標準函式庫，不需要帳號或 token；書必須維持公開）：
   ```powershell
-  python docs/tutorial/sync.py
+  python tutorial/sync.py
   ```
   加上 `--check` 只列出差異，不寫檔。
 - 章節檔名為 `章-序號-標題.md`，由書的目錄自動產生；書中刪除或改名的章節，同步時也會跟著刪除或改名。
 - HackMD 專用語法（`:::info` 等）在 GitHub 上會顯示成純文字，建議直接在 HackMD 閱讀。
-- 圖片在同步時下載到 `docs/images/tutorial/`。
+- 圖片在同步時下載到 `images/`。
 
 ## Links
 - [HackMD 教學書](https://hackmd.io/@linkk-wisteria/small-avionics-1151)
-- [使用手冊](../manual.md)：公版航電怎麼操作
-- [設計規格](../design/README.md)：為什麼這樣設計
+- [使用手冊](../docs/manual.md)：公版航電怎麼操作
+- [設計規格](../docs/design/README.md)：為什麼這樣設計
 
 ## Contents
 1. [Chapters](#1-chapters)

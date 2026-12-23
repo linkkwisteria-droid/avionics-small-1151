@@ -1,7 +1,7 @@
 """把 HackMD 教學書同步到本資料夾（單向：HackMD → repo，只用 Python 標準函式庫）。
 
-    python docs/tutorial/sync.py            # 下載並更新
-    python docs/tutorial/sync.py --check    # 只列出差異，不寫檔（有差異時結束碼為 1）
+    python tutorial/sync.py            # 下載並更新
+    python tutorial/sync.py --check    # 只列出差異，不寫檔（有差異時結束碼為 1）
 
 以 HackMD 為準：章節檔會被覆蓋，請到 HackMD 修改文字，不要改這裡的章節檔。
 """
@@ -14,7 +14,7 @@ from pathlib import Path
 
 BOOK = "https://hackmd.io/@linkk-wisteria/small-avionics-1151"
 HERE = Path(__file__).resolve().parent
-IMAGES = HERE.parent / "images" / "tutorial"
+IMAGES = HERE / "images"
 MARK = "<!-- HackMD 同步檔，請勿在此修改：{} -->\n\n"
 IMAGE_URL = re.compile(r"https://(?:hackmd\.io/_uploads|i\.imgur\.com)/[\w.-]+\.(?:png|jpe?g|gif|svg|webp)", re.I)
 
@@ -50,7 +50,7 @@ def main(check):
         for url in set(IMAGE_URL.findall(text)):
             local = hashlib.sha1(url.encode()).hexdigest()[:10] + Path(url).suffix.lower()
             images[IMAGES / local] = url
-            text = text.replace(url, f"../images/tutorial/{local}")
+            text = text.replace(url, f"images/{local}")
         files[HERE / name] = MARK.format(f"https://hackmd.io/{note}") + text.rstrip() + "\n"
 
     rows, last = ["| 章 | 筆記 | HackMD |", "| :--- | :--- | :--- |"], None

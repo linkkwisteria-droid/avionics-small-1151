@@ -15,11 +15,11 @@
 
 | 我想… | 看這裡 |
 | :--- | :--- |
+| 從零開始學 | [教學](tutorial/README.md)（撰寫中） |
 | 操作航電、準備發射 | [使用手冊](docs/manual.md) |
 | 自己做一套 | [材料表](bom/README.md) → [電路](electronics/README.md) → [航電艙](bay/README.md) → [韌體](firmware/README.md) |
 | 不用硬體先試玩 | [地面站](ground-station/README.md) 的 SIL 模擬 |
 | 了解為什麼這樣設計 | [設計規格](docs/design/README.md) |
-| 從零開始學 | [教學](docs/tutorial/README.md)（撰寫中） |
 
 > 〔待補照片 P1〕航電完成品 → `docs/images/photos/avionics.jpg`
 
@@ -49,6 +49,7 @@ OpenRocket 模擬 ─► SIL（電腦）─► HIL（實機、桌上）─► �
 ## 1. File Structure
 ```text
 avionics-small-1151
+├─tutorial                      # 教學：從零開始學（撰寫中，與 HackMD 同步）
 ├─electronics                   # 電路：原理圖、洞洞板、3D 模型（KiCad 10.0）
 ├─bom                           # 材料與工具清單（CSV）
 ├─bay                           # 航電艙與鑽孔治具（SolidWorks 2018、STL）
@@ -57,7 +58,7 @@ avionics-small-1151
 ├─simulation                    # OpenRocket 模擬，每個模擬一個資料夾
 ├─params                        # 參數檔：地面站匯出的一組航電設定，建立任務時可匯入
 ├─data                          # 任務數據：flight / test / hil / sil
-├─docs                          # 使用手冊、材料表、設計規格、教學、圖片
+├─docs                          # 使用手冊、驗證清單、設計規格、圖片
 ├─CLAUDE.md                     # 給 AI 助手的專案規則
 ├─IMAGES-TODO.md                # 還缺的圖片清單
 └─README.md
@@ -78,11 +79,11 @@ avionics-small-1151
 
 | Document | Description | Status |
 | :--- | :--- | :--- |
+| [教學](tutorial/README.md) | 從 0 基礎開始的航電教學，與 HackMD 同步 | 撰寫中 |
 | [使用手冊](docs/manual.md) | 簡單原理、操作、發射流程、錯誤處理（含電表量測） | 完成，待實際飛行驗證 |
 | [材料表](bom/README.md) | 材料與工具清單（CSV）、容易買錯的零件 | 完成 |
 | [設計規格](docs/design/README.md) | 架構、狀態機、參數、協定、地面站、電路的設計決定 | 完成，[開放問題](docs/design/07-open-questions.md) 另列 |
 | [驗證清單](docs/VERIFICATION.md) | 實機驗證項目（暫時，驗證完刪除） | 進行中 |
-| [教學](docs/tutorial/README.md) | 從 0 基礎開始的航電教學，與 HackMD 同步 | 撰寫中 |
 
 ## 4. Contributors
 | No. | Name | Email |

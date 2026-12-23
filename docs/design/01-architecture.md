@@ -19,7 +19,8 @@ v8（2026-12-13）刪除觀眾網頁（`firmware/viewer/`）：發射時由地�
 ```text
 electronics                     # 電路（KiCad）
 bay                             # 航電艙與鑽孔治具（SolidWorks、STL）
-docs                            # 手冊、設計規格、教學、圖片
+docs                            # 手冊、設計規格、圖片
+tutorial                        # 教學（HackMD 同步備份）
 params                          # 參數檔
 firmware                        # 正式韌體（Arduino sketch，資料夾與 .ino 同名）
 ├─firmware.ino                  # 主程式，從此開啟（setup 與三個 task）
