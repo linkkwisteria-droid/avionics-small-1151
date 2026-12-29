@@ -54,7 +54,7 @@
 | 機上濾波 | 氣壓 / 加速度濾波係數、融合權重 | 鎖定 |
 | 取樣與記錄 | 各狀態取樣率、SD flush 間隔、發射前保留時間、落地後記錄時間（v7 刪除「是否記錄」：只記錄飛行段） | 鎖定 |
 | 通訊 | 各狀態發送頻率（含 `TLM_HZ_IDLE`）、WiFi 發射功率 `WIFI_TX_GROUND` / `WIFI_TX_FLIGHT`（v8；v8 刪除最大連線數 `WIFI_MAX_CLIENTS`，WiFi 只服務 MCC）（WiFi 依連線自動開關；裝置名稱 / SSID 與 WiFi 密碼在 `config.h`，固定 IP 在 `protocol.yaml` `network`） | 鎖定 |
-| 校準 | IMU 方向、加速度偏移、分壓電阻、ADC 修正、QNH | 鎖定 |
+| 校準 | IMU 方向、加速度計偏移與比例、陀螺儀零點、電池電壓轉換（`VBAT_K`、`VBAT_B`）、QNH | 鎖定 |
 | 系統 | 蜂鳴器開關、電池警告電壓（v7 刪除休眠） | 鎖定 |
 | MCC 端 | 地面站濾波、主題、字型、顏色、版面 | **可修改**（不送到航電） |
 
@@ -114,7 +114,7 @@ OpenRocket 計算（`sensor_csv.suggest`，超出參數範圍時夾到範圍內�
 | :--- | :--- | :--- | :--- |
 | IMU 方向 | `IMU_AXIS_UP`（預設 `+Y`）、`IMU_AXIS_FWD` | 選擇哪一軸朝火箭上方、哪一軸朝基準尾翼 | 使用者設定 |
 | 陀螺儀零點 | `GYRO_BIAS_*` | 偵測到靜止時自動估計；`BOOST`→`LANDED` 前不修正 | 見下方說明 |
-| 加速度計 | `ACC_OFFSET_*`、`ACC_SCALE_*` | 六面校準精靈：依序讓 ±X、±Y、±Z 朝上靜置，MCC 計算偏移與比例；`BOOST`→`LANDED` 前不修正 | MCC 精靈 → 寫入航電 |
+| 加速度計 | `ACC_OFS_*`、`ACC_GAIN_*` | 六面校準精靈：依序讓 ±X、±Y、±Z 朝上靜置，MCC 計算偏移與比例；`BOOST`→`LANDED` 前不修正 | MCC 精靈 → 寫入航電 |
 | 海平面氣壓 | `QNH` | MCC 啟動時依電腦定位抓官方氣象自動填入，可手動輸入；抓不到時提醒手動輸入 | MCC |
 | 地面高度 | 地面氣壓基準 | 進入 `ARMED` 且靜止時自動歸零（取數秒平均），寫入事件 | 航電 |
 | 電池電壓 | `VBAT_K`、`VBAT_B` | 轉換函數 `vbat = k × pin + b`，見 §4.1 | MCC 精靈 → 寫入航電；也可在參數表直接修改 |
@@ -163,7 +163,7 @@ vbat_mv = k × pin_mv + b        k = VBAT_K / 10000，b = VBAT_B（mV）
 以下寫在 `config.h` 最上方，改了必須重新編譯燒錄，不開放地面站修改：
 - 腳位定義與極性（依 [electronics](../../electronics/README.md#3-pin-assignment)）
 - I2C 位址（BMP280 `0x76`、MPU6050 `0x68`）、I2C 400 kHz、SD SPI 20 MHz
-- WiFi SSID 前綴、AP 密碼、頻道、發射功率；CPU 頻率
+- 裝置名稱（= WiFi SSID）、AP 密碼、頻道；CPU 頻率（WiFi 發射功率是參數，見 §3）
 - 緩衝區大小（SD、WiFi、發射前環形緩衝）與各種逾時
 
 以下定義在 `protocol.yaml`（地面站換算也需要），不在 `config.h`：

@@ -228,7 +228,7 @@ u16 = `[domain 4 bit][severity 2 bit][code 10 bit]`
 | 4 | `COAST` | 慣性爬升 | 推進結束，仍在上升 | BOOST 後 APOGEE_LOCKOUT_MS 起，高度比最高點低 APOGEE_DROP_CM 持續 APOGEE_HOLD_MS；或備援計時器 APOGEE_PREDICT_MS＋BACKUP_DELAY_MS → APOGEE |
 | 5 | `APOGEE` | 頂點 | 唯一允許點火的狀態；延遲 PYRO_DELAY_MS 後決定一次（需離架插銷已拔出且 RECOVERY_ENABLE） | 點火決定完成且高度比最高點低 DESCENT_CONFIRM_CM → DESCENT |
 | 6 | `DESCENT_FREEFALL` | 下降：自由落體 | 下降速率大，傘沒開或還沒開 | 下降速率低於 CHUTE_SPEED_CMS → DESCENT_CHUTE；高度穩定 → LANDED |
-| 7 | `DESCENT_CHUTE` | 下降：開傘 | 下降速率在開傘範圍內（遲滯 CHUTE_HYST_CMS） | 下降速率回升 → DESCENT_FREEFALL；高度變化小於 LANDED_ALT_CM 且加速度與 1 g 差小於 LANDED_ACC_TOL_MG 持續 LANDED_HOLD_MS → LANDED |
+| 7 | `DESCENT_CHUTE` | 下降：開傘 | 下降速率在開傘範圍內（單向，不再回到 DESCENT_FREEFALL） | 高度變化小於 LANDED_ALT_CM 且加速度與 1 g 差小於 LANDED_ACC_TOL_MG 持續 LANDED_HOLD_MS → LANDED |
 | 8 | `LANDED` | 落地 | 高度不再變化，加速度只剩重力 | 加速度與 1 g 差超過 RECOVERED_ACC_MG（被拿起） → RECOVERED |
 | 9 | `RECOVERED` | 已回收 | 落地後被拿起 | 結束任務 → COMPLETE |
 | 10 | `COMPLETE` | 任務結束 | 收到結束任務指令（任何任務狀態皆可）；關檔、檢查 CRC，等待地面站下載 | MISSION_DONE（地面站比對大小與 CRC32 後送出）→ 刪除任務檔、寫入裝置紀錄 → IDLE |

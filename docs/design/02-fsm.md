@@ -12,7 +12,7 @@
 | 4 | `COAST` | 慣性爬升 | 推進結束，仍在上升 |
 | 5 | `APOGEE` | 頂點 | 到達最高點，**唯一允許點火的狀態**；確認真的開始下降才離開 |
 | 6 | `DESCENT_FREEFALL` | 下降：自由落體 | 只能單向進入 7（v8） |
-| 7 | `DESCENT_CHUTE` | 下降：開傘 | 與 6 可互相切換（傘晚開或斷傘） |
+| 7 | `DESCENT_CHUTE` | 下降：開傘 | 由 6 單向進入，或從 5 直接進入；之後不再回到 6（v8）。預設參數下幾乎都是從 5 直接進入，見 [07 #51](07-open-questions.md) |
 | 8 | `LANDED` | 落地 | 高度不再劇烈變化，加速度只剩重力 |
 | 9 | `RECOVERED` | 已回收 | 落地後偵測到被拿起 |
 | 10 | `COMPLETE` | 任務結束 | 收到「結束任務」指令；等地面站下載並確認任務檔（`MISSION_DONE`）後回到 `IDLE` |
@@ -103,7 +103,7 @@
   - 相符：把重要參數與統計寫進裝置歷史紀錄 `/missions/history.jsonl`、刪除 SD 上的任務檔、清除 NVS 任務、回到 `IDLE`（`EVENT MISSION_DONE`）。地面站把 `.part` 改名並轉出 CSV＋JSON。
   - 不符：回 `MISMATCH`，地面站重新下載一次；仍不符就停下來，檔案留在 SD 上。v8 刪除 `keep`：一律比對，相符就刪除。
 - 下載期間地面站顯示不可關閉的「下載中」視窗，關閉分頁前也會詢問。
-- `COMPLETE` 停止取樣；mode 回到 `LIVE`。MCC 停用所有感測器儀表。
+- `COMPLETE` 停止取樣；mode 維持不變，`MISSION_DONE` 確認後回到 `IDLE` 時才切回 `LIVE`。MCC 停用所有感測器儀表。
 
 ## 7. 關機（沒有休眠）
 - v7 刪除休眠（`SLEEP`、`SLEEP_TIMED`、`SLEEP_WAKE_S`）：不使用時直接把 SW1 切到 OFF。理由：休眠仍耗電、醒來等於重開機，且多一種狀態要測；關電源最簡單也最省電。
