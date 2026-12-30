@@ -31,6 +31,7 @@ design
 ├─07-open-questions.md          # 尚未定案的問題
 ├─08-terminal.md                # MCC 終端機指令與輸入輔助
 ├─09-electronics.md             # 電路設計決定：電源、點火、感測器介面、製作與驗證
+├─requirements.md               # 需求、為什麼、怎麼測（對到 VERIFICATION 編號）
 └─README.md
 ```
 
@@ -99,7 +100,8 @@ design
 | HIL / SIL | 建立任務時選 `simulation/` 的模擬；地面站把 OpenRocket CSV 轉成感測器層級數據並注入，`ARMED` 後倒數 3 s 自動播放飛行段 | 05 §9.1、06 §4 |
 | 韌體結構 | Arduino sketch，header-only，只用 ESP32 core 內建函式庫；三個 task（flight / logger / link）；腳位全在 `config.h` | 01 |
 | 感測器設定 | MPU6050 ±16 g、±2000 °/s、DLPF 94 Hz；BMP280 ×2 / ×1、IIR 關、約 125 Hz；寫在 `protocol.yaml` 的 `sensors` | 04 |
-| 重開機恢復 | 看門狗 / brownout 重開機時從 RTC 記憶體恢復飛行狀態，已點火不重點 | 02 |
+| 重開機恢復 | 看門狗 / brownout 重開機時從 RTC 記憶體恢復飛行狀態與任務時間，已點火不重點 | 02 §9 |
+| 感測器故障 | IMU 故障改由氣壓判斷頂點；氣壓計故障靠備援計時器 | 02 §4.3 |
 | 優先順序 | 安全 > 穩定 > 電源與發熱 > 程式小 > 成功開傘 > SD 記錄 > 地面站設定流暢 > WiFi | — |
 | 地面站 | Python 標準庫＋pyserial、前端不用 CDN；解碼與單位換算只在 Python；`python ground-station/start.py` 啟動 | 05 §0 |
 | MCC 優先順序 | 安全（點火、ARM 確認流程）> 穩定（斷線重連、狀態以航電為準）> 程式小 > 操作流暢 > 外觀 | 05 |

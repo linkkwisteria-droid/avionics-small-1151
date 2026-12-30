@@ -36,6 +36,7 @@ OpenRocket 模擬 ─► SIL（電腦）─► HIL（實機、桌上）─► �
 ```
 
 ## Links
+- 教學：[1-1 你收到一個任務](tutorial/1-1-你收到一個任務.md)、[1-2 建立你的 repo](tutorial/1-2-建立你的-repo.md)
 - [Google Drive 共用資料夾](https://drive.google.com/drive/folders/1i1A2Rts9URNgJG4tcfv40mQdXq0eDGfq?usp=drive_link)：專案相關資料。
 
 ## Contents
@@ -89,3 +90,13 @@ avionics-small-1151
 | No. | Name | Email |
 | :-: | :--- | :--- |
 | 01 | 林冠宏 | [linkk.wisteria@gmail.com](mailto:linkk.wisteria@gmail.com) |
+
+## 5. License
+| 範圍 | 授權 |
+| :--- | :--- |
+| 程式：`firmware/`、`ground-station/`、`tutorial/` 的程式 | [MIT](LICENSE) |
+| 電路與機構：`electronics/`、`bay/` | [CERN-OHL-P 2.0](https://spdx.org/licenses/CERN-OHL-P-2.0.html) |
+| 文件、教學、圖片與數據：其他內容 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+
+- 第三方資料（元件規格書、廠商圖片與 3D 模型等）不在授權範圍內，權利屬於原作者。
+- ⚠ 本專案會控制火工品，依現狀提供、不保證安全。使用者要自行驗證並遵守當地規定。

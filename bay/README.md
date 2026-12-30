@@ -10,7 +10,7 @@
 - 不放組合件：與電路板的干涉檢查用 `electronics/exports/` 的 STEP（原點在板子底邊中央），結果見 [electronics §7](../electronics/README.md#7-known-issues)。
 
 ## Links
-- 無
+- 教學：[4-1 整體設計](../tutorial/4-1-整體設計.md)、[4-6 完成航電艙](../tutorial/4-6-完成航電艙.md)
 
 ## Contents
 1. [File Structure](#1-file-structure)

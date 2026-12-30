@@ -1,6 +1,7 @@
 # 04 Protocol & Data Format
 
 > 狀態：已實作（協定 v8）。正式版本由 `protocol.yaml` 產生，並有版本號（目前 v8）；**韌體與地面站修改格式時必須同時更新版本號**。完整欄位表見產生出來的 [firmware/protocol.md](../../firmware/protocol.md)。
+> 教學：[3-2 協定與參數](../../tutorial/3-2-協定與參數.md)、[3-7 WiFi 與通訊](../../tutorial/3-7-WiFi-與通訊.md)
 
 ## 1. 原則
 - **全部 binary**，SD 卡、serial、WiFi 使用**同一種 record 格式**，地面站只需一套解析器。
@@ -57,7 +58,7 @@ CRC16 = CRC-16/CCITT-FALSE，計算範圍 TYPE..PAYLOAD
 | MPU6050 加速度 | ±16 g（2048 LSB/g） | `LAUNCH_ACC_MG` 上限 16000 mg；小型馬達起飛加速度可達 10 g 以上 |
 | MPU6050 陀螺儀 | ±2000 °/s（16.4 LSB/(°/s)） | 滾轉與翻滾不飽和；初始零點 ±20 °/s ≈ ±328 LSB，`GYRO_BIAS_*` 範圍 ±511 足夠 |
 | MPU6050 DLPF | `DLPF_CFG = 2`：加速度 94 Hz、陀螺儀 98 Hz、延遲約 3 ms，內部 1 kHz | 飛行取樣率 200 Hz 時接近 Nyquist，抗混疊；延遲對發射判定可忽略 |
-| BMP280 | normal mode、壓力 ×2、溫度 ×1、IIR 關閉、待機 0.5 ms | Table 7「Drop detection」建議；ODR 約 125 Hz（最差 108 Hz）＞氣壓取樣率上限 100 Hz；RMS 雜訊 2.6 Pa（約 22 cm）。IIR 關閉讓原始數據不經晶片濾波，濾波交給 `BARO_FILTER_ALPHA` |
+| BMP280 | normal mode、壓力 ×2、溫度 ×1、IIR 關閉、待機 0.5 ms | Table 7「Drop detection」建議；ODR 約 125 Hz（最差 108 Hz）＞氣壓取樣率上限 100 Hz；RMS 雜訊 2.6 Pa（約 22 cm）。IIR 關閉讓原始數據不經晶片濾波，濾波交給機上的突波剔除（[02 §4.2](02-fsm.md#42-氣壓突波剔除)）與 `BARO_FILTER_ALPHA` |
 | BMP280 輸出 | Bosch 官方 int64 補償公式 → Q24.8 Pa；溫度 0.01 °C | 原始整數，不用 float |
 - LED 狀態在 `STATUS` 旗標裡，只在改變時送，幾乎不占頻寬，因此 MCC 的大指示燈可以與實體 LED 同步。
 

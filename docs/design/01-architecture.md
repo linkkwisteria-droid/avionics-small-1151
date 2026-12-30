@@ -1,6 +1,7 @@
 # 01 Architecture
 
 > 狀態：已實作（協定 v8）。名詞見 [README](README.md#2-glossary)。
+> 教學：[1-5 需求、方塊圖與 BOM](../../tutorial/1-5-需求、方塊圖與-BOM.md)、[3-1 FreeRTOS 與韌體骨架](../../tutorial/3-1-FreeRTOS-與韌體骨架.md)
 
 ## 1. 軟體分工
 

@@ -70,11 +70,11 @@ T+00:12:34.567  14:03:21  [CAUTION]  SD  LOG_OVERFLOW  記錄緩衝溢出（遺�
 ## 5. 範例
 ```text
 > param set 取樣
-  IMU_HZ_GROUND    61  IMU 取樣率（地面）  10 Hz
-  BARO_HZ_GROUND   62  氣壓取樣率（地面）  10 Hz
-  IMU_HZ_FLIGHT    65  IMU 取樣率（飛行）  200 Hz
+  IMU_HZ_GROUND    61  IMU 取樣率（地面）  20 Hz
+  BARO_HZ_GROUND   62  氣壓取樣率（地面）  20 Hz
+  IMU_HZ_FLIGHT    65  IMU 取樣率（飛行）  500 Hz
   ...
 > param set IMU_HZ_FLIGHT 400
-  提示：u16  50–1000 Hz  目前 200
-T+00:03:10.002  14:05:44  [INFO]  OK  IMU_HZ_FLIGHT 200 → 400 Hz
+  提示：u16  50–1000 Hz  目前 500
+T+00:03:10.002  14:05:44  [INFO]  OK  IMU_HZ_FLIGHT 500 → 400 Hz
 ```

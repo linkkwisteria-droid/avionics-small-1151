@@ -6,10 +6,11 @@
 **Notes**
 - 設計規格是實作的依據；介面與協定的唯一來源是 [firmware/protocol.yaml](../firmware/protocol.yaml)，`design/` 內的表格只是摘要。
 - 設計檔名以兩位數編號開頭，新增主題用下一個編號，不重複使用。
-- 教學與設計**分開**，教學在根目錄 `tutorial/`：教學給初學者、文字由人撰寫；設計給維護者，跟著程式更新。
+- 教學與設計**分開**，教學在根目錄 `tutorial/`：教學給初學者、初稿由 Claude 撰寫、使用者修改定稿；設計給維護者，跟著程式更新。
 - 圖片一律放 `images/`（教學的圖片放 `tutorial/images/`），檔名小寫、用連字號，以相對路徑引用。還缺的圖片列在根目錄的 [IMAGES-TODO.md](../IMAGES-TODO.md)。
 
 ## Links
+- 教學：[1-1 你收到一個任務](../tutorial/1-1-你收到一個任務.md)、[1-2 建立你的 repo](../tutorial/1-2-建立你的-repo.md)
 - [draw.io](https://app.diagrams.net/)：編輯 `images/system-block-diagram.drawio`
 
 ## Contents
@@ -22,7 +23,7 @@
 ## 1. File Structure
 ```text
 docs
-├─design                        # 設計規格 01–09，見 design/README.md
+├─design                        # 設計規格 01–09 與需求，見 design/README.md
 ├─images
 │  ├─system-block-diagram.drawio / .svg  # 系統方塊圖
 │  ├─assembly                   # 爆炸圖、組裝步驟、鑽孔治具
