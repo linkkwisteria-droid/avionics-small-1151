@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<title>最小的地面站</title>
+<style>
+  body { font-family: sans-serif; margin: 24px; }
+  #alt { font-size: 48px; }
+  canvas { border: 1px solid #999; }
+</style>
+<h1>高度</h1>
+<div id="alt">等待數據</div>
+<canvas id="chart" width="800" height="300"></canvas>
+<script>
+const points = [];
+const g = document.getElementById("chart").getContext("2d");
+
+function draw() {
+  const alts = points.map(p => p.alt);
+  const low = Math.min(...alts), range = Math.max(Math.max(...alts) - low, 5);   // 至少 5 m，不然雜訊會很大
+  g.clearRect(0, 0, 800, 300);
+  g.beginPath();
+  points.forEach((p, i) => g.lineTo(i * 800 / 500, 290 - (p.alt - low) / range * 280));
+  g.stroke();
+}
+
+const socket = new WebSocket("ws://" + location.host);
+socket.onmessage = e => {
+  const p = JSON.parse(e.data);
+  points.push(p);
+  if (points.length > 500) points.shift();   // 只留最後 500 點
+  document.getElementById("alt").textContent = p.alt.toFixed(1) + " m";
+  draw();
+};
+socket.onclose = () => document.getElementById("alt").textContent = "斷線了";
+</script>
+</html>

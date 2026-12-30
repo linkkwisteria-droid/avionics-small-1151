@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<title>3D 姿態與軌跡</title>
+<!-- 教學 2-3：從 USB 讀 roll、pitch、yaw（度）與 x、y、z（公尺），格式和 Serial Plotter 相同：
+     roll:1.2,pitch:0.5,yaw:3.0,x:0.1,y:0.0,z:0.2
+     Web Serial 只有 Chrome 和 Edge 有。x 向前、y 向左、z 向上。 -->
+<style>
+  body { font-family: sans-serif; margin: 16px; }
+  canvas { border: 1px solid #999; display: block; margin: 8px 0; }
+</style>
+<button id="open">選 COM</button>
+<button id="demo">沒有板子，看示範</button>
+<button id="clear">清除軌跡</button>
+<canvas id="view" width="800" height="560"></canvas>
+<div id="text">還沒有連線</div>
+<script>
+const g = document.getElementById("view").getContext("2d");
+const text = document.getElementById("text");
+let now = { roll: 0, pitch: 0, yaw: 0, x: 0, y: 0, z: 0 }, trail = [];
+
+// 板子座標 → 地面座標：先 roll（x 軸）、再 pitch（y 軸）、最後 yaw（z 軸）
+function rotate([x, y, z]) {
+  const [r, p, w] = [now.roll, now.pitch, now.yaw].map(a => a * Math.PI / 180);
+  [y, z] = [y * Math.cos(r) - z * Math.sin(r), y * Math.sin(r) + z * Math.cos(r)];
+  [x, z] = [x * Math.cos(p) + z * Math.sin(p), -x * Math.sin(p) + z * Math.cos(p)];
+  return [x * Math.cos(w) - y * Math.sin(w), x * Math.sin(w) + y * Math.cos(w), z];
+}
+
+// 從斜上方看過去；scale = 1 公尺畫幾個像素
+function screen([x, y, z], scale) {
+  return [400 + (x - y) * 0.7 * scale, 330 + (x + y) * 0.35 * scale - z * scale];
+}
+
+function line(points, color, width, scale) {
+  g.strokeStyle = color;
+  g.lineWidth = width;
+  g.beginPath();
+  points.forEach(p => g.lineTo(...screen(p, scale)));
+  g.stroke();
+}
+
+function draw() {
+  const far = Math.max(1, ...trail.flat().map(Math.abs), ...[now.x, now.y, now.z].map(Math.abs));
+  const s = 230 / far;                                  // 飛越遠就縮越小
+  g.clearRect(0, 0, 800, 560);
+  for (let i = -4; i <= 4; i++) {                       // 地面格線
+    const k = i * far / 4;
+    line([[k, -far, 0], [k, far, 0]], "#ddd", 1, s);
+    line([[-far, k, 0], [far, k, 0]], "#ddd", 1, s);
+  }
+  line([...trail, [now.x, now.y, now.z]], "#1565c0", 2, s);
+  const u = 90 / s;                                     // 板子大小固定，不跟著縮放
+  const at = v => rotate(v.map(a => a * u)).map((a, i) => a + [now.x, now.y, now.z][i]);
+  line([[-1, -.5, 0], [1, -.5, 0], [1, .5, 0], [-1, .5, 0], [-1, -.5, 0]].map(at), "#222", 3, s);
+  line([[0, 0, 0], [1.4, 0, 0]].map(at), "#d32f2f", 3, s);   // 紅：X
+  line([[0, 0, 0], [0, 1, 0]].map(at), "#2e7d32", 3, s);     // 綠：Y
+  line([[0, 0, 0], [0, 0, 1]].map(at), "#1565c0", 3, s);     // 藍：Z
+  text.textContent = Object.entries(now).map(([k, v]) => k + " " + v.toFixed(2)).join("　") + "　中心到格子邊緣 " + far.toFixed(1) + " m";
+}
+
+function take(row) {   // "roll:1.2,pitch:0.5,..." → now
+  for (const part of row.split(",")) {
+    const [k, v] = part.split(":").map(a => a.trim());
+    if (k in now && v && isFinite(v)) now[k] = Number(v);
+  }
+  trail.push([now.x, now.y, now.z]);
+  if (trail.length > 2000) trail.shift();
+}
+
+async function connect() {
+  if (!navigator.serial) return text.textContent = "這個瀏覽器不能讀 USB，請用 Chrome 或 Edge";
+  try {
+    const port = await navigator.serial.requestPort();
+    await port.open({ baudRate: 115200 });
+    const reader = port.readable.pipeThrough(new TextDecoderStream()).getReader();
+    let rest = "";
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      const rows = (rest + value).split("\n");
+      rest = rows.pop();                                // 最後一行可能還沒收完
+      rows.forEach(take);
+    }
+  } catch (e) {
+    text.textContent = "連不上：" + e.message + "（Serial Monitor 有關掉嗎？）";
+  }
+}
+
+document.getElementById("open").onclick = connect;
+document.getElementById("clear").onclick = () => trail = [];
+document.getElementById("demo").onclick = () => {
+  let t = 0;
+  setInterval(() => {
+    t += 0.05;
+    take(`roll:${20 * Math.sin(t)},pitch:${15 * Math.cos(t)},yaw:${t * 20},x:${Math.cos(t) * t / 8},y:${Math.sin(t) * t / 8},z:${t / 10}`);
+  }, 50);
+};
+setInterval(draw, 50);
+</script>
+</html>

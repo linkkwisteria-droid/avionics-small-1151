@@ -16,11 +16,20 @@
 | P6 | [bay/README.md](bay/README.md#4-drill-jig) | §4 | 治具貼在箭身上鑽孔 | `docs/images/photos/drill-jig.jpg` |
 | P7 | [docs/manual.md](docs/manual.md#34-組裝進航電艙與火箭) | §3.4 | 裝好的箭身：從窗口看到開關與 LED，上下竹筷露出 | `docs/images/photos/installed.jpg` |
 | P8 | [docs/manual.md](docs/manual.md#53-上架與-arm) | §5.3 | 離架插銷綁在發射架上 | `docs/images/photos/liftoff-pin.jpg` |
+| P9 | [tutorial 1-4](tutorial/1-4-怎麼開傘、怎麼組裝.md) | §2 | 航電艙放進箭身一半，看得到下方竹筷和窗口 | `tutorial/images/1-4-insert.jpg` |
+| P10 | [tutorial 2-5](tutorial/2-5-鋰電池與電壓量測.md) | §2 | 電池線用快速接頭接出來，另一條用膠帶包好 | `tutorial/images/2-5-battery.jpg` |
+| P11 | [tutorial 4-1](tutorial/4-1-整體設計.md) | §5 | 紙板模型放在箭身旁邊 | `tutorial/images/4-1-mockup.jpg` |
+| P12 | [tutorial 4-2](tutorial/4-2-封裝與-3D-模型.md) | §3 | GY-521 與 MicroSD 模組在主板背面的朝向，看得到印字和第 1 腳 | `tutorial/images/4-2-back-modules.jpg` |
+| P13 | [tutorial 4-4](tutorial/4-4-切板與練習焊接.md) | §4 | 好的焊點、冷焊、錫線的近照 | `tutorial/images/4-4-solder.jpg` |
+| P14 | [tutorial 4-6](tutorial/4-6-完成航電艙.md) | §6 | 板子裝進航電艙，正面和背面 | `tutorial/images/4-6-bay.jpg` |
 
 ## 軟體截圖
 
 | No. | 檔案 | 位置 | 截什麼 | 存成 |
 | :-: | :--- | :--- | :--- | :--- |
-| S1 | [simulation/README.md](simulation/README.md#3-新增模擬與匯出) | §3 | OpenRocket 匯出視窗：欄位全選，勾選「包含欄位說明」與「包含飛行事件」 | `docs/images/openrocket-export.png` |
+| S4 | [tutorial 2-3](tutorial/2-3-姿態、軌跡與誤差.md) | §3 | `2-3-track` 靜置時的 Serial Plotter，位置曲線越來越彎 | `tutorial/images/2-3-track.png` |
+| S6 | [tutorial 4-6](tutorial/4-6-完成航電艙.md) | §2 | **握把若因 2 kg 吊重測試修改**（07 #60），重截握把步驟 | `tutorial/images/4-6-sw-2.png` |
 
-地面站截圖、系統方塊圖、爆炸圖、組裝步驟、佈局圖與飛線圖都已完成，不需要補。教學的圖片在 HackMD 上處理，不列在這裡。
+教學也會用到 P1（1-1）、P2–P4（4-5）、P7（1-4），拍一次就好。
+
+地面站截圖、系統方塊圖、爆炸圖、組裝步驟、佈局圖與飛線圖都已完成，不需要補。教學的接線圖與示意圖由 Claude 畫在 `tutorial/images/`；實物照片與軟體截圖列在上表。

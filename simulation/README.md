@@ -11,6 +11,7 @@ OpenRocket 飛行模擬。**每個模擬一個資料夾**，裡面有火箭模�
 - 請於 §2 記錄 OpenRocket 版本；不同版本的模擬結果可能不同。
 
 ## Links
+- 教學：[1-3 火箭怎麼飛](../tutorial/1-3-火箭怎麼飛.md)、[3-10 SIL 與 HIL](../tutorial/3-10-SIL-與-HIL.md)
 - [OpenRocket 下載](https://openrocket.info/downloads.html)
 - [ThrustCurve](https://www.thrustcurve.org/)：馬達推力曲線（`.eng`）資料庫
 
@@ -39,18 +40,22 @@ simulation
 
 | Item | Value |
 | :--- | :--- |
-| OpenRocket Version | <待填> |
+| OpenRocket Version | 24.12（`.ork` 檔內記錄；匯出的 CSV 不含版本） |
 | Motor | UNO-12（`UNO-12_R_processed.eng`，OpenRocket 內名稱 `UNO12R-P`；原檔為 `UNO12R`） |
 
 | Simulation | 匯出檔 | Description |
 | :--- | :--- | :--- |
-| `small-rocket-1151` | `openrocket/small-rocket-1151.csv` | 發射角 15°、風速 2 m/s；推力檔 `UNO12R-P`，頂點開傘、不延遲。頂點 44.2 m（3.39 s），開傘後下降約 10.2 m/s、觸地 10.8 m/s（偏快，傘的大小待回收組數據，07） |
+| `small-rocket-1151` | `openrocket/small-rocket-1151.csv` | 發射角 15°、平均風速 6.5 m/s（`.ork` 設定，標準差 1.3 m/s；CSV 實際風速 3.6–10.7 m/s、平均 5.5 m/s）；推力檔 `UNO12R-P`，頂點開傘、不延遲。頂點 44.2 m（3.39 s），開傘後下降約 10.2 m/s、觸地 10.8 m/s（偏快，傘的大小待回收組數據，07） |
+
+> **`.ork` 與匯出檔不是同一次模擬**：`.ork` 在匯出之後（2026-12-17）又存過，裡面存的結果是起飛質量約 680 g、頂點 42.0 m；CSV（2026-12-16 匯出）是 672.8 g、頂點 44.2 m。上表的頂點與下降數據以 CSV 為準；CSV 不記錄風速設定值，無法確認匯出當時的設定是否也是 6.5 m/s。
 
 ## 3. 新增模擬與匯出
 1. 複製 `template/` 成新資料夾（例如 `simulation/2027-launch-a/`），把 `.ork` 改成同名，在 OpenRocket 裡建好火箭。
 2. 推進器選 `UNO12R-P`（見 Notes），降落傘設為頂點開啟，跑模擬。
 3. 模擬 → 匯出資料（Export）→ CSV，**勾選全部欄位**（至少：時間、高度、垂直速度、垂直加速度、總加速度、推力、阻力、質量、仰角、方位角、滾轉角速度、氣壓、溫度），並勾選「包含欄位說明」與「包含飛行事件」，存到 `openrocket/<名稱>.csv`。
-   > 〔待補截圖 S1〕OpenRocket 匯出視窗 → `docs/images/openrocket-export.png`
+
+   ![OpenRocket 匯出視窗](../docs/images/openrocket-export.png)
+
 4. 地面站 → 任務檔案室 → 螢幕 → 選模擬 → 轉換；或命令列：
    ```powershell
    python ground-station/openrocket.py simulation/<模擬>/openrocket/<名稱>.csv --plot
