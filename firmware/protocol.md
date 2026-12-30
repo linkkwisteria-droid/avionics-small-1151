@@ -224,7 +224,7 @@ u16 = `[domain 4 bit][severity 2 bit][code 10 bit]`
 | 0 | `IDLE` | 閒置 | 沒有任務，只等待建立任務（有線或無線） | 建立任務 → STANDBY |
 | 1 | `STANDBY` | 待發 | 有任務、等待上架；可設定參數、校準、測試點火 | ARM＋任務密碼 → ARMED |
 | 2 | `ARMED` | 待射 | 隨時可發射，參數全部鎖定 | 軸向比力超過 LAUNCH_ACC_MG 持續 LAUNCH_HOLD_MS → BOOST；NO-GO / DISARM → STANDBY |
-| 3 | `BOOST` | 動力飛行 | 馬達推進中；備援計時器從這裡開始 | 軸向比力低於 BURNOUT_ACC_MG 持續 BURNOUT_HOLD_MS → COAST |
+| 3 | `BOOST` | 動力飛行 | 馬達推進中；備援計時器從這裡開始 | 軸向比力低於 BURNOUT_ACC_MG 持續 BURNOUT_HOLD_MS，或 IMU 故障且過了 APOGEE_LOCKOUT_MS → COAST；備援計時器 → APOGEE |
 | 4 | `COAST` | 慣性爬升 | 推進結束，仍在上升 | BOOST 後 APOGEE_LOCKOUT_MS 起，高度比最高點低 APOGEE_DROP_CM 持續 APOGEE_HOLD_MS；或備援計時器 APOGEE_PREDICT_MS＋BACKUP_DELAY_MS → APOGEE |
 | 5 | `APOGEE` | 頂點 | 唯一允許點火的狀態；延遲 PYRO_DELAY_MS 後決定一次（需離架插銷已拔出且 RECOVERY_ENABLE） | 點火決定完成且高度比最高點低 DESCENT_CONFIRM_CM → DESCENT |
 | 6 | `DESCENT_FREEFALL` | 下降：自由落體 | 下降速率大，傘沒開或還沒開 | 下降速率低於 CHUTE_SPEED_CMS → DESCENT_CHUTE；高度穩定 → LANDED |

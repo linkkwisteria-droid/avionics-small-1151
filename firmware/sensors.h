@@ -200,6 +200,7 @@ bool readBaro(Sample& s, uint32_t now) {
     return s.p != 0;
   }
   if (g_baroOk && baroRead(s)) return true;
+  if (g_baroOk && now - g_baroRetry < BARO_SETTLE_MS) return false;   // 剛重新初始化，第一次量測還沒完成：不算故障，也不再重置
   if (g_baroOk) raiseError(E_BARO_READ_FAIL);
   g_baroOk = false;
   if (now - g_baroRetry > 1000) { g_baroRetry = now; g_baroOk = baroInit(); }

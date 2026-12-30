@@ -100,7 +100,7 @@ enums:
     - {id: 0,  name: IDLE,             zh: 閒置,           note: 沒有任務，只等待建立任務（有線或無線）, exit: 建立任務 → STANDBY}
     - {id: 1,  name: STANDBY,          zh: 待發,           note: 有任務、等待上架；可設定參數、校準、測試點火, exit: ARM＋任務密碼 → ARMED}
     - {id: 2,  name: ARMED,            zh: 待射,           note: 隨時可發射，參數全部鎖定, exit: 軸向比力超過 LAUNCH_ACC_MG 持續 LAUNCH_HOLD_MS → BOOST；NO-GO / DISARM → STANDBY}
-    - {id: 3,  name: BOOST,            zh: 動力飛行,       note: 馬達推進中；備援計時器從這裡開始, exit: 軸向比力低於 BURNOUT_ACC_MG 持續 BURNOUT_HOLD_MS → COAST}
+    - {id: 3,  name: BOOST,            zh: 動力飛行,       note: 馬達推進中；備援計時器從這裡開始, exit: 軸向比力低於 BURNOUT_ACC_MG 持續 BURNOUT_HOLD_MS，或 IMU 故障且過了 APOGEE_LOCKOUT_MS → COAST；備援計時器 → APOGEE}
     - {id: 4,  name: COAST,            zh: 慣性爬升,       note: 推進結束，仍在上升, exit: BOOST 後 APOGEE_LOCKOUT_MS 起，高度比最高點低 APOGEE_DROP_CM 持續 APOGEE_HOLD_MS；或備援計時器 APOGEE_PREDICT_MS＋BACKUP_DELAY_MS → APOGEE}
     - {id: 5,  name: APOGEE,           zh: 頂點,           note: 唯一允許點火的狀態；延遲 PYRO_DELAY_MS 後決定一次（需離架插銷已拔出且 RECOVERY_ENABLE）, exit: 點火決定完成且高度比最高點低 DESCENT_CONFIRM_CM → DESCENT}
     - {id: 6,  name: DESCENT_FREEFALL, zh: 下降：自由落體, note: 下降速率大，傘沒開或還沒開, exit: 下降速率低於 CHUTE_SPEED_CMS → DESCENT_CHUTE；高度穩定 → LANDED}

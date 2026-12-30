@@ -48,12 +48,27 @@ void navImu(const Sample& s, float dt) {
   if (dt > 0 && dt < 0.5f) g_nav.vel += (g_nav.axial - 1000.f) * 9.80665e-3f * dt;   // 假設箭體垂直
 }
 
+// 剔除氣壓突波：最近 5 筆取中間值，可擋掉連續 2 筆以內的跳動（實體 BMP280 約每 25 筆跳一次，海拔多出 3–18 m，會墊高 altMax 而提早判定頂點）。
+// 只用於機上判斷，SENSOR 仍記錄原始值；高度晚 2 筆（02 §4.2）
+float baroMedian(float p, bool reset) {
+  static float w[5];
+  static uint8_t i;
+  if (reset) for (float& x : w) x = p;
+  w[i] = p;
+  i = (i + 1) % 5;
+  float v[5];
+  memcpy(v, w, sizeof v);
+  for (uint8_t a = 1; a < 5; a++)
+    for (uint8_t b = a; b && v[b] < v[b - 1]; b--) { float t = v[b]; v[b] = v[b - 1]; v[b - 1] = t; }
+  return v[2];
+}
+
 bool g_still;
 void navBaro(const Sample& s, uint32_t now) {
   static uint8_t lastMode = 0xFF;   // 開機（含任務續寫）時不重設，之後切換 LIVE ↔ HIL 才重設
   if (lastMode != 0xFF && lastMode != g_mode) g_nav.baroInit = false, g_nav.pGround = 0;   // HIL：地面氣壓改用注入的第一筆，不沿用實體 BMP280
   lastMode = g_mode;
-  float p = s.p / 256.f;
+  float p = baroMedian(s.p / 256.f, !g_nav.baroInit);
   if (!g_nav.baroInit) {
     g_nav.pFilt = p;
     if (g_nav.pGround <= 0) g_nav.pGround = p;
@@ -116,7 +131,11 @@ void flightResume() {   // setup() 中、missionBoot() 之後
   g_pyroDone = s.pyroDone;
   g_nav.pGround = s.pGround;
   g_nav.altMax = s.altMax;
-  if (s.t > missionTime()) setMissionTime(s.t);
+  if (s.state >= STATE_BOOST) g_nav.alt = s.altMax;   // 讀到第一筆氣壓前視為沒有下降；留在 0 會被當成已經下降而提早點火
+  // 補上最後一次保存後經過的時間，備援計時器才不會變晚。只加一定已經過的：開機後的時間；看門狗另加逾時。
+  // 其他原因（panic、brownout）卡了多久不知道，不加 → 只會稍晚，不會提早
+  uint32_t t = s.t + millis() + (r == ESP_RST_TASK_WDT ? FLIGHT_WDT_S * 1000 : 0);
+  if (t > missionTime()) setMissionTime(t);
   g_tBoostT = s.tBoostT;
   g_tBoost = millis() - (missionTime() - g_tBoostT);
   g_tState = g_tTouchdown = millis();
@@ -237,6 +256,8 @@ void fsmStep(uint32_t now) {
     case STATE_BOOST:
       if (backupTimer(now)) break;
       if (held(g_nav.axial < PV(BURNOUT_ACC_MG), now, PV(BURNOUT_HOLD_MS))) setState(STATE_COAST);
+      // IMU 故障：看不到推進結束，過了頂點鎖定時間就進 COAST，由氣壓判斷頂點（條件與正常飛行相同）
+      else if (g_mode == MODE_LIVE && !g_imuOk && now - g_tBoost >= (uint32_t)PV(APOGEE_LOCKOUT_MS)) setState(STATE_COAST);
       break;
     case STATE_COAST:
       if (backupTimer(now)) break;

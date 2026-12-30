@@ -6,7 +6,7 @@
 // 裝置
 // ===========================================================================
 #define DEVICE_NAME      "avionics-small-1151"   // WiFi SSID、地面站連線清單與任務檔都用這個名稱；多台航電時改成不同名稱
-#define WIFI_PASSWORD    "12345678"              // WiFi 密碼（至少 8 字元）；地面站連線用，不是任務密碼
+#define WIFI_PASSWORD    "12345678"              // WiFi 密碼（至少 8 字元）；地面站連線用，不是任務密碼。⚠ 這個 repo 是公開的，自己做的一定要換掉
 
 // ===========================================================================
 // 腳位（依 electronics/kicad/avionics.kicad_sch；改電路時只改這裡）
@@ -27,7 +27,7 @@
 // 極性
 #define RECOVERY_ON      HIGH  // Active-High：HIGH 時 Q2 導通點火
 #define LIFTOFF_PULLED   HIGH  // 插銷插入接 GND = LOW；拔出由內建上拉 = HIGH
-#define LIFTOFF_DEBOUNCE 3     // 離架插銷：連續幾圈飛行迴圈讀值相同才改變狀態（地面 10 Hz ≈ 0.3 s、飛行 200 Hz ≈ 15 ms）
+#define LIFTOFF_DEBOUNCE 3     // 離架插銷：連續幾圈飛行迴圈讀值相同才改變狀態（預設取樣率：地面 20 Hz ≈ 0.15 s、待射 200 Hz ≈ 15 ms、飛行 500 Hz ≈ 6 ms）
 #define LED_ON           HIGH
 #define BUZZER_ON        HIGH
 
@@ -74,6 +74,7 @@
 #define CAL_TIME_MS        1000   // 校準取樣時間
 #define RECOVERED_HOLD_MS  200    // 落地後超過回收判定加速度多久算被拿起
 #define CHUTE_HOLD_MS      300    // 下降速率低於開傘門檻持續多久才算開傘（之後不再回到自由落體）
+#define BARO_SETTLE_MS     50     // 氣壓計重新初始化後等第一筆數據的時間（第一次量測約 7.5 ms）
 #define SD_RETRY_GROUND_MS 5000   // SD 寫入失敗後重新掛載的間隔：地面
 #define SD_RETRY_FLIGHT_MS 500    //                               飛行（BOOST..LANDED 記錄段）
 #define FLIGHT_WDT_S       3      // 看門狗逾時（s）：飛行迴圈卡住這麼久就重開機，再由 RTC 記憶體恢復

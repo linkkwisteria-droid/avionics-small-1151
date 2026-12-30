@@ -147,7 +147,7 @@ void handleCmd(uint8_t link, const uint8_t* f) {
   const uint8_t* args = f + 7 + sizeof c;
   uint8_t an = len - sizeof c;
 
-  // 觀眾（非 MCC 的 WiFi 連線）只能送 HELLO
+  // 不是 MCC 的 WiFi 連線只能送 HELLO
   if (link != LINK_ID_SERIAL && c.cmd_id != CMD_HELLO && !g_ws[link - 1].mcc) return ack(link, c.seq, c.cmd_id, RES_DENIED);
   const CmdDef* d = cmdDef(c.cmd_id);
   if (!d) return ack(link, c.seq, c.cmd_id, RES_UNKNOWN);
@@ -169,7 +169,7 @@ void handleCmd(uint8_t link, const uint8_t* f) {
       ArgsHello a{};
       memcpy(&a, args, min<size_t>(an, sizeof a));
       if (a.protocol_version != PROTOCOL_VERSION) raiseError(E_PROTOCOL_MISMATCH);
-      bool mcc = true;   // serial 一律可以；WiFi 上第一個成為 MCC，其餘是觀眾
+      bool mcc = true;   // serial 一律可以；WiFi 上第一個成為 MCC，其餘都不是 MCC
       if (link != LINK_ID_SERIAL) {
         if (!g_wsMcc || g_wsMcc == link) { g_wsMcc = link; g_ws[link - 1].mcc = true; event(EV_MCC_CLAIM, LINK_WIFI); }
         else { mcc = false; raiseError(E_MCC_CLAIM_REJECTED); }
