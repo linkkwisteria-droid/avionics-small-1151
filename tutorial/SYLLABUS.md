@@ -52,11 +52,11 @@
 | 3-1 | FreeRTOS 與韌體骨架 | `firmware/config.h`、`firmware/firmware.ino`（骨架）、流程圖 | 11 分 | 2.5 小時 |
 | 3-2 | 協定與參數 | `protocol.yaml`、`protocol_gen.py`、`protocol_gen.h`、`protocol.md`、`core.h`、`params.h` | 13 分 | 4 小時 |
 | 3-3 | 感測與指示 | `firmware/sensors.h`、`firmware/indicator.h` | 11 分 | 2.5 小時 |
-| 3-4 | 記錄與任務 | `firmware/logger.h`、`firmware/mission.h`、`data/README.md` | 12 分 | 3 小時 |
-| 3-5 | 狀態機 | `firmware/fsm.h`、狀態圖與轉換條件表 | 14 分 | 4 小時 |
-| 3-6 | 開傘 | `firmware/pyro.h`、`docs/design/` 的點火規則與測試表 | 12 分 | 3 小時 |
-| 3-7 | WiFi 與通訊 | `firmware/wifi_link.h`、`firmware/link.h` | 13 分 | 5 小時 |
-| 3-8 | 故障與重開機 | `firmware/fsm.h`（RTC 恢復）、故障測試表、錯誤碼說明 | 11 分 | 3 小時 |
+| 3-4 | 記錄與任務 | `firmware/logger.h`、`firmware/mission.h`、`data/README.md` | 12 分 | 2.5 小時 |
+| 3-5 | 狀態機 | `firmware/fsm.h`、狀態圖與轉換條件表 | 14 分 | 3 小時 |
+| 3-6 | 開傘 | `firmware/pyro.h`、`docs/design/` 的點火規則與測試表 | 12 分 | 2 小時 |
+| 3-7 | WiFi 與通訊 | `firmware/wifi_link.h`、`firmware/link.h`、整份韌體第一次編譯 | 14 分 | 7.5 小時 |
+| 3-8 | 故障與重開機 | 故障測試表、錯誤碼說明 | 11 分 | 3 小時 |
 | 3-9 | 地面站 | `ground-station/`、`params/` | 11 分 | 3 小時 |
 | 3-10 | SIL 與 HIL | `ground-station/sil.py`、`ground-station/hil.py`、`simulation/*/sensor/`、`data/sil/`、`data/hil/` | 13 分 | 5 小時 |
 | | **第四篇 做成硬體** | | | |
@@ -415,15 +415,15 @@
 | 1151 的三個 task | 做 | 飛行、記錄、連線各做什麼、為什麼這樣排 |
 | 畫初步流程圖 | 做 | 數據從感測器到 SD、到地面站怎麼走 |
 | `config.h` | 做 | 腳位與極性集中放，其他檔案不寫死 |
-| `firmware.ino` | 做 | 第一行就把點火腳設成 LOW；三個 task 先只印一行字 |
-| 怎麼一頁一頁長出來 | 懂 | 還沒寫的部分先用空函式代替，每頁都要能編譯 |
+| `firmware.ino` | 做 | 第一行就把點火腳設成 LOW；照 1151 寫完，先不編譯 |
+| 怎麼一頁一頁長出來 | 懂 | 檔案互相呼叫，每頁只把檔案寫好，3-7 寫完最後一個再一次編譯；小程式照常每頁編譯 |
 
-- **實作**：建立骨架，三個 task 各自印出執行間隔。
+- **實作**：`3-1-tasks` 兩個 task 各自印出執行間隔；寫好 `config.h`、`firmware.ino`。
 - **產出**：`firmware/config.h`、`firmware/firmware.ino`（骨架）、流程圖。
 - **摘錄**：`config.h` 腳位、`setup()` 建立 task（約 35 行）。
 - **KiCad**：—
 - **時間**：閱讀約 11 分（約 2,850 字）；實作 2.5 小時。
-- **做完檢查**：記錄 task 故意卡 200 ms，飛行 task 的週期沒有跟著變長。
+- **做完檢查**：`3-1-tasks` 一個 task 故意卡 200 ms，另一個的週期沒有跟著變長。
 - **avionic101**：[FreeRTOS 小航電](https://hackmd.io/@linkk-wisteria/freertos_small_avionics)（有，要更新）。
 - **小程式**：`3-1-tasks`。
 - **注意**：avionic101 的 FreeRTOS 文章用的是舊韌體的 5 個 task，現在是 3 個；使用者更新前，這一頁要寫明差別。
@@ -443,12 +443,12 @@
 | 參數查表與上下限 | 做 | `PV(名稱)` 怎麼讀；超出範圍就不收 |
 | 存到 NVS 與鎖定 | 做 | 斷電後還在；待射之後不能改 |
 
-- **實作**：加一個練習用的欄位，看兩邊都多了它再改回來；改一個參數，斷電再開確認還在。
+- **實作**：加一個練習用的欄位，看兩邊都多了它再改回來；`3-2-nvs` 斷電再開確認還在。
 - **產出**：`protocol.yaml`、`protocol_gen.py`、`protocol_gen.h`、`protocol.md`、`core.h`、`params.h`。
 - **摘錄**：`protocol.yaml` 一個 record、`frameValid`、`emit`、`paramSet`（約 50 行）。
 - **KiCad**：—
 - **時間**：閱讀約 13 分（約 3,200 字）；實作 4 小時。
-- **做完檢查**：改 YAML 一個地方，C 和 Python 都跟著變；重開機後參數還在。
+- **做完檢查**：改 YAML 一個地方，C 和 Python 都跟著變；`3-2-nvs` 的次數有往上加。
 - **avionic101**：通訊封包與 CRC（缺）。
 - **小程式**：`3-2-frame`、`3-2-nvs`。
 
@@ -466,12 +466,12 @@
 | 燈號與聲音 | 做 | 用 `millis`，不能卡住別人；錯誤分 1、2、3 聲 |
 | 預留注入的入口 | 懂 | 之後 HIL 從這裡送假數據進來 |
 
-- **實作**：飛行 task 讀感測器並送出 SENSOR record；運作中拔掉一個感測器再插回。
+- **實作**：把練習程式搬進正式的檔案；拔感測器的測試在 3-7。
 - **產出**：`firmware/sensors.h`、`firmware/indicator.h`。
 - **摘錄**：`imuRead`、`baroRead`、`readImu` 的失敗處理、`indicatorUpdate`（約 45 行）。
 - **KiCad**：—
 - **時間**：閱讀約 11 分（約 2,850 字）；實作 2.5 小時。
-- **做完檢查**：拔掉氣壓計，IMU 照常更新並出現錯誤碼；插回後自己恢復。
+- **做完檢查**：四支練習程式都搬完；說得出讀不到時留下的是上一次的數字。
 - **avionic101**：IMU 原理與誤差（要重寫）；氣壓計與高度（缺）。
 
 ## 3-4 記錄與任務
@@ -489,12 +489,12 @@
 | 重開機後續寫 | 做 | 任務資訊存 NVS，開機接著寫 |
 | 原始檔永不修改 | 做 | `.bin` 留著，CSV 另存 |
 
-- **實作**：建立任務，記錄 1 分鐘，途中拔 SD 再插回，結束後檢查檔案。
+- **實作**：寫好兩個檔案；記錄 1 分鐘、途中重置與拔 SD 的測試寫在這頁，3-7 才做。
 - **產出**：`firmware/logger.h`、`firmware/mission.h`、`data/README.md`。
 - **摘錄**：`secAppend`、`secWrite`、`missionBoot`（約 45 行）。
 - **KiCad**：—
-- **時間**：閱讀約 12 分（約 3,200 字）；實作 3 小時。
-- **做完檢查**：途中重開機，檔案接著寫；拔 SD 後恢復，掉的筆數有記錄。
+- **時間**：閱讀約 12 分（約 3,200 字）；實作 2.5 小時。
+- **做完檢查**：`data/README.md` 寫好；說得出數據怎麼走到 SD 卡。
 - **avionic101**：[SD 卡原理與應用](https://hackmd.io/@F44116148/sd_tut)（有）。
 
 ## 3-5 狀態機
@@ -509,22 +509,22 @@
 | 起飛判斷 | 做 | 加速度為主，氣壓高度當備援 |
 | 頂點判斷與鎖定時間 | 做 | 從最高點往下掉一段才算；剛起飛不判斷 |
 | 備援計時器 | 做 | 從起飛起算，時間從 1-3 的模擬來 |
-| 頂點之後 | 做 | 呼叫開傘的函式；這一頁先用空函式，只記一筆事件 |
+| 頂點之後 | 做 | 呼叫 `pyroFlight()`，3-6 才寫 |
 | 下降與落地 | 懂 | 落地後停止記錄 |
 
-- **實作**：門檻改小，拿著麵包板上下樓梯，看狀態與事件。
+- **實作**：`3-5-fsm-table` 餵固定數字；上下樓梯的測試寫在這頁，3-7 才做。
 - **產出**：`firmware/fsm.h`、狀態圖與轉換條件表。
 - **摘錄**：`fsmStep`、`baroMedian`、`held`（約 50 行）。
 - **KiCad**：—
-- **時間**：閱讀約 14 分（約 3,500 字）；實作 4 小時。
-- **做完檢查**：上下樓梯一次，狀態只往前走；頂點事件只出現一次。
+- **時間**：閱讀約 14 分（約 3,500 字）；實作 3 小時。
+- **做完檢查**：`3-5-fsm-table` 每一組都和預期一樣。
 - **avionic101**：飛行狀態機設計（建議寫）。
 - **小程式**：`3-5-fsm-table`。
 - ⚠ 待射、點火相關的判斷不交給 AI 自由生成。
 - **注意**：推進中 IMU 故障時，過了起飛後 2 秒就進慣性爬升（07 #53，已改，只在電腦上模擬過）；#51（下降狀態）、#54（上升中氣壓計故障）使用者決定不改，照原本的行為寫。
 
 ## 3-6 開傘
-把上一頁的空函式換成真的點火程式。
+寫傘的點火程式，和它的保險。
 
 | 學什麼 | 程度 | 教到哪裡 |
 | :--- | :-: | :--- |
@@ -537,12 +537,12 @@
 | 條件不足時記錄「本來會點火」 | 做 | 之後才查得出為什麼沒點 |
 | 自我檢查 | 懂 | 腳位不該 HIGH 卻是 HIGH，立刻拉回並報錯 |
 
-- **實作**：先單獨測輸出，再接上狀態機，測完插銷與 REC 的組合表。
+- **實作**：`3-6-pyro-timer` 單獨測輸出；插銷與 REC 的組合表寫在這頁，3-7 才測。
 - **產出**：`firmware/pyro.h`、`docs/design/02-fsm.md` 的點火規則、`docs/VERIFICATION.md` 的測試表。
 - **摘錄**：`pyroInit`、`pyroPulse`、`pyroFlight`（約 45 行）。
 - **KiCad**：—
-- **時間**：閱讀約 12 分（約 3,150 字）；實作 3 小時。
-- **做完檢查**：組合表填完，該亮才亮；點火途中按重置會熄滅。
+- **時間**：閱讀約 12 分（約 3,150 字）；實作 2 小時。
+- **做完檢查**：`3-6-pyro-timer` 卡死也會熄；六條規則都對得到程式；有人看過。
 - **avionic101**：MOSFET 與 e-match 點火電路（缺）。
 - **小程式**：`3-6-pyro-timer`。
 - ⚠ 全程只接模擬 e-match。這個檔案不交給 AI 自由生成，照規則自己寫，寫完請人看。
@@ -562,13 +562,15 @@
 | 心跳 | 懂 | 有線連上就關 WiFi，斷線再打開 |
 | 送檔案 | 懂 | 分段送、對檢查碼、斷了接著傳 |
 | 安全 | 懂 | 熱點要有密碼；手機網頁不放點火按鈕 |
+| 整份韌體第一次編譯 | 做 | 從第一個錯誤開始看，和 1151 對照；第一次燒錄 J1 不接 |
+| 把 3-2 到 3-6 測完 | 做 | 參數、感測器、記錄、爬樓梯、點火，照順序；點火只接模擬 e-match |
 
-- **實作**：先做手機網頁，再換成正式版，從電腦建立任務、ARM、NO-GO、測試點火（模擬 e-match）。
+- **實作**：先做手機網頁，再寫正式版、編譯燒錄，從電腦建立任務、ARM、NO-GO，最後測完 3-2 到 3-6 留下的項目（點火用模擬 e-match）。
 - **產出**：`firmware/wifi_link.h`、`firmware/link.h`。
 - **摘錄**：練習網頁的路由、`wsPush`、`handleCmd` 的 ARM（約 50 行）。
 - **KiCad**：—
-- **時間**：閱讀約 13 分（約 3,250 字）；實作 5 小時。
-- **做完檢查**：手機斷線時取樣週期沒有變；在錯的狀態下指令，都有正確的拒絕理由。
+- **時間**：閱讀約 14 分；實作 7.5 小時。
+- **做完檢查**：手機斷線時取樣週期沒有變；在錯的狀態下指令，都有正確的拒絕理由；韌體編譯得過，3-2 到 3-6 的測試都過，參數改回來。
 - **avionic101**：WiFi、HTTP 與 WebSocket（缺）；通訊封包與 CRC（缺）。
 - **小程式**：`3-7-phone`。
 - **注意**：兩個檔案合計約 630 行，是全篇最多的一頁。文章只講一個指令從進來到回覆的完整路線，其他看 repo。
@@ -589,7 +591,7 @@
 | 還沒解決的寫下來 | 懂 | 放進待決定清單，寫明目前怎麼避開 |
 
 - **實作**：照故障表一項一項弄壞，記下預期、實際。
-- **產出**：`firmware/fsm.h`（RTC 恢復）、故障測試表、錯誤碼說明。
+- **產出**：故障測試表、錯誤碼說明。
 - **摘錄**：`rtcSave`、`flightResume`（約 35 行）。
 - **KiCad**：—
 - **時間**：閱讀約 11 分（約 3,000 字）；實作 3 小時。
@@ -918,13 +920,11 @@
 | 5-2 | 完整的地面站（3-9）、模擬曲線（1-3）、誤差（2-3）、README（1-2） |
 
 順序上特別調整的地方：
-- **`core.h` 在 3-2 才寫**：它的編碼、錯誤碼都來自 `protocol_gen.h`，放在 3-1 會編譯不過。
-- **狀態機先呼叫空的開傘函式**：3-5 還沒有 `pyro.h`，先用只記一筆事件的空函式，點火腳一直是 LOW；3-6 再換成真的。
+- **`core.h` 在 3-2 才寫**：它的編碼、錯誤碼都來自 `protocol_gen.h`，要先有產生器。
+- **正式韌體到 3-7 才編譯**：檔案互相呼叫，寫到一半編譯不過。每頁只把檔案寫好，3-7 寫完 `link.h` 再一次編譯、燒錄，前面幾頁的實機測試也集中在 3-7（使用者 2026-12-30 決定）。`fsm.h` 的 `rtcSave`、`flightResume` 在 3-5 一起寫，3-8 解釋。
 - **`mission.h` 在 `fsm.h` 之前**：狀態機要知道有沒有任務。
 - **游標卡尺提前到 4-1**：4-2 畫封裝就要用到尺寸。
 - **焊接在 4-4 才教，但第二篇會遇到三次**：感測器排針、充電模組換電阻、電池接線。前兩項由帶課的人先處理，電池接線用快速接頭或螺絲端子。Mini560 也要先焊好線。
-
-還沒解決的一項：**第三篇的檔案互相呼叫**。例如 `core.h` 會用到 `wifi_link.h` 和 `fsm.h` 的函式，照頁面順序寫到一半時編譯不過。建議做一支 `tutorial/tools/make_step.py`，用正式韌體加上空函式，產生「寫到第幾頁」的可編譯版本。這樣不用另外維護十幾份韌體。做法還沒試過。
 
 ---
 
@@ -966,7 +966,6 @@
 | `attitude-viewer.html` | 從 USB 讀角度與位置，畫 3D（格式 `roll:..,pitch:..,yaw:..,x:..,y:..,z:..`，115200） | 2-3 |
 | `mini_station.py`、`.html` | 最小的地面站，可接航電或重播 `.bin` | 3-9 |
 | `plot_flight.py` | 用 CSV 畫高度與加速度 | 5-2 |
-| `make_step.py` | 產生第三篇每一頁的可編譯版本；**還沒做** | 3-1 起 |
 
 前四個已用 SIL 的數據在電腦上試過，還沒接實體板子。給 AI 的提示範例直接寫在 3-9、3-10。
 
@@ -1030,7 +1029,6 @@
 | 氣壓突波剔除實機靜置記錄（#55） | 2-4 | 使用者 |
 | 背面模組朝向照片（#44） | 4-2 | 使用者 |
 | 0.2 g 火藥的出處 | 1-4 | 回收組 |
-| 第三篇逐頁編譯（`make_step.py`） | 3-1 起 | 教學 |
 
 ## 每頁對到哪些檔案
 累積到最後就是 1151 的 repo。最右欄是 repo 裡應該加一行「教學：第幾頁」連回來的文件。
@@ -1052,12 +1050,12 @@
 | 2-7 | `electronics/kicad/avionics.kicad_sch`、`electronics/exports/` 的 PDF、`firmware/examples/2-7-mosfet/` | `docs/design/09-electronics.md` |
 | 3-1 | `firmware/config.h`、`firmware/firmware.ino`，三個 task 的圖放 `docs/design/01-architecture.md` | `docs/design/01-architecture.md` |
 | 3-2 | `firmware/` 的 `protocol.yaml`、`protocol_gen.py`、`core.h`、`params.h` 和產生出來的 `protocol_gen.h`、`protocol.md`，`ground-station/` 的 `protocol.py`、`codec.py`，還有 `tutorial/tools/read_records.py` | `docs/design/04-protocol.md`、`03-parameters.md` |
-| 3-3 | `firmware/sensors.h`、`firmware/indicator.h`，改過的 `firmware.ino` | `docs/design/02-fsm.md` §8 |
-| 3-4 | `firmware/logger.h`、`firmware/mission.h`、改過的 `firmware.ino`、`data/README.md`。這次錄的 `.bin` 放 `data/test/` | `data/README.md` |
-| 3-5 | `firmware/fsm.h`、改過的 `firmware.ino`，狀態圖和轉換條件放 `docs/design/02-fsm.md` | `docs/design/02-fsm.md` |
-| 3-6 | `firmware/pyro.h`，六條規則放 `docs/design/02-fsm.md`，兩張測試表放 `docs/VERIFICATION.md`，寫上日期 | 同上 |
-| 3-7 | `firmware/link.h`、`firmware/wifi_link.h`、清掉 `TODO` 的 `firmware.ino`、`firmware/examples/3-7-phone/` | `docs/design/04-protocol.md` |
-| 3-8 | `firmware/fsm.h`，故障表放 `docs/VERIFICATION.md`，還沒解決的放 `docs/design/07-open-questions.md` | `docs/design/07-open-questions.md` |
+| 3-3 | `firmware/sensors.h`、`firmware/indicator.h` | `docs/design/02-fsm.md` §8 |
+| 3-4 | `firmware/logger.h`、`firmware/mission.h`、`data/README.md` | `data/README.md` |
+| 3-5 | `firmware/fsm.h`，狀態圖和轉換條件放 `docs/design/02-fsm.md` | `docs/design/02-fsm.md` |
+| 3-6 | `firmware/pyro.h`，六條規則放 `docs/design/02-fsm.md`，兩張測試表先空著放 `docs/VERIFICATION.md` | 同上 |
+| 3-7 | `firmware/link.h`、`firmware/wifi_link.h`、編譯時改過的檔案、`firmware/examples/3-7-phone/`，測試的 `.bin` 放 `data/test/`，點火的表填進 `docs/VERIFICATION.md` | `docs/design/04-protocol.md` |
+| 3-8 | 故障表放 `docs/VERIFICATION.md`，還沒解決的放 `docs/design/07-open-questions.md` | `docs/design/07-open-questions.md` |
 | 3-9 | `ground-station/`、`params/`、`tutorial/tools/` 的 `mini_station.py` 和 `mini_station.html`、`data/test/` 的任務 | `ground-station/README.md` |
 | 3-10 | `ground-station/sil.py`、`ground-station/hil.py`，`simulation/<你的火箭>/` 的 `sensor/` 和 `plot/`，`data/sil/` 和 `data/hil/` 的任務，比較的表放 `docs/VERIFICATION.md` | `simulation/README.md`、`docs/manual.md` §6 |
 | 4-1 | 零件尺寸表、草圖和理由放 `docs/design/09-electronics.md`，`bay/` 的外形，還有紙板模型的照片 | `bay/README.md` |
