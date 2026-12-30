@@ -144,7 +144,7 @@
 | `0x11` | `MISSION_END` | 結束任務 | ✓ | STANDBY、ARMED、BOOST、COAST、APOGEE、DESCENT_FREEFALL、DESCENT_CHUTE、LANDED、RECOVERED |  |  | → COMPLETE；地面站接著下載任務檔並送 MISSION_DONE |
 | `0x15` | `MISSION_DONE` | 確認任務檔 | ✓ | COMPLETE | `size` u32、`crc32` u32 |  | 地面站下載並檢查完成後送出；大小與 CRC32（zlib）都相同才刪除任務檔（否則 MISMATCH）。之後寫一行裝置紀錄（history.jsonl）→ IDLE |
 | `0x14` | `MISSION_PASSWORD` | 修改任務密碼 |  | STANDBY、ARMED、BOOST、COAST、APOGEE、DESCENT_FREEFALL、DESCENT_CHUTE、LANDED、RECOVERED、COMPLETE |  |  | 忘記密碼用；不檢查舊密碼，新密碼放在 CMD.password（不可為 0）；寫入 NVS 並記錄 PASSWORD_CHANGED |
-| `0x20` | `ARM` | 進入待射 | ✓ | STANDBY |  |  | 需 IMU、氣壓計、SD 正常（HIL 時不檢查感測器） |
+| `0x20` | `ARM` | 進入待射 | ✓ | STANDBY |  |  | 需 IMU、氣壓計、SD 正常（HIL 時不檢查感測器）；實際飛行任務需開啟 BACKUP_TIMER_ENABLE（否則 SAFETY） |
 | `0x21` | `DISARM` | 解除待射 |  | ARMED |  |  |  |
 | `0x22` | `NOGO` | 中止 |  | ARMED |  |  | 立即生效，不需確認 |
 | `0x23` | `TEST_FIRE` | 測試點火 | ✓ | STANDBY |  |  | 離架插銷必須已拔出（否則 SAFETY）；不需 RECOVERY_ENABLE；持續 PYRO_FIRE_MS |
@@ -317,7 +317,7 @@ u16 = `[domain 4 bit][severity 2 bit][code 10 bit]`
 | 5 | `BAD_STATE` | 目前狀態不允許 |
 | 6 | `UNKNOWN` | 未知指令或參數 |
 | 7 | `BUSY` | 忙碌中，稍後再試 |
-| 8 | `SAFETY` | 安全條件未滿足（例如離架插銷未拔出） |
+| 8 | `SAFETY` | 安全條件未滿足（例如離架插銷未拔出、實際飛行時備援計時器關閉） |
 | 9 | `NOT_STILL` | 未靜止，無法校準 |
 | 10 | `NO_SD` | SD 卡無法使用 |
 | 11 | `MISMATCH` | 檔案大小或 CRC32 與航電不符 |

@@ -652,6 +652,9 @@ function safetyTable() {
     el("table", {}, groupParams("safety").map((p) => el("tr", {}, el("td", { class: "en" }, p.name), el("td", {}, p.zh), el("td", {}, fmtParam(p, S.params[p.id]))))),
     flag("LIFTOFF_PIN") ? el("div", { class: "warnbox" }, "⚠ 離架插銷目前是「已拔出」狀態") : null,
     !pv("RECOVERY_ENABLE") ? el("div", { class: "warnbox" }, "RECOVERY_ENABLE 關閉：頂點時只記錄 RECOVERY_WOULD_FIRE，不會點火") : null,
+    !pv("BACKUP_TIMER_ENABLE") ? el("div", { class: "warnbox" }, EN.purpose?.[S.header?.purpose]?.name === "FLIGHT"
+      ? "⚠ 備援計時器關閉：實際飛行任務不能 ARM（航電會回 SAFETY），請先打開"
+      : "⚠ 備援計時器關閉：氣壓計故障時不會點火") : null,
     ax != null && Math.abs(ax - 1) > 0.3 ? el("div", { class: "warnbox" }, `⚠ 軸向加速度 ${ax.toFixed(1)} g：火箭直立靜止時應接近 +1 g。請確認火箭已直立、IMU_AXIS_UP 設定正確，否則可能偵測不到發射`) : null,
     cal.length ? el("div", { class: "warnbox" }, `仍為預設值的校準參數：${cal.map((p) => p.name).join("、")}`) : null,
   ];

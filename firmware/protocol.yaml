@@ -173,7 +173,7 @@ enums:
       - {id: 5, name: BAD_STATE,    zh: 目前狀態不允許}
       - {id: 6, name: UNKNOWN,      zh: 未知指令或參數}
       - {id: 7, name: BUSY,         zh: 忙碌中，稍後再試}
-      - {id: 8, name: SAFETY,       zh: 安全條件未滿足（例如離架插銷未拔出）}
+      - {id: 8, name: SAFETY,       zh: 安全條件未滿足（例如離架插銷未拔出、實際飛行時備援計時器關閉）}
       - {id: 9, name: NOT_STILL,    zh: 未靜止，無法校準}
       - {id: 10, name: NO_SD,       zh: SD 卡無法使用}
       - {id: 11, name: MISMATCH,    zh: 檔案大小或 CRC32 與航電不符}
@@ -495,7 +495,7 @@ commands:
   - {id: 0x11, name: MISSION_END,    zh: 結束任務,         password: true, states: [STANDBY, ARMED, BOOST, COAST, APOGEE, DESCENT_FREEFALL, DESCENT_CHUTE, LANDED, RECOVERED], note: → COMPLETE；地面站接著下載任務檔並送 MISSION_DONE}
   - {id: 0x15, name: MISSION_DONE,   zh: 確認任務檔,       password: true, states: [COMPLETE], args: [{size: u32}, {crc32: u32}], note: "地面站下載並檢查完成後送出；大小與 CRC32（zlib）都相同才刪除任務檔（否則 MISMATCH）。之後寫一行裝置紀錄（history.jsonl）→ IDLE"}
   - {id: 0x14, name: MISSION_PASSWORD, zh: 修改任務密碼,  states: [STANDBY, ARMED, BOOST, COAST, APOGEE, DESCENT_FREEFALL, DESCENT_CHUTE, LANDED, RECOVERED, COMPLETE], note: 忘記密碼用；不檢查舊密碼，新密碼放在 CMD.password（不可為 0）；寫入 NVS 並記錄 PASSWORD_CHANGED}
-  - {id: 0x20, name: ARM,            zh: 進入待射,         password: true, states: [STANDBY], note: 需 IMU、氣壓計、SD 正常（HIL 時不檢查感測器）}
+  - {id: 0x20, name: ARM,            zh: 進入待射,         password: true, states: [STANDBY], note: 需 IMU、氣壓計、SD 正常（HIL 時不檢查感測器）；實際飛行任務需開啟 BACKUP_TIMER_ENABLE（否則 SAFETY）}
   - {id: 0x21, name: DISARM,         zh: 解除待射,         states: [ARMED]}
   - {id: 0x22, name: NOGO,           zh: 中止,             states: [ARMED], note: 立即生效，不需確認}
   - {id: 0x23, name: TEST_FIRE,      zh: 測試點火,         password: true, states: [STANDBY], note: 離架插銷必須已拔出（否則 SAFETY）；不需 RECOVERY_ENABLE；持續 PYRO_FIRE_MS}

@@ -33,7 +33,7 @@
 | From → To | 條件 | 任務密碼 |
 | :--- | :--- | :--- |
 | `IDLE` → `STANDBY` | 建立任務（有線或無線；設定負責人與密碼） | — |
-| `STANDBY` → `ARMED` | ARM 指令；ARM 按鈕＋確認視窗（含參數表最終確認、未校準提醒）。航電另檢查：任務檔已開啟；實測模式下 IMU 與氣壓計正常 | 需要 |
+| `STANDBY` → `ARMED` | ARM 指令；ARM 按鈕＋確認視窗（含參數表最終確認、未校準提醒）。航電另檢查：任務檔已開啟；實測模式下 IMU 與氣壓計正常；實際飛行任務的 `BACKUP_TIMER_ENABLE` 已開啟（§4.1） | 需要 |
 | `ARMED` → `STANDBY` | NO-GO（立即生效、不跳視窗）或 DISARM 指令（確認視窗） | 不需要 |
 | `ARMED` → `BOOST` | 軸向加速度超過 `LAUNCH_ACC_MG` 持續 `LAUNCH_HOLD_MS`；或（v8 備援）氣壓高度超過 `LAUNCH_ALT_CM`（預設 10 m，0 = 關閉）持續 `LAUNCH_HOLD_MS`，記錄 `EVENT LAUNCH_BARO` | 自動 |
 | `BOOST` → `COAST` | 軸向加速度低於 `BURNOUT_ACC_MG` 持續 `BURNOUT_HOLD_MS`；或 IMU 故障且 `BOOST` 已過 `APOGEE_LOCKOUT_MS`（§4.3） | 自動 |
@@ -79,6 +79,7 @@
 ### 4.1 備援計時器
 氣壓計可能因故障、艙內氣流或通氣孔設計不良而判斷不到頂點。備援計時器從進入 `BOOST` 開始計時，時間到時即使頂點條件沒成立也進入 `APOGEE`（仍受雙保險約束）。預設值為「OpenRocket 預測頂點時間＋`BACKUP_DELAY_MS`」，寧可晚一點開傘，也不要在高速上升中開傘。
 - 參數：`BACKUP_TIMER_ENABLE`（開關）、`APOGEE_PREDICT_MS`（預測頂點時間，從 `BOOST` 起算，可由 OpenRocket 帶入）、`BACKUP_DELAY_MS`（預設 1000）。觸發時間 = 兩者相加，GUI 顯示總和。
+- **實際飛行任務一定要開啟**（使用者 2026-12-30 決定）：關閉時航電拒絕 ARM（`SAFETY`），`ARMED` 之後參數鎖定、不能再關。其他任務類型不擋，確認頁只提醒。
 - **絕對不可以設成從 `BOOST` 起算 2 s**，那會在動力飛行中開傘。
 
 ### 4.2 氣壓突波剔除
@@ -95,7 +96,7 @@
 | :--- | :--- |
 | 氣壓計讀取失敗一次 | 每 1 s 重新初始化。初始化後 `BARO_SETTLE_MS`（50 ms）內還沒有第一筆數據不算故障，也不再重置，所以能恢復 |
 | `BOOST` 中 IMU 故障 | 看不到推進結束，所以過了 `APOGEE_LOCKOUT_MS` 就進 `COAST`，由氣壓判斷頂點；鎖定時間、下降高度、持續時間三個條件照舊。備援計時器仍有效 |
-| 上升中氣壓計故障 | 只剩備援計時器能進 `APOGEE`。⚠ `BACKUP_TIMER_ENABLE` 關閉時**不會點火**，飛行時一律開啟 |
+| 上升中氣壓計故障 | 只剩備援計時器能進 `APOGEE`。⚠ `BACKUP_TIMER_ENABLE` 關閉時**不會點火**，所以實際飛行任務關閉時不能 ARM（§4.1） |
 
 - 已知限制（維持原行為，07 #51、#54）：傘沒開也可能顯示 `DESCENT_CHUTE`；氣壓計故障後會停在 `APOGEE`，並停止記錄 `SENSOR`。
 - HIL 與 SIL 用注入的數據，沒有感測器故障，以上只影響實測（`LIVE`）。

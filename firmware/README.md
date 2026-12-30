@@ -9,7 +9,7 @@ ESP32（NodeMCU-32S）機上韌體，本資料夾就是 Arduino sketch，從 `fi
 - 「改了要重新編譯」的設定在 `config.h`（§2.1）；可由地面站修改的設定是參數，定義在 `protocol.yaml`。固定 IP、port、心跳時間寫在 `protocol.yaml` 的 `network`（韌體與地面站共用），不放 `config.h`。
 - **協定只改 `protocol.yaml`**，改完在 `firmware/` 執行 `python protocol_gen.py`。產生出來的檔案不要手動修改。產生器需要 PyYAML（`pip install pyyaml`）。
 - ⚠ 點火相關程式碼在 `pyro.h` 與 `fsm.h`，規則見 [docs/design/02-fsm.md §4](../docs/design/02-fsm.md#4-點火回收邏輯)；修改時要特別說明。
-- 編譯：2026-12-29 以 ESP32 core 4.0.0 通過（Flash 1138902 bytes，86%；RAM 74324 bytes，22%）。
+- 編譯：2026-12-30 以 ESP32 core 4.0.0 通過（Flash 1138922 bytes，86%；RAM 74324 bytes，22%）。
 - 2026-12-12 起已在實機上測試（感測器、SD、WiFi、真的 e-match 測試點火）；未決事項見 [07-open-questions.md](../docs/design/07-open-questions.md)。
 
 ## Links

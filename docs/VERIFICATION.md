@@ -59,6 +59,7 @@
 | 3.11 | 氣壓計一直斷線（07 #56） | 同上，但不接回 | `BARO_OK` 維持 0，海拔不更新 | |
 | 3.12 | `BOOST` 中 IMU 故障（07 #53） | 實際測試任務、REC 關、J1 不接、`BACKUP_TIMER_ENABLE` 暫時關閉、`LAUNCH_ACC_MG` 調低；上甩進 `BOOST` 後立刻拔掉 MPU6050 的 SDA（在麵包板上做），再把板子舉高後放低 2 m。測完參數改回 | 過 `APOGEE_LOCKOUT_MS` 後進 `COAST`，放低後進 `APOGEE`，`RECOVERY_WOULD_FIRE` 只有一次 | |
 | 3.13 | 看門狗重開機恢復（07 #57） | 需要另外的測試韌體：`COAST` 中讓飛行迴圈卡住。REC 關、J1 不接 | `FLIGHT_RESUMED`；備援計時器的觸發時間從離架起算不提早，也不再晚約 3 s；`APOGEE` 前後各測一次，點火決定都只有一次 | |
+| 3.14 | ARM 檢查備援計時器（07 #58） | J1 不接、REC 關。實際飛行任務，關閉 `BACKUP_TIMER_ENABLE` 後 ARM；打開後再 ARM 一次，然後 NO-GO。實際測試任務關閉時也 ARM 一次 | 實際飛行關閉時回 `SAFETY`、狀態留在 `STANDBY`，打開後可以 `ARMED`；實際測試任務可以 `ARMED`，確認頁有提醒 | |
 
 ## 4. 任務與數據
 | # | 項目 | 方法 | 預期 | 結果 |
