@@ -41,7 +41,7 @@
 | `COAST` → `APOGEE` | 氣壓高度由升轉降（濾波後），或備援計時器到（§4.1） | 自動 |
 | `APOGEE` → `DESCENT_*` | 確認連續下降，非數據浮動 | 自動 |
 | `DESCENT_FREEFALL` → `DESCENT_CHUTE` | 下降速率低於 `CHUTE_SPEED_CMS − CHUTE_HYST_CMS` 持續 `CHUTE_HOLD_MS`（`config.h`，300 ms）。**單向**（v8）：實測數據在門檻附近來回跳，開傘後不再回到 FREEFALL | 自動 |
-| `DESCENT_*` → `LANDED` | 高度穩定＋加速度 ≈ 1 g，持續 N s | 自動 |
+| `DESCENT_*` → `LANDED` | 高度變化小於 `LANDED_ALT_CM`、合加速度與 1 g 差小於 `LANDED_ACC_TOL_MG`，持續 `LANDED_HOLD_MS`；IMU 故障時只看高度（§4.3） | 自動 |
 | `LANDED` → `RECOVERED` | 偵測到被拿起（合加速度與 1 g 相差超過 `RECOVERED_ACC_MG` 並持續一段時間） | 自動 |
 | 任何任務狀態 → `COMPLETE` | 結束任務指令（有線或無線；用於組裝後出問題、需要不拆箭重啟任務） | 需要 |
 | `COMPLETE` → `IDLE` | 地面站下載任務檔、比對大小與 CRC32 後送 `MISSION_DONE`（§6） | 需要 |
@@ -96,8 +96,10 @@
 | :--- | :--- |
 | 氣壓計讀取失敗一次 | 每 1 s 重新初始化。初始化後 `BARO_SETTLE_MS`（50 ms）內還沒有第一筆數據不算故障，也不再重置，所以能恢復 |
 | `BOOST` 中 IMU 故障 | 看不到推進結束，所以過了 `APOGEE_LOCKOUT_MS` 就進 `COAST`，由氣壓判斷頂點；鎖定時間、下降高度、持續時間三個條件照舊。備援計時器仍有效 |
+| 讀不到 IMU 時的落地與拿起 | 合加速度當作 1 g（07 #59）：落地只看高度；`LANDED` 不會自己變成 `RECOVERED`，蜂鳴器繼續響，方便找箭 |
 | 上升中氣壓計故障 | 只剩備援計時器能進 `APOGEE`。⚠ `BACKUP_TIMER_ENABLE` 關閉時**不會點火**，所以實際飛行任務關閉時不能 ARM（§4.1） |
 
+- 兩個感測器故障後，每個狀態都會每 1 s 嘗試重新初始化（`sensors.h` `readImu`、`readBaro`），連上就照原條件判斷。
 - 已知限制（維持原行為，07 #51、#54）：傘沒開也可能顯示 `DESCENT_CHUTE`；氣壓計故障後會停在 `APOGEE`，並停止記錄 `SENSOR`。
 - HIL 與 SIL 用注入的數據，沒有感測器故障，以上只影響實測（`LIVE`）。
 

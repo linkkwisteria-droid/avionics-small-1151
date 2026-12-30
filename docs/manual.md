@@ -468,7 +468,7 @@ GPIO 腳位見 [electronics §3](../electronics/README.md#3-pin-assignment)。
 | 錯誤 | 意思 | 處理 |
 | :--- | :--- | :--- |
 | `VBAT_LOW` / `VBAT_CRITICAL` | 電池低於 7.0 V / 6.6 V | 充電（[3.2](#32-充電)） |
-| `IMU_INIT_FAIL` / `IMU_READ_FAIL` | 開機找不到 IMU / 使用中讀不到 | 量 U5（[7.4](#74-各零件量測)）；接好後每秒自動重試 |
+| `IMU_INIT_FAIL` / `IMU_READ_FAIL` | 開機找不到 IMU / 使用中讀不到 | 量 U5（[7.4](#74-各零件量測)）；接好後每秒自動重試；飛行中一直連不上時，落地只看高度，拿起後蜂鳴器不會自己停，按 END 結束任務 |
 | `BARO_INIT_FAIL` / `BARO_READ_FAIL` | 找不到 / 讀不到氣壓計 | 量 U2；模組若是 BME280（外觀相同）也會失敗 |
 | `SD_MOUNT_FAIL` | SD 卡掛不上 | 關機重插、換 FAT32 卡、量 U4 |
 | `SD_WRITE_FAIL` | 寫不進去 | 會自動重新掛載，出現 `SD_REMOUNTED` 才算恢復；常發生 → 換卡、檢查飛線 |

@@ -14,7 +14,7 @@
 #define BACKUP_MS         (3400 + 1000)   // APOGEE_PREDICT_MS + BACKUP_DELAY_MS
 #define DESCENT_CONFIRM_M 3.0
 #define LANDED_ALT_M      5.0
-#define LANDED_ACC_TOL_MG 300
+#define LANDED_ACC_TOL_MG 500
 #define LANDED_HOLD_MS    3000
 
 struct Point { long t; float acc, alt; };   // 時間 ms、朝上的加速度 mg、離地高度 m；兩點之間用直線連起來

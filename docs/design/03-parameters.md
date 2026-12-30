@@ -75,6 +75,7 @@
 - 地面取樣與遙測至少 5 Hz（低於 5 Hz 畫面會卡）：`IMU_HZ_GROUND` / `BARO_HZ_GROUND` 10→20、`TLM_HZ_GROUND` / `TLM_HZ_ARMED` 5→10、`TLM_HZ_IDLE` 1→5。
 - 待射與飛行取樣提高（SD 只在飛行段寫，負擔可以接受；實測全速 30 min 電池 8.31→7.61 V）：`IMU_HZ_ARMED` 100→200、`BARO_HZ_ARMED` 50→100、`IMU_HZ_FLIGHT` 200→500、`BARO_HZ_FLIGHT` 50→100、`FLUSH_FLIGHT_MS` 1000→500。
 - 落地判斷放寬（07 #29）：`LANDED_ALT_CM` 200→500、`LANDED_ACC_TOL_MG` 150→300、`LANDED_HOLD_MS` 5000→3000。
+- 落地再放寬（2026-12-30，07 #59）：`LANDED_ACC_TOL_MG` 300→500；`RECOVERED_ACC_MG` 300→500，兩個門檻要一樣，否則落地後誤差在中間時會馬上變成 `RECOVERED`，蜂鳴器靜音、找不到箭。`LANDED_ALT_CM`、`LANDED_HOLD_MS` 不變：下降速度要低於約 1.7 m/s 才可能誤判，傘下約 10 m/s。
 - 參數 34 保留編號，只改意義與預設值並記在 v8 changelog（07 #38）。
 
 ### 3.2 建立任務時的參數來源（v8）

@@ -61,6 +61,7 @@
 | 3.12 | `BOOST` 中 IMU 故障（07 #53） | 實際測試任務、REC 關、J1 不接、`BACKUP_TIMER_ENABLE` 暫時關閉、`LAUNCH_ACC_MG` 調低；上甩進 `BOOST` 後立刻拔掉 MPU6050 的 SDA（在麵包板上做），再把板子舉高後放低 2 m。測完參數改回 | 過 `APOGEE_LOCKOUT_MS` 後進 `COAST`，放低後進 `APOGEE`，`RECOVERY_WOULD_FIRE` 只有一次 | |
 | 3.13 | 看門狗重開機恢復（07 #57） | 需要另外的測試韌體：`COAST` 中讓飛行迴圈卡住。REC 關、J1 不接 | `FLIGHT_RESUMED`；備援計時器的觸發時間從離架起算不提早，也不再晚約 3 s；`APOGEE` 前後各測一次，點火決定都只有一次 | |
 | 3.14 | ARM 檢查備援計時器（07 #58） | J1 不接、REC 關。實際飛行任務，關閉 `BACKUP_TIMER_ENABLE` 後 ARM；打開後再 ARM 一次，然後 NO-GO。實際測試任務關閉時也 ARM 一次 | 實際飛行關閉時回 `SAFETY`、狀態留在 `STANDBY`，打開後可以 `ARMED`；實際測試任務可以 `ARMED`，確認頁有提醒 | |
+| 3.15 | IMU 故障後的落地（07 #59） | 接續 3.12 的做法（REC 關、J1 不接，IMU 不接回），進下降後把板子放著不動；進 `LANDED` 後再接回 IMU、拿起來搖 | 高度不變約 3 s 後進 `LANDED`，蜂鳴器每 2 s 長響，不會自己變 `RECOVERED`；接回約 1 s 後 `IMU_OK` 恢復，搖動後變 `RECOVERED` | |
 
 ## 4. 任務與數據
 | # | 項目 | 方法 | 預期 | 結果 |
@@ -95,5 +96,4 @@
 | 6.3 | 充電時 SW1 OFF | 充電中量 +5V | 航電不供電（SW1 OFF 時兩顆電芯斷開） | |
 | 6.4 | 航電艙 | 組裝進 `bay` 與箭身 | 照 [manual §3.4](manual.md#34-組裝進航電艙與火箭) 能裝入；上下竹筷夾緊、航電艙不晃；SW1、插銷、LED 從窗口可操作；J2 可插拔 | |
 | 6.5 | 原理圖輸出 | 開 `electronics/exports/avionics.pdf`、`charger.pdf` | J2 為 Molex 4P、沒有 J5 | |
-| 6.6 | 鑽孔治具 | 列印 `drill-jig`，先貼在廢箭身上鑽 | 弧面貼合；對側的孔不歪；窗口對準艙門板，兩支竹筷能貼住航電艙上下緣 | |
 | 6.7 | 背面模組腳位 | 插 U4、U5 前，用三用電表對照 VCC / GND | 與模組印字一致；裝上後元件面朝主板，U4 沒有壓到電池 | |

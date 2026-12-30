@@ -63,9 +63,9 @@
 | 28 | `CHUTE_SPEED_CMS` | 開傘下降速率門檻 | u16 | 1 | cm/s | 100–5000 | 1500 | 鎖定、NVS | 下降速率低於此值 = DESCENT_CHUTE |
 | 29 | `CHUTE_HYST_CMS` | 開傘判定遲滯 | u16 | 1 | cm/s | 0–1000 | 200 | 鎖定、NVS |  |
 | 30 | `LANDED_ALT_CM` | 落地高度變化門檻 | u16 | 1 | cm | 20–2000 | 500 | 鎖定、NVS |  |
-| 31 | `LANDED_ACC_TOL_MG` | 落地加速度容許 | u16 | 1 | mg | 20–1000 | 300 | 鎖定、NVS | 與 1 g 的差 |
+| 31 | `LANDED_ACC_TOL_MG` | 落地加速度容許 | u16 | 1 | mg | 20–1000 | 500 | 鎖定、NVS | 與 1 g 的差；IMU 故障時不看 |
 | 32 | `LANDED_HOLD_MS` | 落地判定持續時間 | u16 | 1 | ms | 500–30000 | 3000 | 鎖定、NVS |  |
-| 33 | `RECOVERED_ACC_MG` | 回收判定加速度 | u16 | 1 | mg | 50–2000 | 300 | 鎖定、NVS | 與 1 g 的差超過此值視為被拿起 |
+| 33 | `RECOVERED_ACC_MG` | 回收判定加速度 | u16 | 1 | mg | 50–2000 | 500 | 鎖定、NVS | 與 1 g 的差超過此值視為被拿起 |
 | 35 | `LAUNCH_ALT_CM` | 氣壓備援發射高度 | u16 | 1 | cm | 0–5000 | 1000 | 鎖定、NVS | ARMED 時高度高於地面此值持續 LAUNCH_HOLD_MS 也進入 BOOST（IMU 故障的備援）；0 = 關閉 |
 | 34 | `STILL_ACC_TOL_MG` | 靜止判定加速度變動 | u16 | 1 | mg | 5–500 | 100 | 鎖定、NVS | 窗內每軸加速度的峰對峰變動；校準、陀螺儀零點修正與地面歸零用 |
 

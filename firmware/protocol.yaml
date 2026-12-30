@@ -218,9 +218,9 @@ params:
   - {id: 28, name: CHUTE_SPEED_CMS,     zh: 開傘下降速率門檻, type: u16, unit: cm/s, min: 100,  max: 5000,  default: 1500, lock: true, store: nvs, widget: slider, note: 下降速率低於此值 = DESCENT_CHUTE}
   - {id: 29, name: CHUTE_HYST_CMS,      zh: 開傘判定遲滯,     type: u16, unit: cm/s, min: 0,    max: 1000,  default: 200,  lock: true, store: nvs, widget: slider}
   - {id: 30, name: LANDED_ALT_CM,       zh: 落地高度變化門檻, type: u16, unit: cm,   min: 20,   max: 2000,  default: 500,  lock: true, store: nvs, widget: slider}
-  - {id: 31, name: LANDED_ACC_TOL_MG,   zh: 落地加速度容許,   type: u16, unit: mg,   min: 20,   max: 1000,  default: 300,  lock: true, store: nvs, widget: slider, note: 與 1 g 的差}
+  - {id: 31, name: LANDED_ACC_TOL_MG,   zh: 落地加速度容許,   type: u16, unit: mg,   min: 20,   max: 1000,  default: 500,  lock: true, store: nvs, widget: slider, note: 與 1 g 的差；IMU 故障時不看}
   - {id: 32, name: LANDED_HOLD_MS,      zh: 落地判定持續時間, type: u16, unit: ms,   min: 500,  max: 30000, default: 3000, lock: true, store: nvs, widget: slider}
-  - {id: 33, name: RECOVERED_ACC_MG,    zh: 回收判定加速度,   type: u16, unit: mg,   min: 50,   max: 2000,  default: 300,  lock: true, store: nvs, widget: slider, note: 與 1 g 的差超過此值視為被拿起}
+  - {id: 33, name: RECOVERED_ACC_MG,    zh: 回收判定加速度,   type: u16, unit: mg,   min: 50,   max: 2000,  default: 500,  lock: true, store: nvs, widget: slider, note: 與 1 g 的差超過此值視為被拿起}
   - {id: 35, name: LAUNCH_ALT_CM,       zh: 氣壓備援發射高度, type: u16, unit: cm,   min: 0,    max: 5000,  default: 1000, lock: true, store: nvs, widget: slider, note: ARMED 時高度高於地面此值持續 LAUNCH_HOLD_MS 也進入 BOOST（IMU 故障的備援）；0 = 關閉}
   - {id: 34, name: STILL_ACC_TOL_MG,    zh: 靜止判定加速度變動, type: u16, unit: mg,   min: 5,    max: 500,   default: 100,  lock: true, store: nvs, widget: slider, note: 窗內每軸加速度的峰對峰變動；校準、陀螺儀零點修正與地面歸零用}
 

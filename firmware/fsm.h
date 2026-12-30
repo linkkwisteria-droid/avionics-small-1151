@@ -470,7 +470,7 @@ void flightTask(void*) {
         navImu(s, dt);
         stillStep(s, now);
         calStep(s, now);
-      }
+      } else g_nav.mag = 1000;   // 讀不到 IMU：合加速度當作 1 g → 落地只看高度，也不會誤判被拿起（mag 只用在這兩處，不影響點火）
       bool baroNew = false;
       if ((int32_t)(now - nextBaro) >= 0) {
         nextBaro = now + 1000 / baroHz;
