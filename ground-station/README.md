@@ -45,7 +45,7 @@ ground-station
 │  ├─index.html     # 大廳
 │  ├─fcr.html       # 飛行控制室：大螢幕 65%、直立面板 25%、桌面 10%
 │  ├─archive.html / archive.js   # 任務檔案室：一台電腦，視窗內有 4 類任務、OpenRocket 模擬與回放
-│  ├─replay.html / replay.js     # 回放（在檔案室的視窗裡開啟）：視覺化方塊＋圖表＋播放控制
+│  ├─replay.html / replay.js     # 回放（在檔案室的視窗裡開啟）：任務資訊、數值、圖表、播放控制
 │  ├─shared.js      # 各頁共用：視窗、http、底部橫幅、OpenRocket 匯出教學
 │  ├─style.css / pages.css       # 顏色與字級（:root）/ 大廳、檔案室、回放版面
 │  ├─app.js         # FCR：狀態、儀表、圖表、警報、任務（建立、結束、存檔）、連線、密碼
@@ -75,10 +75,10 @@ python ground-station/start.py
 
 | 操作 | GUI | 終端機 |
 | :--- | :--- | :--- |
-| 建立任務 | 任務設定 → 建立任務（選任務類型：實際飛行 / 實際測試 / HIL / SIL；沒連線時只能 SIL） | `mission new` |
+| 建立任務 | 大螢幕「任務狀態」→ 建立任務（選任務類型：實際飛行 / 實際測試 / HIL / SIL；沒連線時只能 SIL） | `mission new` |
 | 修改參數 | 點桌面上的參數按鍵或它上方的說明牌 | `param set <參數> <值>` |
 | 回收致能 | 桌面紅色 REC 按鈕 → 確認＋密碼 | `recovery on` / `recovery off` |
-| ARM / DISARM | 紅色 ARM 按鈕 → 確認＋密碼（ARMED 時為 DISARM） | `arm` / `disarm` |
+| ARM / DISARM | 紅色 ARM 按鈕 → 確認＋密碼（ARMED 時為 DISARM）；實際飛行任務的備援計時器關閉時，航電會拒絕 ARM（`SAFETY`） | `arm` / `disarm` |
 | NO-GO | 紅色 NO-GO 按鈕、`Space` | `nogo` |
 | 結束任務並存檔 | 紅色 END 按鈕 → 確認＋密碼 → 自動下載、檢查、存檔 | `mission end`（之後手動：`mission save`） |
 | 測試點火 | 桌面「測試點火」按鈕，或飛行與安全 → 測試點火 | `fire test` |

@@ -10,7 +10,7 @@ ESP32（NodeMCU-32S）機上韌體，本資料夾就是 Arduino sketch，從 `fi
 - **協定只改 `protocol.yaml`**，改完在 `firmware/` 執行 `python protocol_gen.py`。產生出來的檔案不要手動修改。產生器需要 PyYAML（`pip install pyyaml`）。
 - ⚠ 點火相關程式碼在 `pyro.h` 與 `fsm.h`，規則見 [docs/design/02-fsm.md §4](../docs/design/02-fsm.md#4-點火回收邏輯)；修改時要特別說明。
 - 編譯：2026-12-30 以 ESP32 core 4.0.0 通過（Flash 1138922 bytes，86%；RAM 74324 bytes，22%）。
-- 2026-12-12 起已在實機上測試（感測器、SD、WiFi、真的 e-match 測試點火）；未決事項見 [07-open-questions.md](../docs/design/07-open-questions.md)。
+- 2026-12-12 起已在實機上測試（感測器、SD、WiFi、真的 e-match 測試點火）；目前這一版還沒逐項驗證，見 [VERIFICATION](../docs/VERIFICATION.md)；未決事項見 [07-open-questions.md](../docs/design/07-open-questions.md)。
 
 ## Links
 - 教學：[1-6 準備工具與軟體](../tutorial/1-6-準備工具與軟體.md)

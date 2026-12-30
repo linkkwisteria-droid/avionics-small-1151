@@ -1,7 +1,7 @@
 # avionics-small-1151/simulation
 
 ## Overview
-OpenRocket 飛行模擬。**每個模擬一個資料夾**，裡面有火箭模型、推進器、OpenRocket 匯出檔與轉換結果；地面站的任務檔案室（螢幕）列出所有模擬，HIL / SIL 任務從這裡選數據。目前使用的是 `small-rocket-1151/`；新模擬從空的範本 `template/` 複製開始。
+OpenRocket 飛行模擬。**每個模擬一個資料夾**，裡面有火箭模型、推進器、OpenRocket 匯出檔與轉換結果；地面站的任務檔案室列出所有模擬，HIL / SIL 任務從這裡選數據。目前使用的是 `small-rocket-1151/`；新模擬從空的範本 `template/` 複製開始。
 
 **Notes**
 - `openrocket/` 依**來源**命名：裡面是 OpenRocket 匯出的 CSV（CSV 就是 OpenRocket 的匯出格式），是**原始數據，永不修改**；`sensor/`（同樣是 CSV，但已轉成感測器數值）、`plot/` 由地面站產生，可以刪掉重做。
@@ -56,7 +56,7 @@ simulation
 
    ![OpenRocket 匯出視窗](../docs/images/openrocket-export.png)
 
-4. 地面站 → 任務檔案室 → 螢幕 → 選模擬 → 轉換；或命令列：
+4. 地面站 → 任務檔案室 → OpenRocket 模擬 → 「比對圖」（還沒轉換會自動轉換）；或命令列：
    ```powershell
    python ground-station/openrocket.py simulation/<模擬>/openrocket/<名稱>.csv --plot
    ```

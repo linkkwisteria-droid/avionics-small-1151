@@ -10,12 +10,12 @@
 ## Overview
 115-1 小火箭公版航電的完整設計資料：電路、航電艙、韌體、地面站與文件。航電製作一套、由各隊輪流使用，同時作為範例，供其他人從零學習航電設計流程。本 repo 公開後以封存為主，不接受外部 push 或 PR。
 
-- **任務**：記錄飛行期間的氣壓高度與姿態數據，並在頂點點燃 e-match 開傘回收。
-- **目前狀態（2026-12-23）**：設計、電路、韌體、地面站都已完成，剩下教學。單項實機測試做過（感測器、SD、WiFi、點火、續航），完整流程只以**數據模擬（SIL）**驗證；**還沒做過 HIL，也沒有實際發射過**。待驗證項目見 [VERIFICATION.md](docs/VERIFICATION.md)。
+- **任務**：記錄飛行期間的氣壓高度、加速度與角速度，並在頂點點燃 e-match 開傘回收。
+- **目前狀態（2026-12-30）**：設計、電路、韌體、地面站都已完成，教學初稿寫完、還在校稿。單項實機測試做過（感測器、SD、WiFi、點火、續航），完整流程以**數據模擬（SIL）**驗證過；HIL 與點火開傘測試用較早的韌體做過、結果正常（使用者回報，沒有留下紀錄檔），**最新韌體還沒做過 HIL**，只跑過 SIL；**還沒有實際發射過**。待驗證項目見 [VERIFICATION.md](docs/VERIFICATION.md)。
 
 | 我想… | 看這裡 |
 | :--- | :--- |
-| 從零開始學 | [教學](tutorial/README.md)（撰寫中） |
+| 從零開始學 | [教學](tutorial/README.md)（初稿，校稿中） |
 | 操作航電、準備發射 | [使用手冊](docs/manual.md) |
 | 自己做一套 | [材料表](bom/README.md) → [電路](electronics/README.md) → [航電艙](bay/README.md) → [韌體](firmware/README.md) |
 | 不用硬體先試玩 | [地面站](ground-station/README.md) 的 SIL 模擬 |
@@ -44,13 +44,14 @@ OpenRocket 模擬 ─► SIL（電腦）─► HIL（實機、桌上）─► �
 2. [System Overview](#2-system-overview)
 3. [Documents](#3-documents)
 4. [Contributors](#4-contributors)
+5. [License](#5-license)
 
 ---
 
 ## 1. File Structure
 ```text
 avionics-small-1151
-├─tutorial                      # 教學：從零開始學（撰寫中，與 HackMD 同步）
+├─tutorial                      # 教學：從零開始學（初稿，校稿中）
 ├─electronics                   # 電路：原理圖、洞洞板、3D 模型（KiCad 10.0）
 ├─bom                           # 材料與工具清單（CSV）
 ├─bay                           # 航電艙與鑽孔治具（SolidWorks 2018、STL）
@@ -80,7 +81,7 @@ avionics-small-1151
 
 | Document | Description | Status |
 | :--- | :--- | :--- |
-| [教學](tutorial/README.md) | 從 0 基礎開始的航電教學，與 HackMD 同步 | 撰寫中 |
+| [教學](tutorial/README.md) | 從 0 基礎開始的航電教學，校稿後放上 HackMD 並同步 | 初稿完成，校稿中 |
 | [使用手冊](docs/manual.md) | 簡單原理、操作、發射流程、錯誤處理（含電表量測） | 完成，待實際飛行驗證 |
 | [材料表](bom/README.md) | 材料與工具清單（CSV）、容易買錯的零件 | 完成 |
 | [設計規格](docs/design/README.md) | 架構、狀態機、參數、協定、地面站、電路的設計決定 | 完成，[開放問題](docs/design/07-open-questions.md) 另列 |

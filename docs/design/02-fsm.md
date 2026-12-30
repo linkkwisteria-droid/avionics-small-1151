@@ -42,7 +42,7 @@
 | `APOGEE` → `DESCENT_*` | 確認連續下降，非數據浮動 | 自動 |
 | `DESCENT_FREEFALL` → `DESCENT_CHUTE` | 下降速率低於 `CHUTE_SPEED_CMS − CHUTE_HYST_CMS` 持續 `CHUTE_HOLD_MS`（`config.h`，300 ms）。**單向**（v8）：實測數據在門檻附近來回跳，開傘後不再回到 FREEFALL | 自動 |
 | `DESCENT_*` → `LANDED` | 高度穩定＋加速度 ≈ 1 g，持續 N s | 自動 |
-| `LANDED` → `RECOVERED` | 偵測到被拿起（加速度 / 姿態變化） | 自動 |
+| `LANDED` → `RECOVERED` | 偵測到被拿起（合加速度與 1 g 相差超過 `RECOVERED_ACC_MG` 並持續一段時間） | 自動 |
 | 任何任務狀態 → `COMPLETE` | 結束任務指令（有線或無線；用於組裝後出問題、需要不拆箭重啟任務） | 需要 |
 | `COMPLETE` → `IDLE` | 地面站下載任務檔、比對大小與 CRC32 後送 `MISSION_DONE`（§6） | 需要 |
 
@@ -114,7 +114,7 @@
 | `COMPLETE` | 停止 | 已關檔，等待下載 | 1 Hz 狀態 |
 
 - 進入 `BOOST` 時，把環形緩衝內的數據一次寫進 SD，保留發射前的資料。
-- **姿態數據（`SENSOR`）只在飛行段寫 SD**（v7，取代 `LOG_ENABLE`）：`BOOST` 前 `PRETRIGGER_MS`（環形緩衝補寫）到 `LANDED` 後 `POSTLAND_LOG_MS`（預設 3 s）。其餘時間 `SENSOR` 只在地面站以 serial 連線時送出（`IDLE` 再降到 `TLM_HZ_IDLE`），讓 MCC 看得到數值。`STATUS`、`POWER`、`EVENT`、`PARAM` 整個任務都寫，SD 檔因此小很多、下載快。`COMPLETE` 停止取樣。
+- **感測器數據（`SENSOR`）只在飛行段寫 SD**（v7，取代 `LOG_ENABLE`）：`BOOST` 前 `PRETRIGGER_MS`（環形緩衝補寫）到 `LANDED` 後 `POSTLAND_LOG_MS`（預設 3 s）。其餘時間 `SENSOR` 只在地面站以 serial 連線時送出（`IDLE` 再降到 `TLM_HZ_IDLE`），讓 MCC 看得到數值。`STATUS`、`POWER`、`EVENT`、`PARAM` 整個任務都寫，SD 檔因此小很多、下載快。`COMPLETE` 停止取樣。
 - 環形緩衝固定 `PRETRIG_SLOTS` 筆（`config.h`，預設 512 筆 × 27 B）。實際保留時間 = 筆數 ÷ 待射記錄率，`PRETRIGGER_MS` 超過時自動截短。補寫的數據時間戳早於 `BOOST` 之後的數據，檔案內**不保證依時間排序**，由地面站轉檔（`export.py`）排序。
 - 飛行迴圈以 IMU 取樣率執行（1 kHz 以下、整數 ms 週期）；氣壓取樣率不會超過 IMU 取樣率，每個氣壓樣本產生一筆 `SENSOR`（= 記錄率）。
 

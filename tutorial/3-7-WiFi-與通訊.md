@@ -92,6 +92,7 @@ WiFi 只服務一台電腦，第二台會被拒絕，才不會兩個人同時下
       if (!g_logOpen) res = RES_NO_SD;
       else if (g_mode == MODE_LIVE && (!g_imuOk || !g_baroOk)) res = RES_BAD_STATE;
       else if (!pyroReady()) res = RES_SAFETY;   // 點火計時器無法使用：到頂點也不會點火，不能發射
+      else if (g_mission.purpose == PURPOSE_FLIGHT && !PV(BACKUP_TIMER_ENABLE)) res = RES_SAFETY;   // 實際飛行一定要開備援計時器：氣壓計故障時只能靠它點火
       else requestState(REQ_ARM);
       break;
 ```

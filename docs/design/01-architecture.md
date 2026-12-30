@@ -60,7 +60,7 @@ data
 
 - 任務類型（`purpose`）在建立任務時決定，存進任務檔：實際飛行、實際測試、HIL、SIL。HIL 一個任務只跑一次，不能在飛行任務中途切換。
 - **連線（`link_mode`）**：serial 收到地面站心跳（`HEARTBEAT`，`network.heartbeat_ms`）或任務是 HIL → 立刻關閉 WiFi；心跳中斷 `network.link_timeout_ms` 後重新開啟（開機時也是）。掃描 serial 用的 `HELLO` 不算連線，不會關掉別人正在用的 WiFi。
-- 只有一個 MCC：serial 連線時忽略 WiFi 的指令；WiFi 上第一個 `HELLO` 的瀏覽器是 MCC，其餘只能看。
+- 只有一個 MCC：serial 連線時忽略 WiFi 的指令；WiFi 上第一個 `HELLO` 的連線是 MCC，其餘收不到數據（§6）。
 
 ## 3.1 程式碼原則
 - **越小越好、不重複**：相同功能只寫一次。例如 SD、serial、WiFi 共用同一個 record 編碼器；所有參數共用同一套查表式的設定程式。

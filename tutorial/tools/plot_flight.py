@@ -1,6 +1,6 @@
 """教學 5-2：把任務的 CSV 畫成高度與加速度圖。原始檔不會被改。
 
-python tutorial/tools/plot_flight.py data/sil/20261229215115/20261229215115.csv
+python tutorial/tools/plot_flight.py data/sil/20261223175239/20261223175239.csv
 """
 import csv
 import json

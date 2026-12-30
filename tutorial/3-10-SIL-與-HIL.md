@@ -85,12 +85,27 @@ backupTimer、pyroFlight 移植成 Python 的一個 class。
 
 ## 4. SIL 飛三次
 
-啟動地面站，不用接航電。建立任務選 SIL，模擬選你的火箭，ARM，倒數 3 秒就起飛。飛完按 END 存檔，再看回放。
+啟動地面站，不用接航電。建立任務選 SIL，模擬選你的火箭，參數來源選「OpenRocket 匯入並計算」：
 
-1151 用預設參數飛出來是這樣：
+![建立任務](../docs/images/ground-station/mission-new.png)
+圖4-1. 建立 SIL 任務
+
+ARM，倒數 3 秒就起飛。飛的時候看左下角的任務剖面，狀態會一個一個往右走：
+
+![飛行中](../docs/images/ground-station/fcr-flight.png)
+圖4-2. 飛到 COAST，引擎燒完還在往上
+
+![落地](../docs/images/ground-station/fcr-landed.png)
+圖4-3. 落地。`RECOVERY_ENABLE` 沒開，所以右上角是 `RECOVERY_WOULD_FIRE`
+
+「點火」燈這時候是黃色，意思是到了頂點，但是沒有輸出。真的有輸出的話會亮紅色，事件是 `RECOVERY_FIRE`。
+
+飛完按 END 存檔，再看回放。
+
+1151 用 OpenRocket 帶入的參數飛出來是這樣：
 
 ![SIL 飛行](images/3-10-sil-plot.png)
-圖4-1. SIL 的高度和加速度（模擬，不是實際飛行）
+圖4-4. SIL 的高度和加速度（模擬，不是實際飛行）
 
 然後改參數再飛。這是我們改幾個參數的結果，模擬真正的頂點在 3.39 秒：
 
@@ -124,7 +139,7 @@ HIL **不看插銷**，只看 `RECOVERY_ENABLE`。因為板子在桌上，插銷
 第二次打開它，頂點要亮 1 秒，事件是 `RECOVERY_FIRE`。做完馬上關掉。
 
 :::info
-待補：1151 自己還沒有做過 HIL。做完之後把實際的時間、SIL 和 HIL 的差別、遇到的問題補在這裡。
+待補：1151 較早的韌體做過 HIL，結果正常，但是沒有留下紀錄檔。最新的韌體還沒做過 HIL，只跑過 SIL。做完之後把實際的時間、SIL 和 HIL 的差別、遇到的問題補在這裡。你做的時候記得存檔。
 :::
 
 ---
