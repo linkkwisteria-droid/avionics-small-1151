@@ -220,9 +220,10 @@ class MCC:
         self.st["hil"] = self.hil.info()
 
     def reset_state(self):
-        hil_info = self.st.get("hil")
+        hil_info, fired = self.st.get("hil"), self.st.get("fired")
         self.st = {"header": None, "texts": [], "status": None, "vbat": None, "sensor": None, "device": None,
-                   "t": None, "is_mcc": False, "dl": None, "job": None, "hil": hil_info, "mission": None}
+                   "t": None, "is_mcc": False, "dl": None, "job": None, "hil": hil_info, "mission": None,
+                   "fired": fired}      # 收到 RECOVERY_FIRE 的任務編號（「點火」燈：有輸出紅、沒有黃）；重新連線後保留
         self.params.clear()
 
     # --- 輸出到瀏覽器（每 50 ms 打包一次） ---
@@ -376,6 +377,8 @@ class MCC:
             self.st["header"], self.st["texts"] = r, []
             self.st["mission"] = {"id": archive.id_from_ms(r["mission_created"], r["utc_offset_min"]),
                                   "cat": codec.ENUM["purpose"].get(r["purpose"], {}).get("folder", "test")}
+            if self.st["fired"] != self.st["mission"]["id"]:   # 換了任務
+                self.st["fired"] = None
             if r["format_version"] != PROTOCOL["version"]:
                 self.log("WARNING", f"任務檔協定版本 v{r['format_version']} 與地面站 v{PROTOCOL['version']} 不同")
         elif typ == "HEADER_TEXT":
@@ -390,6 +393,8 @@ class MCC:
             self.st["status"] = {"state": r["state"], "mode": r["mode"], "flags": r["flags"]}
             self.units.hil = r["mode"] == codec.ENUM_ID["mode"]["HIL"]
             self.hil.on_status(r["state"], r["mode"])
+            if r["state"] <= ST["ARMED"]:   # 新的飛行（或沒有任務）：重新計
+                self.st["fired"] = None
             if r["state"] == ST["COMPLETE"] and old != ST["COMPLETE"]:
                 self.on_complete()
             if r["state"] == ST["IDLE"]:   # 任務結束（或沒有任務）：任務名稱等文字一起清掉，畫面回到預設
@@ -404,6 +409,8 @@ class MCC:
                 self.st["status"] = {"state": r["state"], "mode": old["mode"], "flags": r["flags"]}
         elif typ == "EVENT":
             item["ev"] = codec.describe_event(r["code"], r["value"])
+            if r["code"] == codec.EVENT_ID["RECOVERY_FIRE"]:
+                self.st["fired"] = (self.st["mission"] or {}).get("id")
             if r["code"] == codec.EVENT_ID["GROUND_ZERO"]:   # 地面氣壓（頂點離地高度換成海拔用）
                 self.units.ground_pa = r["value"]
             if r["code"] == codec.EVENT_ID["APOGEE_ALT"] and self.units.ground_pa:

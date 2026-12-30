@@ -120,7 +120,7 @@ function renderControls() {
 const LAMPS = [
   ["pin", "離架插銷", () => flag("LIFTOFF_PIN") && "a"],
   ["rec", "回收致能", () => flag("RECOVERY_ENABLE") && "r"],
-  ["fire", "點火", () => flag("RECOVERY_OUT") ? "r blink" : flag("PYRO_DONE") && "r"],   // 輸出中閃爍、完成後恆亮
+  ["fire", "點火", () => flag("RECOVERY_OUT") ? "r blink" : flag("PYRO_DONE") && (S.fired ? "r" : "a")],   // 輸出中紅閃；決定過之後：有輸出（收到 RECOVERY_FIRE）紅、沒輸出或沒收到黃
   ["backup", "備援計時", () => pv("BACKUP_TIMER_ENABLE") && "a"],
   ["buzz", "蜂鳴器", () => pv("BUZZER_ENABLE") && "a"],
   ["log", "記錄中", () => flag("LOGGING") && "a"],
