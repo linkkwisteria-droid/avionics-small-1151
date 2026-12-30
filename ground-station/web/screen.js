@@ -1,4 +1,4 @@
-// 大螢幕各區塊點進去的視窗（05 §4.1）：任務設定（詳細資訊＋模擬狀態＋任務操作）、任務剖面、圖表顯示設定、3D 姿態；通知區塊開終端機。
+// 大螢幕各區塊點進去的視窗（05 §4.1）：任務設定（詳細資訊＋模擬狀態＋任務操作）、任務剖面、圖表顯示設定；通知區塊開終端機。
 // 顯示設定只影響這台電腦的 MCC 畫面（VIEW，存在 localStorage），不改航電參數。
 "use strict";
 
@@ -6,11 +6,9 @@ function buildScreen() {
   const on = (id, fn) => { const b = $(id); b.classList.add("click"); b.onclick = fn; };
   on("#b-mission", missionDialog);
   on("#b-profile", profileDialog);
-  on("#b-acc", () => chartDialog("acc", "三軸加速度 ACCELERATION"));
-  on("#b-gyro", () => chartDialog("gyro", "三軸角速度 GYRO"));
+  on("#b-acc", () => chartDialog("acc", "G 值 ACCELERATION"));
   on("#b-baro", () => chartDialog("baro", "氣壓與海拔 BAROMETER & ALTITUDE"));
   on("#b-alerts", () => openTerm());
-  on("#b-3d", r3dDialog);
 }
 
 // 視窗開著時每秒更新內容；關閉後停止
@@ -85,11 +83,11 @@ function profileDialog() {
 }
 
 // ---------------------------------------------------------------------------
-// 3–5 圖表 → 顯示哪些軸（顏色固定：x / y / z ＝ 紅 / 綠 / 藍）、地面站平滑、更新頻率、時間長度
+// 3–4 圖表 → 顯示哪些線（顏色固定）、地面站平滑、更新頻率、時間長度
 // ---------------------------------------------------------------------------
 function chartDialog(key, title) {
   const ch = charts[key], v = VIEW.charts[key], prev = el("canvas", { class: "preview" });
-  const apply = () => { saveView(); ch.dirty = true; ch.last = 0; R3D.touch(); };
+  const apply = () => { saveView(); ch.dirty = true; ch.last = 0; };
   ch.preview = prev; ch.dirty = true;
   const axes = ch.names.map((n, i) => el("label", { class: "row" },
     el("input", { type: "checkbox", checked: !!v.show[i], onchange: (e) => { v.show[i] = e.target.checked ? 1 : 0; apply(); } }),
@@ -107,19 +105,4 @@ function chartDialog(key, title) {
     el("div", { class: "msg" }, "只影響這台電腦的顯示；機上的濾波在桌面「數據與濾波」參數。縱軸放大立即、縮小緩慢，避免畫面跳動。"),
     el("div", { class: "actions" }, reset, el("button", { onclick: () => closeModal() }, "關閉"))).then(() => { ch.preview = null; });
   setTimeout(apply, 0);
-}
-
-// ---------------------------------------------------------------------------
-// 7 即時 3D 姿態：拖曳畫面旋轉視角，標題列的「預設視角」還原（方位 45°、俯角 15°）；視窗裡可重新對齊
-// ---------------------------------------------------------------------------
-function r3dDialog() {
-  openModal(el("h2", {}, "即時姿態 3D ATTITUDE"),
-    el("ul", { class: "help" },
-      el("li", {}, "世界座標 = 發射架上的 IMU 軸向：垂直軸是 IMU 朝上軸（IMU_AXIS_UP）、水平軸是正面軸（IMU_AXIS_FWD）與第三軸，軸名依參數標示（例如 +y、+x、−z）。"),
-      el("li", {}, "三面網格是三個正方向平面，火箭在中央。拖曳畫面旋轉視角；標題列的「預設視角」回到方位角 45°、俯角 15°。"),
-      el("li", {}, "火箭中央：感測器的 x / y / z 軸（紅 / 綠 / 藍）、G 值向量（黃）；G 值寫在上方，下方是箭體軸的俯仰角。"),
-      el("li", {}, "左右兩條：垂直速度（左）與垂直加速度（右），箭頭從中間朝上或朝下。BOOST 時尾部噴火、開傘後顯示降落傘。"),
-      el("li", {}, "沒有磁力計與 GPS：方位角、水平速度與攻角量不到，所以不顯示；畫面上火箭的水平朝向會慢慢漂移。"),
-      el("li", {}, "BOOST 到 APOGEE 的傾角只用陀螺儀積分（飛行中加速度計量不到重力）；其他狀態用重力方向修正。")),
-    el("div", { class: "actions" }, el("button", { onclick: () => { R3D.reset(); closeModal(); } }, "重新對齊（靜止時以重力方向重設姿態）"), el("button", { onclick: () => closeModal() }, "關閉")));
 }

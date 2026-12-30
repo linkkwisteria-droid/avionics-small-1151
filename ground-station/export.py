@@ -121,8 +121,9 @@ def export(bin_path, meta_extra=None):
         w.writerow(CSV_COLUMNS)
         for t, st, vb, r in rows:
             u = units.sensor(r)
+            pa = r["pressure"] / 256   # CSV 的氣壓與海拔不剔除突波（與 .bin 一致）；統計值與畫面用剔除後的
             w.writerow([f"{t / 1000:.3f}", pc_time(t), ST.get(st, {}).get("name", st), *u["acc_g"], *u["gyro_dps"],
-                        u["pressure_hpa"], u["temp_c"], u["alt_m"], "" if vb is None else vb / 1000])
+                        round(pa / 100, 2), u["temp_c"], round(units.msl(pa), 2), "" if vb is None else vb / 1000])
             stats["max_acc_g"] = max(stats["max_acc_g"], u["g_total"])
             stats["max_alt_m"] = u["alt_m"] if stats["max_alt_m"] is None else max(stats["max_alt_m"], u["alt_m"])
             stats["max_vel_ms"] = max(stats["max_vel_ms"] or 0, u["vel_ms"])

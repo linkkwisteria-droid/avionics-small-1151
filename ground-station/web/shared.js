@@ -11,7 +11,7 @@ const el = (tag, attrs = {}, ...kids) => {
 };
 // 顏色一律來自 style.css 的 :root（canvas 也一樣），JS 不另外寫色碼
 const col = (n) => (col[n] ??= getComputedStyle(document.documentElement).getPropertyValue("--" + n).trim());
-const XYZ = () => ["red", "green", "blue"].map(col);   // x / y / z 軸：大螢幕圖表、3D、回放共用
+const XYZ = () => ["red", "green", "blue"].map(col);   // x / y / z 軸：回放的三軸圖
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const http = async (op, q = {}) => {
   try { return await (await fetch(`/api/${op}?${new URLSearchParams(q)}`)).json(); }

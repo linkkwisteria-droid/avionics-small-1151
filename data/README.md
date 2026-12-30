@@ -11,7 +11,7 @@
 - OpenRocket 模擬不放這裡，放 [simulation/](../simulation/README.md)。
 
 ## Links
-- 無
+- 教學：[3-4 記錄與任務](../tutorial/3-4-記錄與任務.md)、[5-2 看數據並改進](../tutorial/5-2-看數據並改進.md)
 
 ## Contents
 1. [File Structure](#1-file-structure)

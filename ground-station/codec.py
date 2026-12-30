@@ -3,8 +3,10 @@
 格式：[SYNC 0xA5][TYPE u8][LEN u8][PAYLOAD（t u32 開頭）][CRC16 CCITT-FALSE，範圍 TYPE..PAYLOAD]
 """
 import math
+import statistics
 import struct
 import zlib
+from collections import deque
 
 from protocol import PROTOCOL as P
 
@@ -229,6 +231,17 @@ def flags_dict(flags):
 # ---------------------------------------------------------------------------
 # 單位換算（MCC 負責，見 docs/design/04-protocol.md §1）
 # ---------------------------------------------------------------------------
+class Median5:
+    """最近 5 筆的中間值：剔除氣壓計的突波（同韌體 fsm.h baroMedian；02 §4.2）。"""
+
+    def __init__(self):
+        self.w = deque(maxlen=5)
+
+    def __call__(self, v, reset=False):
+        self.w.extend([v] * 5 if reset or not self.w else [v])
+        return statistics.median(self.w)
+
+
 class Units:
     """SENSOR / TLM 原始整數 → 物理量；校準參數、軸向、QNH 從目前參數表取。"""
 
@@ -238,6 +251,7 @@ class Units:
         self.vel = 0.0
         self.ground_pa = None         # EVENT GROUND_ZERO（地面氣壓基準）
         self.last_t = None
+        self.median = Median5()
         self.hil = False              # HIL / SIL：注入理想數據，不套用加速度計校準（同 fsm.h accMg）
 
     def pv(self, name):
@@ -254,10 +268,11 @@ class Units:
         gy = [(r[k] - self.pv(f"GYRO_BIAS_{k[1].upper()}")) / IMU["gyro_lsb_per_dps"] for k in ("gx", "gy", "gz")]
         up = self.pv("IMU_AXIS_UP")
         axial = ax[up // 2] * (-1 if up % 2 else 1)
-        pa = r["pressure"] / 256
+        restart = self.last_t is None or r["t"] <= self.last_t
+        pa = self.median(r["pressure"] / 256, restart)   # 剔除突波；CSV 另寫未剔除的值（export.py）
         alt = self.msl(pa)
         # MCC 顯示用的簡單濾波（不影響機上判斷）
-        if self.alt_f is None or self.last_t is None or r["t"] <= self.last_t:
+        if restart:
             self.alt_f, self.vel = alt, 0.0
         else:
             dt = (r["t"] - self.last_t) / 1000

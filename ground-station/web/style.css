@@ -40,16 +40,14 @@ input[type=checkbox] { accent-color: var(--blue); }
 #stage { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; transform: translate(-50%, -50%) scale(var(--k, 1)); overflow: hidden; background: var(--C); }
 
 /* ---------- 大螢幕（遠處的牆上） ---------- */
-/* 左：任務狀態、任務剖面；中：三張圖；右：正方形的 3D 姿態、通知 */
+/* 左：任務狀態、任務剖面；中：兩張圖（海拔較大）；右：通知 */
 #screen { position: absolute; left: 110px; top: 16px; width: 1700px; height: 654px; padding: 8px; background: var(--A); display: grid; gap: 8px;
-  grid-template-columns: 1fr 1.55fr 440px; grid-template-rows: 440px minmax(0, 1fr); grid-template-areas: "mis cha r3d" "pro cha alr"; }
+  grid-template-columns: 490px minmax(0, 1fr) 360px; grid-template-rows: 440px minmax(0, 1fr); grid-template-areas: "mis cha alr" "pro cha alr"; }
 .blk { background: var(--B); border-radius: 2px; padding: 8px 12px; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
 .btitle { font: var(--fs-g) var(--sans); color: var(--dim); letter-spacing: .08em; margin-bottom: 4px; flex: none; }
-#b-3d > .btitle { display: flex; align-items: center; }
-#r3d-home { margin-left: auto; font-size: 14px; padding: 0 8px; letter-spacing: 0; }
-#b-mission { grid-area: mis; } #b-profile { grid-area: pro; } #b-alerts { grid-area: alr; } #b-3d { grid-area: r3d; }
+#b-mission { grid-area: mis; } #b-profile { grid-area: pro; } #b-alerts { grid-area: alr; }
 #b-charts { grid-area: cha; display: flex; flex-direction: column; gap: 8px; min-height: 0; }
-#b-charts .blk { flex: 1; }
+#b-charts .blk { flex: 2; } #b-charts #b-baro { flex: 3; }
 #m-name { font: bold 40px var(--sans); line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* 大標題 */
 #m-sub { color: var(--dim); font-size: var(--fs-g); margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #b-mission > * { flex: none; }
@@ -70,9 +68,9 @@ svg.profile .st text { fill: var(--dim); font-size: 13px; text-anchor: middle; }
 svg.profile .st.done circle { fill: var(--k2); stroke: var(--green); }
 svg.profile .st.now circle { fill: var(--green); stroke: var(--text); }
 svg.profile .st.now text { fill: var(--text); }
-.chart canvas, #rocket3d { flex: 1; width: 100%; min-height: 0; }
+.chart canvas { flex: 1; width: 100%; min-height: 0; }
 #alerts { flex: 1; overflow: hidden; font: var(--fs-w)/1.5 var(--mono); }
-#alerts div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#alerts div { overflow-wrap: anywhere; margin-bottom: 6px; }
 #alerts .none { color: var(--dim); font-size: var(--fs-g); }
 .INFO { color: var(--dim); } .ADVISORY { color: var(--blue); } .CAUTION { color: var(--amber); } .WARNING { color: var(--red); font-weight: bold; }
 .me { color: var(--text); } .ok { color: var(--green); } .raw { color: var(--green); opacity: .6; } .err { color: var(--amber); }
@@ -84,7 +82,7 @@ svg.profile .st.now text { fill: var(--text); }
 /* 說明牌：B 底；中文白字、英文灰字 */
 .plate { background: var(--B); border-radius: 2px; text-align: center; color: var(--text); font: 600 var(--fs-w) var(--sans); padding: 2px 3px; white-space: nowrap; overflow: hidden; }
 .plate b { font: inherit; } .plate span { display: block; font: var(--fs-g) var(--mono); color: var(--dim); }
-/* 左側：指示燈 3×3；中間：儀表 ×4；右側：數字顯示 3×2。說明牌都在上方 */
+/* 左側：指示燈 3×3；中間：儀表 ×3；右側：數字顯示 3×2。說明牌都在上方 */
 #lamps { position: absolute; left: 24px; top: 16px; width: 340px; height: 190px; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); gap: 10px; }
 #gauges { position: absolute; left: 388px; top: 16px; width: 640px; height: 190px; display: flex; gap: 10px; }
 #readouts { position: absolute; left: 1052px; top: 16px; width: 544px; height: 190px; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: 1fr 1fr; gap: 8px; }
@@ -98,7 +96,6 @@ svg.profile .st.now text { fill: var(--text); }
 /* 儀表：說明牌在上方；儀表內上方是單位、下方只有數值 */
 .gauge { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
 .gauge .plate { width: 100%; }
-#fdai { width: 100%; flex: 1; min-height: 0; }
 .gauge svg { width: 100%; flex: 1; min-height: 0; }
 .gauge .face { fill: var(--D); }
 .gauge .hub { fill: var(--text); }
@@ -212,7 +209,6 @@ button.link { background: transparent; border-color: transparent; color: var(--d
 #modal-box .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 28px; min-width: 900px; }
 #modal-box .form span { overflow-wrap: anywhere; }
 #modal-box canvas.preview { display: block; width: 900px; height: 320px; background: var(--k1); border: 1px solid var(--k4); border-radius: 3px; margin-bottom: 10px; }
-#r3d-preview { cursor: grab; }
 #modal-box svg.profile.big { display: block; width: 1200px; height: 320px; background: var(--k1); border: 1px solid var(--k4); border-radius: 3px; margin-bottom: 8px; }
 svg.profile.big .st text { font-size: 10px; }
 #modal-box table.states { max-width: 1200px; }

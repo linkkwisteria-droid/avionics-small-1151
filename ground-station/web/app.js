@@ -129,11 +129,10 @@ function renderProfile() {
 // 圖表（canvas，最近 WINDOW_MS）
 // ---------------------------------------------------------------------------
 // 每張圖的顯示設定（大螢幕區塊點進去修改，存在瀏覽器 localStorage）：顯示哪些軸、地面站平滑、更新頻率、時間長度
-// 顏色固定：x / y / z ＝ 紅 / 綠 / 藍（XYZ）；氣壓＝黃、海拔＝白（各自的縱軸：氣壓在左、海拔在右）
+// 顏色固定：綜合 G 值＝白、軸向加速度＝黃；氣壓＝黃、海拔＝白（各自的縱軸：氣壓在左、海拔在右）
 const VIEW_DEFAULT = {
   charts: {
-    acc: { show: [1, 1, 1], smooth: 0, hz: 30, window: 30 },
-    gyro: { show: [1, 1, 1], smooth: 0, hz: 30, window: 30 },
+    acc: { show: [1, 1], smooth: 0, hz: 30, window: 30 },
     baro: { show: [1], smooth: 0, hz: 30, window: 30 },
   },
 };
@@ -146,10 +145,10 @@ const VIEW = (() => {
 const saveView = () => localStorage.setItem("mcc.view", JSON.stringify(VIEW));
 const KEEP_MS = 120000;   // 最長可顯示的時間
 class Chart {
-  // 三軸共用一條縱軸。baro：只畫一條海拔的線，右軸寫海拔（m），左軸在同一條格線寫對應的氣壓（hPa，由目前的 QNH 換算，上低下高）
+  // 多條線共用一條縱軸；mark() 回傳要畫虛線的門檻（屬於最後一條線，同色）。baro：只畫一條海拔的線，右軸寫海拔（m），左軸在同一條格線寫對應的氣壓（hPa，由目前的 QNH 換算，上低下高）
   constructor(key, id, names, dec, baro = false) { this.key = key; this.dec = dec; this.c = $(id); this.names = names; this.baro = baro; this.data = []; this.last = 0; this.qnh = null; }
   get v() { return VIEW.charts[this.key]; }
-  get colors() { return this.names.length === 3 ? XYZ() : [col("text")]; }
+  get colors() { return [col("text"), col("amber")]; }
   push(t, vals) {
     if (this.data.length && t < this.data[this.data.length - 1][0]) this.data = [];   // 重開機 / 新任務
     this.data.push([t, vals]);
@@ -180,6 +179,8 @@ class Chart {
       let lo = Infinity, hi = -Infinity;
       for (const [, x] of pts) for (const i of idx) if (v.show[i] && x[i] != null) { lo = Math.min(lo, x[i]); hi = Math.max(hi, x[i]); }
       if (!isFinite(lo)) return;
+      const mark = v.show[this.names.length - 1] ? this.mark?.() : null;
+      if (mark != null) { lo = Math.min(lo, mark); hi = Math.max(hi, mark); }   // 門檻永遠看得到
       if (hi - lo < 1e-6) { hi += 1; lo -= 1; }
       // 縱軸：放大立刻、縮小慢慢來，避免畫面一直跳
       const rs = ((this.range ??= [[], []])[k]), r = rs[a];
@@ -193,6 +194,8 @@ class Chart {
           g.fillStyle = col("amber"); g.fillText(p, 0, Y(y) + 5); g.fillStyle = col("text"); g.fillText(s, w - g.measureText(s).width, Y(y) + 5);
         } else { g.fillStyle = col("dim"); g.fillText(y.toFixed(this.dec ?? (Math.abs(y) < 10 ? 2 : 0)), 0, Y(y) + 5); }
       }
+      if (mark != null) { g.strokeStyle = col("amber"); g.setLineDash([6, 6]); g.beginPath(); g.moveTo(PL, Y(mark)); g.lineTo(w - PR_, Y(mark)); g.stroke(); g.setLineDash([]);
+        g.fillStyle = col("amber"); g.fillText(`發射門檻 ${mark.toFixed(1)}`, PL + 4, Y(mark) - 5); }
       for (const i of idx) {
         if (!v.show[i]) continue;
         g.strokeStyle = this.colors[i]; g.lineWidth = 1.4; g.beginPath();
@@ -205,11 +208,14 @@ class Chart {
   }
 }
 let charts;
+const PEAK = { t: 0, st: null, alt: null, g: null };   // 進入 ARMED 之後的最大值（即時數據，頻率比 SD 記錄低，準確值看回放）
 function onSensor(r, u) {
   if (u.pressure_hpa != null && u.alt_m != null) { charts.baro.push(r.t, [u.alt_m]); charts.baro.qnh = hpaToQnh(u.pressure_hpa, u.alt_m); }
-  R3D.feed(r.t, u);
-  charts.acc.push(r.t, u.acc_g);
-  charts.gyro.push(r.t, u.gyro_dps);
+  charts.acc.push(r.t, [u.g_total, u.axial_g]);
+  const st = stateId();
+  if (r.t < PEAK.t || (st === ENI.state.ARMED && PEAK.st !== st)) PEAK.alt = PEAK.g = null;   // 重開機、新任務、進入 ARMED：重新開始
+  PEAK.t = r.t; PEAK.st = st;
+  PEAK.alt = Math.max(PEAK.alt ?? -Infinity, u.alt_m); PEAK.g = Math.max(PEAK.g ?? -Infinity, u.g_total);
   S.sensor = u;
   gaugesDirty = true;
 }
@@ -217,7 +223,7 @@ function onSensor(r, u) {
 let frameErr = false;
 function frame() {
   requestAnimationFrame(frame);
-  try { for (const c of Object.values(charts)) c.draw(); R3D.draw(stateId() === ENI.state.BOOST); if (gaugesDirty) { gaugesDirty = false; renderGauges(); } }
+  try { for (const c of Object.values(charts)) c.draw(); if (gaugesDirty) { gaugesDirty = false; renderGauges(); } }
   catch (e) { if (!frameErr) { frameErr = true; console.error(e); termLog("WARNING", `大螢幕繪圖錯誤：${e.message}（畫面會繼續更新）`); } }
 }
 
@@ -225,36 +231,35 @@ function frame() {
 // 儀表盤
 // ---------------------------------------------------------------------------
 let gaugesDirty = false;
-// 儀表盤（05 §4.2）：高度、垂直速度、G 值、姿態球；水平速度、攻角、方位角量不到，不顯示；說明牌在儀表上方（與指示燈相同），儀表內上方寫單位、下方只有數值
-// 高度＝海拔（氣壓計＋天氣的 QNH）；高度計式：指針一圈 100 m。垂直速度、G 值：指針朝上為 0，左負右正
+// 儀表盤（05 §4.2）：海拔、垂直速度、綜合 G 值；沒有校正，姿態、傾角、角速度不準，不顯示；說明牌在儀表上方（與指示燈相同），儀表內上方寫單位、下方只有數值
+// 高度＝海拔（氣壓計＋天氣的 QNH）；高度計式：指針一圈 100 m。垂直速度：指針朝上為 0，左負右正；G 值：左下 0 → 右下 10 g
 const GAUGES = [
-  ["alt", "高度", "m", "alti", 100, (u) => u.alt_m, 1],
-  ["vel", "垂直速度", "m/s", "pm", 60, (u) => u.vel_ms, 1],         // 航電的垂直速度，上升正、下降負
-  ["g", "G 值", "g", "pm", 10, (u) => u.axial_g, 2],                // 箭身軸向比力：靜止 +1 g
+  ["alt", "海拔", "m", "alti", 100, (u) => u.alt_m, 1],
+  ["vel", "垂直速度", "m/s", "pm", 60, (u) => u.vel_ms, 1],         // 氣壓高度微分（codec.Units），上升正、下降負
+  ["g", "綜合 G 值", "g", "pos", 10, (u) => u.g_total, 1],          // 三軸合成的大小：不受安裝方向影響，靜止 1 g
 ];
 const READOUTS = [
-  ["vbat", "電池電壓", "V", () => S.vbat == null ? null : S.vbat / 1000, 2],
-  ["temp", "溫度", "°C", () => S.sensor?.temp_c, 1],
-  ["tilt", "傾角", "°", () => R3D.attitude().tilt, 1],                  // 箭身與垂直線的夾角（陀螺儀積分）
-  ["vacc", "垂直加速度", "g", () => R3D.vertAcc(S.sensor?.acc_g), 2],   // 世界座標的垂直加速度（扣掉重力），用姿態估算
+  ["axial", "軸向加速度", "g", () => S.sensor?.axial_g, 1, "狀態判定用：航電用箭身軸向加速度判斷發射與燃畢。直立靜止應接近 +1 g"],
+  ["altmax", "最大海拔", "m", () => PEAK.alt, 1, "進入 ARMED 之後的最大值"],
+  ["gmax", "最大 G 值", "g", () => PEAK.g, 1, "進入 ARMED 之後的最大綜合 G 值；即時數據的頻率較低，準確值看回放"],
   ["baro", "氣壓", "hPa", () => S.sensor?.pressure_hpa, 1],
-  ["roll", "滾轉率", "°/s", () => R3D.attitude().roll, 0],              // 繞箭身軸的角速度（陀螺儀直接量測）
+  ["temp", "溫度", "°C", () => S.sensor?.temp_c, 1],
+  ["vbat", "電池電壓", "V", () => S.vbat == null ? null : S.vbat / 1000, 2],
 ];
 function buildGauges() {
   const pol = (a, r) => [50 + r * Math.sin(a * Math.PI / 180), 50 - r * Math.cos(a * Math.PI / 180)];
   const tick = (a, r0, r1) => { const [x1, y1] = pol(a, r0), [x2, y2] = pol(a, r1); return `<line class="tick" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`; };
   const html = GAUGES.map(([id, label, unit, kind]) => {
-    // 高度計：10 格一圈（每格 10 m，標 0–9）；±：−135°…0°（朝上）…+135°，中間的 0 刻度較長
+    // 高度計：10 格一圈（每格 10 m，標 0–9）；其他：−135°…+135° 共 10 格，0 的刻度較長（pm 在正上方、pos 在左下）
     const ticks = kind === "alti"
       ? Array.from({ length: 10 }, (_, i) => tick(i * 36, 38, 45) + `<text class="tn" x="${pol(i * 36, 31)[0]}" y="${pol(i * 36, 31)[1] + 3}">${i}</text>`).join("")
-      : Array.from({ length: 11 }, (_, i) => tick(-135 + i * 27, i === 5 ? 34 : 40, 45)).join("");
+      : Array.from({ length: 11 }, (_, i) => tick(-135 + i * 27, i === (kind === "pm" ? 5 : 0) ? 34 : 40, 45)).join("");
     return `<div class="gauge"><div class="plate">${label}</div><svg viewBox="0 0 100 100"><circle class="face" cx="50" cy="50" r="47"/>${ticks}
       <text class="u" x="50" y="${kind === "alti" ? 42 : 30}">${unit}</text>
       <line class="needle" id="n-${id}" x1="50" y1="50" x2="50" y2="12" style="transform-origin:50px 50px;transform:rotate(0deg)"/>
       <circle class="hub" cx="50" cy="50" r="4"/>
       <text class="num" id="v-${id}" x="50" y="80">—</text></svg></div>`;
   });
-  html.push(`<div class="gauge"><div class="plate">姿態</div><canvas id="fdai"></canvas></div>`);
   $("#gauges").innerHTML = html.join("");
 }
 function renderGauges() {
@@ -262,7 +267,7 @@ function renderGauges() {
   for (const [id, , , kind, max, f, d] of GAUGES) {
     const v = u ? f(u) : null;
     $(`#v-${id}`).textContent = fixw(v, d);
-    const a = v == null ? 0 : kind === "alti" ? (((v % max) + max) % max) / max * 360 : 135 * Math.max(-1, Math.min(1, v / max));
+    const a = v == null ? (kind === "pos" ? -135 : 0) : kind === "pos" ? -135 + 270 * Math.max(0, Math.min(1, v / max)) : kind === "alti" ? (((v % max) + max) % max) / max * 360 : 135 * Math.max(-1, Math.min(1, v / max));
     $(`#n-${id}`).style.transform = `rotate(${a}deg)`;
   }
   for (const [id, , , f, d] of READOUTS) $(`#ro-${id}`).textContent = fixw(f(), d);
@@ -370,7 +375,7 @@ const BLOCKS = [
 ];
 const groupParams = (g) => { const G = PR.param_groups.find((x) => x.name === g); return PR.params.filter((p) => p.id >= G.from && p.id <= G.to); };
 
-function renderAll() { renderDash(); renderProfile(); renderInfo(); renderGauges(); R3D.touch(); }
+function renderAll() { renderDash(); renderProfile(); renderInfo(); renderGauges(); }
 
 // ---------------------------------------------------------------------------
 // 視窗
@@ -642,11 +647,12 @@ async function doCommand(name, label, args, body = []) {
 
 // --- ARM / NO-GO ---
 function safetyTable() {
-  const cal = calDefaults();
+  const cal = calDefaults(), ax = S.sensor?.axial_g;
   return [
     el("table", {}, groupParams("safety").map((p) => el("tr", {}, el("td", { class: "en" }, p.name), el("td", {}, p.zh), el("td", {}, fmtParam(p, S.params[p.id]))))),
     flag("LIFTOFF_PIN") ? el("div", { class: "warnbox" }, "⚠ 離架插銷目前是「已拔出」狀態") : null,
     !pv("RECOVERY_ENABLE") ? el("div", { class: "warnbox" }, "RECOVERY_ENABLE 關閉：頂點時只記錄 RECOVERY_WOULD_FIRE，不會點火") : null,
+    ax != null && Math.abs(ax - 1) > 0.3 ? el("div", { class: "warnbox" }, `⚠ 軸向加速度 ${ax.toFixed(1)} g：火箭直立靜止時應接近 +1 g。請確認火箭已直立、IMU_AXIS_UP 設定正確，否則可能偵測不到發射`) : null,
     cal.length ? el("div", { class: "warnbox" }, `仍為預設值的校準參數：${cal.map((p) => p.name).join("、")}`) : null,
   ];
 }
@@ -750,7 +756,7 @@ function countRecord(it) { if (it.r) STATS[it.r.type] = (STATS[it.r.type] ?? 0) 
 setInterval(() => { rxRate = Object.values(STATS).reduce((a, b) => a + b, 0); for (const k in STATS) delete STATS[k]; }, 1000);
 
 // 舞台：1920×1080 等比例縮放到視窗
-function fitStage() { fitK(); for (const c of Object.values(charts ?? {})) c.dirty = true; R3D.touch(); }
+function fitStage() { fitK(); for (const c of Object.values(charts ?? {})) c.dirty = true; }
 
 // 終端機視窗：桌面中央的終端機、` 開啟；Esc 關閉
 function openTerm() { $("#term").hidden = false; $("#term-input").focus(); const o = $("#term-out"); o.scrollTop = o.scrollHeight; }
@@ -761,13 +767,12 @@ function closeTerm() { $("#term").hidden = true; $("#term-input").blur(); }
 async function boot() {
   PR = await (await fetch("/protocol.json")).json();
   indexProtocol();
-  charts = { baro: new Chart("baro", "#ch-baro", ["海拔"], 1, true), acc: new Chart("acc", "#ch-acc", ["x", "y", "z"]), gyro: new Chart("gyro", "#ch-gyro", ["x", "y", "z"]) };
+  charts = { baro: new Chart("baro", "#ch-baro", ["海拔"], 1, true), acc: new Chart("acc", "#ch-acc", ["綜合", "軸向"], 1) };
+  charts.acc.mark = () => pv("LAUNCH_ACC_MG") == null ? null : pv("LAUNCH_ACC_MG") / 1000;   // 航電以軸向加速度超過這條線判斷發射
   fitStage(); addEventListener("resize", fitStage);
   $("#term-close").onclick = closeTerm;
   buildProfile(); buildGauges(); buildConsole(); buildScreen();
   $("#stage").append(banner("fcr"));
-  R3D.bind($("#rocket3d"));   // 3D 姿態：拖曳旋轉；標題列按鈕回到預設視角
-  $("#r3d-home").onclick = (e) => { e.stopPropagation(); R3D.home(); };
   $("#modal").onclick = (e) => { if (e.target.id === "modal") closeModal(); };   // 不可回傳 false：會取消視窗內 checkbox 的點擊
   document.addEventListener("keydown", (e) => {
     const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName);

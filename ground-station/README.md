@@ -12,6 +12,7 @@
 - 顏色與字級全部在 `web/style.css` 的 `:root`（A / B / C / D 四個主色、紅黃綠、白灰字級），canvas 也從那裡讀；改顏色只改這裡。
 
 ## Links
+- 教學：[3-9 地面站](../tutorial/3-9-地面站.md)
 - [Python](https://www.python.org/downloads/)
 - [pyserial](https://pyserial.readthedocs.io/)：serial 連線
 - [RFC 6455](https://www.rfc-editor.org/rfc/rfc6455)：WebSocket（`ws.py` 自己實作）
@@ -51,7 +52,6 @@ ground-station
 │  ├─console.js     # FCR 控制台：指示燈、數字顯示、透視桌面、直接控制按鈕
 │  ├─screen.js      # FCR 大螢幕各區塊的詳細視窗
 │  ├─sound.js       # 操作音效與警報聲（WebAudio 合成）
-│  ├─rocket3d.js    # 姿態估算、3D 火箭（加速度 / 速度箭頭）、姿態球（回放共用）
 │  ├─system.js      # 參數視窗內的工具：測試點火、SD 清單、校準精靈
 │  └─term.js        # 終端機：指令表、輸入輔助、模糊比對
 ├─logs              # 收到的原始 record（不進 git）
@@ -91,7 +91,7 @@ python ground-station/start.py
 - 警報：`CAUTION` / `WARNING` 時「警報確認」按鈕閃爍、環境光變色、發出提示音或警報聲（沒有靜音），按「警報確認」停止。
 - 天氣與 `QNH`：開啟飛行控制室就抓天氣（每 10 分鐘，失敗每分鐘重試），`ARMED` 前自動寫入 `QNH`；手動改 `QNH` 後不再自動覆蓋（校準系統 →「改回自動」）。HIL / SIL 任務不抓天氣。
 - 高度一律是海拔（`QNH` 換算）。
-- **HIL**：航電接 serial，建立 HIL 任務並選模擬，地面站立刻開始注入；照常 ARM，`ARMED` 後倒數 3 s 播放飛行段。HIL 點火只看 `RECOVERY_ENABLE`（不看實體插銷）：桌上測試保持關閉，要測輸出時接一顆真的 e-match，放在安全處、不裝進傘艙。
+- **HIL**：航電接 serial，建立 HIL 任務並選模擬，地面站立刻開始注入；照常 ARM，`ARMED` 後倒數 3 s 播放飛行段。HIL 點火只看 `RECOVERY_ENABLE`（不看實體插銷）：桌上測試保持關閉，要測輸出時才打開，J1 不接或只接模擬 e-match。
 - **SIL**：不接航電也能練習整個流程：建立 SIL 任務 → ARM → 等飛行結束 → END → 存檔 → 回放。
 - **OpenRocket 模擬**：任務檔案室 → OpenRocket 模擬 → 比對圖（自動轉換）。匯出格式不對時會跳出匯出教學；匯出方式也見 [simulation/README.md](../simulation/README.md)。
 
@@ -106,7 +106,7 @@ ESP32 ─serial / WiFi WS─► mcc.py ─JSON over WS (/ws)─► 瀏覽器（w
                            └ archive.py / export.py / openrocket.py：任務檔案室與回放的 /api
 ```
 - **解碼只寫一次**：全部在 Python（`codec.py`），瀏覽器只收 JSON；名稱、範圍、單位都從 `/protocol.json`（= `protocol.py`）查表，沒有另寫對照表。
-- **單位換算**（`codec.Units`）：加速度扣偏移乘比例、陀螺儀扣零點、軸向依 `IMU_AXIS_UP`、高度用 `QNH` 的標準大氣公式（海拔）。姿態（傾角）由瀏覽器端 `rocket3d.js` 以陀螺儀積分計算。
+- **單位換算**（`codec.Units`）：加速度扣偏移乘比例、陀螺儀扣零點、軸向依 `IMU_AXIS_UP`、高度先剔除氣壓突波（`Median5`，與韌體相同），再用 `QNH` 的標準大氣公式換成海拔；垂直速度由海拔微分。不計算姿態。
 - **任務密碼**：地面站送出 UTF-8 字串的 CRC32（zlib）；只防誤觸，不是加密（07 #19）。
 
 ## 4. 命令列工具

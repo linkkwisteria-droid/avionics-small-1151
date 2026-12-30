@@ -130,7 +130,7 @@ const LAMPS = [
 ];
 function buildLamps() {
   $("#lamps").append(...LAMPS.map(([id, zh, , click]) => el("div", { class: "lamp" + (click ? " click" : ""), id: `lamp-${id}`, onclick: click }, zh)));
-  $("#readouts").append(...READOUTS.map(([id, zh, unit]) => el("div", { class: "readout" },
+  $("#readouts").append(...READOUTS.map(([id, zh, unit, , , title]) => el("div", { class: "readout", title },
     el("div", { class: "plate" }, zh), el("div", { class: "rv" }, el("b", { id: `ro-${id}` }, "—"), el("span", { class: "unit" }, unit)))));
 }
 function renderLamps() {

@@ -1,46 +1,36 @@
-// 回放（06 §3）：版面固定。上 3/5＝任務資訊、3D 姿態、數值；下 2/5＝圖表設定、播放控制、圖表、滑桿。顏色與飛行控制室相同。
+// 回放（06 §3）：版面固定。上 2/5＝任務資訊、數值；下 3/5＝圖表設定、播放控制、圖表、滑桿。顏色與飛行控制室相同。
 // 數據來自 data/<類別>/<任務編號>/<任務編號>.csv（export.py 轉出）與 .json（狀態、事件、開機、時間對照）。
-// 濾波只在這個畫面（任務資訊下方的平滑滑桿：指數平滑，套用到全部圖表、數值與 3D），不改檔案。
-// 3D 姿態與飛行控制室相同（rocket3d.js）。水平速度、水平位置、攻角、方位角量不到，不顯示（05 §4.2）。
+// 濾波只在這個畫面（任務資訊下方的平滑滑桿：指數平滑，套用到全部圖表與數值），不改檔案。海拔先剔除氣壓突波（與 codec.Median5 相同的五筆中間值）；氣壓、溫度顯示原始值。
+// 沒有 3D 姿態：感測器沒有校正，積分出來的姿態不準（05 §4.2）；三軸原始數據仍可看圖。
 "use strict";
 const ID = new URLSearchParams(location.search).get("id");
 let M, C, N = 0;                   // 任務 JSON、CSV 欄位陣列、筆數
 let T0 = 0, T1 = 1, cur = 0;       // 顯示範圍與游標（任務時間 s）
 let playing = false, speed = 1, lastFrame = 0;
 let vol = +(localStorage.getItem("replay.vol") ?? 0.6), tDeploy = null;   // 回放音效音量、開傘時間（s）
-const STATE_ID = {};
-
-// --- 給 rocket3d.js 用的最小環境 ---
-const S = { sensor: null };
-let tNow = 0;                      // R3D 看到的「現在」（推導數據時逐筆前進，播放時 = cur）
 const pv = (name) => M?.params?.final?.[name] ?? null;
 const stateAt = (t) => { let s = null; for (const x of M.states) if (x.t_ms / 1000 <= t) s = x; else break; return s; };
-const stateId = () => STATE_ID[stateAt(tNow)?.state] ?? null;
 
 // ---------------------------------------------------------------------------
 // 推導數據（每筆一次）與濾波
 // ---------------------------------------------------------------------------
 let D = {}, F = {};                // 推導的數據、濾波後的數據（key → 陣列）
+const median5 = (a) => a.map((v, i) => { const w = v == null ? [] : a.slice(Math.max(0, i - 2), i + 3).filter((x) => x != null).sort((p, q) => p - q); return w.length ? w[w.length >> 1] : null; });
 function derive() {
-  const K = ["vel", "vacc", "g", "pitch", "agl"];
+  C.altitude_m = median5(C.altitude_m);
+  const K = ["vel", "g", "axial", "agl"], up = pv("IMU_AXIS_UP") ?? 2, UP = [C.ax_g, C.ay_g, C.az_g][up >> 1], sg = up & 1 ? -1 : 1;
   for (const k of K) D[k] = new Array(N).fill(null);
   const tL = (M.summary?.boost_t_ms ?? Infinity) / 1000;   // 離架（進入 BOOST）＝離地高度的原點
   const iL = Math.max(0, idxAt(tL));
   const altL = C.altitude_m[iL] ?? C.altitude_m.find((v) => v != null) ?? 0;
   let v = 0;
-  R3D.reset();
   for (let i = 0; i < N; i++) {
     const t = C.t_s[i], dt = i ? Math.min(0.1, t - C.t_s[i - 1]) : 0, h = C.altitude_m[i];
-    if (i && C.t_s[i] - C.t_s[i - 1] > 1) R3D.reset();
     if (i && dt > 0 && h != null && C.altitude_m[i - 1] != null) v = 0.8 * v + 0.2 * (h - C.altitude_m[i - 1]) / dt;   // 氣壓高度微分
     D.vel[i] = v;
-    tNow = t;
-    const a = [C.ax_g[i], C.ay_g[i], C.az_g[i]];
-    R3D.feed(t * 1000, { acc_g: a, gyro_dps: [C.gx_dps[i], C.gy_dps[i], C.gz_dps[i]], vel_ms: v });
-    D.vacc[i] = R3D.vertAcc(a); D.g[i] = Math.hypot(...a); D.pitch[i] = R3D.attitude().el;
+    D.g[i] = Math.hypot(C.ax_g[i], C.ay_g[i], C.az_g[i]); D.axial[i] = sg * UP[i];
     D.agl[i] = h != null ? h - altL : null;
   }
-  R3D.reset();
 }
 const raw = (k) => D[k] ?? C[k];
 const CSV_NUM = ["ax_g", "ay_g", "az_g", "gx_dps", "gy_dps", "gz_dps", "pressure_hpa", "temperature_c", "altitude_m", "vbat_v"];
@@ -116,10 +106,9 @@ function infoDialog() {
 // ---------------------------------------------------------------------------
 const VALS = () => [   // 名稱、key、小數、單位
   ["海拔", "altitude_m", 1, "m"], ["離地高度", "agl", 1, "m"], ["氣壓", "pressure_hpa", 2, "hPa"], ["溫度", "temperature_c", 1, "°C"], ["電池電壓", "vbat_v", 2, "V"],
-  ["垂直速度", "vel", 1, "m/s"], ["垂直加速度", "vacc", 2, "g"], ["G 值", "g", 2, "g"],
+  ["垂直速度", "vel", 1, "m/s"], ["綜合 G 值", "g", 2, "g"], ["軸向加速度", "axial", 2, "g"],
   ["加速度 x", "ax_g", 2, "g"], ["加速度 y", "ay_g", 2, "g"], ["加速度 z", "az_g", 2, "g"],
   ["角速度 x", "gx_dps", 1, "°/s"], ["角速度 y", "gy_dps", 1, "°/s"], ["角速度 z", "gz_dps", 1, "°/s"],
-  ["俯仰角", "pitch", 1, "°"],
 ];
 function buildVals() {
   $("#rp-vals").replaceChildren(...VALS().map(([zh, k]) => el("div", { class: "vr" }, el("span", {}, zh), el("b", { id: `v-${k}` }), el("i", { id: `u-${k}` }))));
@@ -140,8 +129,8 @@ function niceStep(span, n) { const raw = span / n, p = 10 ** Math.floor(Math.log
 // ---------------------------------------------------------------------------
 const CHARTS = {   // 名稱、線：[key、名稱、單位、顏色（col 名稱或 x / y / z）]；baro：一條海拔線，左軸換算成氣壓
   baro: ["氣壓高度", [["altitude_m", "海拔", "m", "text"]], "baro"],
-  vert: ["垂直速度、垂直加速度", [["vel", "垂直速度", "m/s", "amber"], ["vacc", "垂直加速度", "g", "text"]]],
-  g: ["G 值", [["g", "G 值", "g", "text"]]],
+  vert: ["垂直速度", [["vel", "垂直速度", "m/s", "text"]]],
+  g: ["G 值", [["g", "綜合", "g", "text"], ["axial", "軸向", "g", "amber"]]],
   acc: ["三軸加速度", [["ax_g", "x", "g", "x"], ["ay_g", "y", "g", "y"], ["az_g", "z", "g", "z"]]],
   gyro: ["三軸角速度", [["gx_dps", "x", "°/s", "x"], ["gy_dps", "y", "°/s", "y"], ["gz_dps", "z", "°/s", "z"]]],
   tp: ["溫度、氣壓", [["temperature_c", "溫度", "°C", "amber"], ["pressure_hpa", "氣壓", "hPa", "text"]]],
@@ -239,22 +228,8 @@ function renderLegend() {   // 圖例＋目前數值
 // ---------------------------------------------------------------------------
 // 播放
 // ---------------------------------------------------------------------------
-let fed = -1;
-function feedR3D() {   // 姿態依時間順序累積：往回跳時重新從頭計算
-  const k = idxAt(cur);
-  if (k < fed) { R3D.reset(); fed = -1; }
-  for (let i = Math.max(0, fed + 1); i <= k; i++) {
-    if (i && C.t_s[i] - C.t_s[i - 1] > 1) R3D.reset();
-    tNow = C.t_s[i];
-    R3D.feed(C.t_s[i] * 1000, { acc_g: [F.ax_g[i], F.ay_g[i], F.az_g[i]], gyro_dps: [F.gx_dps[i], F.gy_dps[i], F.gz_dps[i]], vel_ms: F.vel[i] });   // 3D 也用平滑後的數據
-  }
-  fed = k; tNow = cur;
-  S.sensor = k >= 0 && Math.abs(C.t_s[k] - cur) < 0.5 ? { acc_g: [F.ax_g[k], F.ay_g[k], F.az_g[k]] } : null;
-}
 function drawAll() {
-  feedR3D();
   renderInfo(); renderVals();
-  R3D.touch(); R3D.draw(true);
   drawChart(); renderLegend();
   $("#rp-t").textContent = fmtT(cur);
   $("#rp-pc").textContent = hms(pcTime(cur));
@@ -289,8 +264,6 @@ async function boot() {
   if (!new URLSearchParams(location.search).has("embed")) return location.replace(ID ? `/archive?id=${ID}` : "/archive");   // 回放只在任務檔案室的螢幕裡
   const back = el("div", { class: "actions" }, el("a", { class: "button primary", href: "/archive", target: "_top" }, "到任務檔案室"));
   if (!ID) return openModal(el("h2", {}, "沒有指定任務"), back);
-  const pr = await (await fetch("/protocol.json")).json();
-  for (const s of pr.enums.state) STATE_ID[s.name] = s.id;
   const r = await http("replay", { id: ID });
   if (r.result !== "OK") return openModal(el("h2", {}, "無法回放"), el("div", { class: "warnbox" }, r.zh), back);
   M = r.meta; C = r.cols; N = C.t_s.length;
@@ -307,7 +280,7 @@ async function boot() {
   $("#rp-chartsel").onchange = (e) => { CHART.k = e.target.value; localStorage.setItem("replay.chart", CHART.k); drawAll(); };
   const sm = $("#rp-smooth"), smv = $("#rp-smv"), showSm = () => { smv.textContent = SMOOTH.a ? `α ${SMOOTH.a.toFixed(2)}` : "原始"; };
   sm.value = SMOOTH.a; showSm();
-  sm.oninput = () => { SMOOTH.a = +sm.value; localStorage.setItem("replay.smooth", SMOOTH.a); showSm(); filterAll(); R3D.reset(); fed = -1; drawAll(); };   // 3D 依平滑後的數據重算
+  sm.oninput = () => { SMOOTH.a = +sm.value; localStorage.setItem("replay.smooth", SMOOTH.a); showSm(); filterAll(); drawAll(); };
   // 播放控制
   $("#rp-speed").append(...[0.25, 0.5, 1, 2, 4, 10].map((s) => el("option", { value: s, selected: s === 1 }, `${s}×`)));
   $("#rp-speed").onchange = (e) => { speed = +e.target.value; };
@@ -316,9 +289,6 @@ async function boot() {
   $("#rp-fwd").onclick = () => seek(cur + 5);
   $("#rp-slider").oninput = (e) => seek(T0 + (T1 - T0) * e.target.value / 1000);
   $("#rp-range").onchange = setRange;
-  // 3D：拖曳旋轉、預設視角
-  R3D.bind($("#rocket3d"));
-  $("#at-home").onclick = () => R3D.home();
   $("#rp-info").onclick = infoDialog;
   const ch = $("#rp-chart");
   ch.onpointerdown = (e) => { const f = (m) => seek(tOf(m.offsetX, ch.clientWidth)); f(e); ch.setPointerCapture(e.pointerId); ch.onpointermove = f; ch.onpointerup = () => { ch.onpointermove = null; }; };

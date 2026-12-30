@@ -27,11 +27,9 @@
       <svg id="profile" class="profile" viewBox="0 0 600 150" preserveAspectRatio="xMidYMid meet"></svg>
     </div>
     <div id="b-charts">
-      <div class="blk chart" id="b-acc"><div class="btitle">三軸加速度 ACCELERATION <span class="u">g</span></div><canvas id="ch-acc"></canvas></div>
-      <div class="blk chart" id="b-gyro"><div class="btitle">三軸角速度 GYRO <span class="u">°/s</span></div><canvas id="ch-gyro"></canvas></div>
       <div class="blk chart" id="b-baro"><div class="btitle">氣壓與海拔 BAROMETER &amp; ALTITUDE <span class="u">hPa · m</span></div><canvas id="ch-baro"></canvas></div>
+      <div class="blk chart" id="b-acc"><div class="btitle">G 值 ACCELERATION <span class="u">g</span></div><canvas id="ch-acc"></canvas></div>
     </div>
-    <div class="blk" id="b-3d"><div class="btitle">即時姿態 3D ATTITUDE<button id="r3d-home" title="回到預設視角（方位角 45°、俯角 15°）">預設視角</button></div><canvas id="rocket3d"></canvas></div>
     <div class="blk" id="b-alerts"><div class="btitle">錯誤碼與重要通知 ALERTS</div><div id="alerts"><div class="none">沒有通知</div></div></div>
   </section>
 
@@ -69,7 +67,6 @@
 <script src="sound.js"></script>
 <script src="app.js"></script>
 <script src="console.js"></script>
-<script src="rocket3d.js"></script>
 <script src="screen.js"></script>
 <script src="system.js"></script>
 <script src="term.js"></script>

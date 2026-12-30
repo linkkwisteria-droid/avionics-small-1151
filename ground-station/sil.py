@@ -57,6 +57,7 @@ class SilDevice:
         self.t_state = self.t_boost = self.t_hold = self.t_landed = self.t_touch = 0
         self.t_hold_alt = 0
         self.land_ref = 0.0
+        self.median = codec.Median5()
         self.still, self.win, self.gbuf = False, None, []
         self.nogo = self.pyro_done = self.pyro_on = False
         self.pyro_off_at = 0
@@ -184,7 +185,8 @@ class SilDevice:
             n["vel"] += (n["axial"] - 1000) * 9.80665e-3 * dt
 
     def nav_baro(self, s, now):
-        n, p = self.nav, s["pressure"] / 256
+        n = self.nav
+        p = self.median(s["pressure"] / 256, not n["init"])         # 剔除氣壓突波（fsm.h baroMedian）
         if not n["init"]:
             n["p"], n["tb"], n["init"] = p, now, True
             if n["pg"] <= 0:
@@ -293,7 +295,7 @@ class SilDevice:
                 self.set_state(ST["BOOST"])
         elif st == ST["BOOST"]:
             if not self.backup(now) and self.held(n["axial"] < pv("BURNOUT_ACC_MG"), now, pv("BURNOUT_HOLD_MS")):
-                self.set_state(ST["COAST"])
+                self.set_state(ST["COAST"])   # fsm.h 另有 IMU 故障時的出口，只用於實測（LIVE），SIL 沒有實體 IMU
         elif st == ST["COAST"]:
             if not self.backup(now) and now - self.t_boost >= pv("APOGEE_LOCKOUT_MS") and \
                     self.held(drop > pv("APOGEE_DROP_CM"), now, pv("APOGEE_HOLD_MS")):
