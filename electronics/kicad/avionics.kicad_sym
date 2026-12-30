@@ -1892,7 +1892,7 @@
 		(in_pos_files yes)
 		(duplicate_pin_numbers_are_jumpers no)
 		(property "Reference" "U"
-			(at -12.7 26.67 0)
+			(at -12.7 31.75 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -1903,7 +1903,7 @@
 			)
 		)
 		(property "Value" "NodeMCU-32S"
-			(at -12.7 24.13 0)
+			(at -12.7 29.21 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -1959,8 +1959,8 @@
 		)
 		(symbol "NodeMCU-32S_0_1"
 			(rectangle
-				(start -12.7 22.86)
-				(end 12.7 -22.86)
+				(start -12.7 27.94)
+				(end 12.7 -27.94)
 				(stroke
 					(width 0.254)
 					(type default)
@@ -2574,7 +2574,7 @@
 				)
 			)
 			(pin power_in line
-				(at 5.08 25.4 270)
+				(at 5.08 30.48 270)
 				(length 2.54)
 				(name "5V"
 					(effects
@@ -2592,7 +2592,7 @@
 				)
 			)
 			(pin power_out line
-				(at 10.16 25.4 270)
+				(at 10.16 30.48 270)
 				(length 2.54)
 				(name "3.3V"
 					(effects
@@ -2610,7 +2610,7 @@
 				)
 			)
 			(pin power_in line
-				(at 5.08 -25.4 90)
+				(at 5.08 -30.48 90)
 				(length 2.54)
 				(name "GND"
 					(effects
@@ -2628,7 +2628,7 @@
 				)
 			)
 			(pin power_in line
-				(at 7.62 -25.4 90)
+				(at 7.62 -30.48 90)
 				(length 2.54)
 				(name "GND"
 					(effects
@@ -2646,7 +2646,7 @@
 				)
 			)
 			(pin power_in line
-				(at 10.16 -25.4 90)
+				(at 10.16 -30.48 90)
 				(length 2.54)
 				(name "GND"
 					(effects

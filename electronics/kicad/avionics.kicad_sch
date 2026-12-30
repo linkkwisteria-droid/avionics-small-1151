@@ -3341,7 +3341,7 @@
 			(in_pos_files yes)
 			(duplicate_pin_numbers_are_jumpers no)
 			(property "Reference" "U"
-				(at -12.7 26.67 0)
+				(at -12.7 31.75 0)
 				(show_name no)
 				(do_not_autoplace no)
 				(effects
@@ -3352,7 +3352,7 @@
 				)
 			)
 			(property "Value" "NodeMCU-32S"
-				(at -12.7 24.13 0)
+				(at -12.7 29.21 0)
 				(show_name no)
 				(do_not_autoplace no)
 				(effects
@@ -3408,8 +3408,8 @@
 			)
 			(symbol "NodeMCU-32S_0_1"
 				(rectangle
-					(start -12.7 22.86)
-					(end 12.7 -22.86)
+					(start -12.7 27.94)
+					(end 12.7 -27.94)
 					(stroke
 						(width 0.254)
 						(type default)
@@ -3429,7 +3429,7 @@
 			)
 			(symbol "NodeMCU-32S_1_1"
 				(pin power_out line
-					(at 10.16 25.4 270)
+					(at 10.16 30.48 270)
 					(length 2.54)
 					(name "3.3V"
 						(effects
@@ -3663,7 +3663,7 @@
 					)
 				)
 				(pin power_in line
-					(at 5.08 -25.4 90)
+					(at 5.08 -30.48 90)
 					(length 2.54)
 					(name "GND"
 						(effects
@@ -3753,7 +3753,7 @@
 					)
 				)
 				(pin power_in line
-					(at 5.08 25.4 270)
+					(at 5.08 30.48 270)
 					(length 2.54)
 					(name "5V"
 						(effects
@@ -3987,7 +3987,7 @@
 					)
 				)
 				(pin power_in line
-					(at 7.62 -25.4 90)
+					(at 7.62 -30.48 90)
 					(length 2.54)
 					(name "GND"
 						(effects
@@ -4095,7 +4095,7 @@
 					)
 				)
 				(pin power_in line
-					(at 10.16 -25.4 90)
+					(at 10.16 -30.48 90)
 					(length 2.54)
 					(name "GND"
 						(effects
@@ -4984,7 +4984,7 @@
 		(uuid "545db811-522c-4666-bf6a-fd79152c1060")
 	)
 	(junction
-		(at 83.82 106.68)
+		(at 83.82 109.22)
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "56417ee2-9aab-4b20-b181-f9c15d56e630")
@@ -5357,16 +5357,6 @@
 	)
 	(wire
 		(pts
-			(xy 83.82 104.14) (xy 83.82 106.68)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "5028a31c-dc94-4956-bdab-5fbdb810d20f")
-	)
-	(wire
-		(pts
 			(xy 43.18 203.2) (xy 55.88 203.2)
 		)
 		(stroke
@@ -5374,16 +5364,6 @@
 			(type default)
 		)
 		(uuid "535143e0-7e73-4215-994d-ee5983a28e16")
-	)
-	(wire
-		(pts
-			(xy 81.28 104.14) (xy 81.28 106.68)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "5a0fea72-5b4e-4660-a2a8-7e7bb4b0a5ea")
 	)
 	(wire
 		(pts
@@ -5397,23 +5377,13 @@
 	)
 	(wire
 		(pts
-			(xy 81.28 106.68) (xy 83.82 106.68)
+			(xy 81.28 109.22) (xy 83.82 109.22)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
 		(uuid "66d049a7-494b-4e4e-b014-5f2bca99d371")
-	)
-	(wire
-		(pts
-			(xy 83.82 106.68) (xy 83.82 109.22)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "68c0eb16-506b-433d-975a-6660a728b670")
 	)
 	(wire
 		(pts
@@ -5464,16 +5434,6 @@
 			(type default)
 		)
 		(uuid "749f3a97-f559-433f-a90f-143d2556247e")
-	)
-	(wire
-		(pts
-			(xy 86.36 104.14) (xy 86.36 106.68)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "75db6eb9-e883-48a1-aa99-6bb301b0563d")
 	)
 	(wire
 		(pts
@@ -5537,7 +5497,7 @@
 	)
 	(wire
 		(pts
-			(xy 86.36 106.68) (xy 83.82 106.68)
+			(xy 86.36 109.22) (xy 83.82 109.22)
 		)
 		(stroke
 			(width 0)
@@ -5654,16 +5614,6 @@
 			(type default)
 		)
 		(uuid "a0032eac-d00e-49fa-b0e8-c4413590c43d")
-	)
-	(wire
-		(pts
-			(xy 86.36 53.34) (xy 86.36 48.26)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "a30a5601-9385-4aa8-8453-0edfbb4aee36")
 	)
 	(wire
 		(pts
@@ -5854,16 +5804,6 @@
 			(type default)
 		)
 		(uuid "f59e06a1-1ab2-4b65-9aef-a9c8373ae0d3")
-	)
-	(wire
-		(pts
-			(xy 81.28 53.34) (xy 81.28 48.26)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "fd4f7c86-828a-4ed4-b6b6-00f8fdbdd8ab")
 	)
 	(wire
 		(pts
@@ -7876,7 +7816,7 @@
 		(dnp no)
 		(uuid "5052ffe9-884e-4095-9c74-3cf259db09c6")
 		(property "Reference" "U1"
-			(at 63.5 52.07 0)
+			(at 63.5 46.99 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -7886,7 +7826,7 @@
 			)
 		)
 		(property "Value" "NodeMCU-32S"
-			(at 63.5 54.61 0)
+			(at 63.5 49.53 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects

@@ -8,7 +8,7 @@
 - 原理圖分兩層：**實線框**為電路板（Battery Module、HATCH BOARD、MAIN BOARD），**虛線框**為板內功能區塊。
 - 原理圖使用的所有符號（含電源符號）皆存放於專案符號庫 `avionics.kicad_sym`，footprint 存放於 `avionics.pretty/`，3D 模型存放於 `3dmodels/`，皆不依賴全域庫；新增元件時請一併存入。
 - 電池 BT1 與降壓模組 U3 **黏在主板上**並放進 PCB（BT1 在背面、U3 在正面）：BT1 是兩顆電芯疊成的一個符號／封裝（四隻腳：1 = A+、2 = A−、3 = B+、4 = B−），U3 的焊盤對到最近的洞洞板孔，用短線穿過模組孔與板孔焊接。接頭 J1（e-match）、J2（充電口，Molex 4P 母）是飛線接頭，設為 **不放上電路板**（`on_board no`）。
-- **正反面**：U5（GY-521）、U4（MicroSD）、BT1（電池，夾在 U4 與主板之間）在主板**背面**，其餘在正面。
+- **正反面**：U5（GY-521）、U4（MicroSD）、BT1（電池，夾在 U4 與主板之間）在主板**背面**，其餘在正面。插排母的模組除 U1 外（U2、U4、U5），裝上後**元件面朝主板**。
 - 四大模組（U1 NodeMCU-32S、U2 GY-BMP280、U5 GY-521、U4 MicroSD）以排母插在洞洞板上，footprint 只保留排母腳位，模組外形畫在 F.Fab 層供擺位參考。
 - 修改原理圖後，須重新匯出 PDF / SVG / DXF / PS 至 `exports/`，確保與原始檔一致；ERC 應為 0 錯誤、0 警告。
 - 回收點火為 **Active-High**：`RECOVERY`（IO32）直接驅動 Q2 閘極，HIGH 時 Q2 導通，+BATT 經 J1 驅動 e-match；R5 10k 將閘極下拉，ESP32 開機或未插電時 Q2 保持關閉。
@@ -42,7 +42,7 @@ electronics
 │  └─sym-lib-table / fp-lib-table    # 專案庫設定
 ├─exports                       # 匯出檔
 │  ├─avionics.pdf / .svg / .dxf / .ps     # 原理圖
-│  ├─avionics-main.step / avionics-hatch.step  # 主板、艙門板 3D（各自一個檔，原點在底邊中央，長邊為 Y）
+│  ├─avionics-main.step / avionics-hatch.step  # 主板、艙門板 3D（不含走線；各自一個檔，原點在底邊中央，長邊為 Y）
 │  └─charger.pdf / .svg         # 選配充電器
 ├─datasheets                    # 元件規格書，見 datasheets/README.md
 └─README.md
@@ -82,6 +82,7 @@ HATCH 與主板之間以飛線連接 `HATCH_LIFTOFF`、`HATCH_LED_LIFTOFF`、`HA
 | Battery Voltage Sense | R3, R6 | 100k, 47k | +BATT 分壓（× 0.32，8.4V → 2.69V） |
 
 ## 3. Pin Assignment
+教學：[2-1 微控制器與麵包板](../tutorial/2-1-微控制器與麵包板.md)、[2-2 感測器與 I2C](../tutorial/2-2-感測器與-I2C.md)、[2-3 姿態、軌跡與誤差](../tutorial/2-3-姿態、軌跡與誤差.md)、[2-4 資料處理、濾波與儲存](../tutorial/2-4-資料處理、濾波與儲存.md)、[2-5 鋰電池與電壓量測](../tutorial/2-5-鋰電池與電壓量測.md)
 
 | ESP32 GPIO | NodeMCU Pin | Signal | Dir | Connected To |
 | :--- | :--- | :--- | :--- | :--- |
@@ -103,6 +104,7 @@ HATCH 與主板之間以飛線連接 `HATCH_LIFTOFF`、`HATCH_LED_LIFTOFF`、`HA
 韌體的腳位定義在 [firmware/config.h](../firmware/config.h)；修改電路時須同步修改該檔與本表。
 
 ## 4. Symbol & Footprint Library
+教學：[4-2 封裝與 3D 模型](../tutorial/4-2-封裝與-3D-模型.md)
 
 符號依 datasheet 與 [datasheets/README.md](datasheets/README.md) 重新建立；腳位電氣類型（input / output / bidirectional / tri_state / power）與 global label 形狀一致。
 
@@ -128,16 +130,30 @@ HATCH 與主板之間以飛線連接 `HATCH_LIFTOFF`、`HATCH_LED_LIFTOFF`、`HA
 電容、電解電容與蜂鳴器 footprint 的腳距已改為 2.54 mm 的整數倍，以對齊洞洞板孔位。
 
 ## 5. Board Size
+教學：[4-3 洞洞板佈線](../tutorial/4-3-洞洞板佈線.md)
 
 | Board | Width | Length / Height |
 | :--- | :--- | :--- |
-| MAIN BOARD | 26.6 mm | 80 mm |
-| HATCH BOARD | 13.6 mm | 46 mm |
+| MAIN BOARD | 28 mm | 80 mm |
+| HATCH BOARD | 13.6 mm | 46.4 mm |
 | Battery Module | — | 黏在 MAIN BOARD 上（BT1 30 × 40 mm（303040 ×2）、U3 30 × 18 mm） |
 
-洞洞板厚 1.4 mm（航電艙卡槽 1.6 mm）。3D 模型不畫洞洞板的孔（孔只影響外觀，檔案會大很多），孔位看下面的佈局圖。
+使用雙面洞洞板（兩面都可焊），厚 1.4 mm（航電艙卡槽 1.6 mm）。3D 模型不畫洞洞板的孔（孔只影響外觀，檔案會大很多），孔位看下面的佈局圖。尺寸為 2026-12-29 實量，PCB 外框相同。
+
+**同一個孔的正反面要「把孔填滿焊錫」才會導通**，只在一面點錫不算。換一批洞洞板時，先拿一個孔試。
 
 ![洞洞板佈局](../docs/images/electronics/perfboard-layout.svg)
+
+照下面的佈線圖焊接（與 KiCad PCB 相同）：
+
+![洞洞板佈線](../docs/images/electronics/perfboard-wiring.svg)
+
+- **黃色有編號的孔共 17 個，要填滿焊錫**；焊完每一個都用電表確認正反面導通。13 號就是 R5 的腳 1。
+- 正面零件（U1、U2、U3、Q2、BZ1）的腳從背面焊，背面的 U4、U5 從正面焊，因為另一面被插座或零件擋住。
+- **順序**：先焊 U4、U5 的排母與正面的線（含 1–17 號孔），再裝 BZ1、Q2、U3。這些零件會蓋住部分焊點與孔 1–3；`+BATT` 有一段從 U3 下方經過，要用有皮的線並貼絕緣膠帶。
+- **點火電流走粗線**：電池 A+ → J1 → Q2.D，以及 Q2.S → 電池 B−，都用粗的絕緣線直接接，不經過填錫孔。
+- 走在兩排孔中間的線要用有皮的線。
+- 圖上每一面的線都不交叉，只有 Q2.S → 電池 B− 的粗線從其他線上面跨過。
 
 飛線接線圖由原理圖網表產生，線只表示「哪兩點要接」，不是走線路徑；畫成彎的是為了避開其他焊點，實際走線自行決定。4、5、14 號與電池、J1、J2 的線沒有畫在圖上，請照圖右側的接線表接：
 
@@ -152,6 +168,7 @@ HATCH 與主板之間以飛線連接 `HATCH_LIFTOFF`、`HATCH_LED_LIFTOFF`、`HA
 > 〔待補照片 P4〕艙門板 → `docs/images/photos/hatch.jpg`
 
 ## 6. Charging
+教學：[2-6 降壓、供電與充電](../tutorial/2-6-降壓、供電與充電.md)
 
 充電器為地面設備，不在航電原理圖內；選配充電器另畫在 [kicad/charger.kicad_sch](kicad/charger.kicad_sch)（[PDF](exports/charger.pdf)）。
 
@@ -166,17 +183,21 @@ HATCH 與主板之間以飛線連接 `HATCH_LIFTOFF`、`HATCH_LED_LIFTOFF`、`HA
 - 充電電流須 ≤ 1C（300 mA）：TP4056 類模組預設 1 A（R_PROG 1.2 kΩ）超過 3C，**須把 R_PROG 換成 4.7 kΩ（約 250 mA）**，或改用可設定電流的充電模組。
 
 ## 7. Known Issues
-- ⚠ **U4、U5 裝在背面時腳位會鏡像**：PCB 的焊盤是以「模組在正面」畫的，只有 3D 模型改到背面。模組從背面插、元件面朝外時，若要讓板子朝同一側延伸，排針順序會上下（左右）顛倒。焊接前拿實物對照 VCC / GND，並據此修正 PCB 的腳位編號。
-- **干涉檢查（2026-12-23，板厚 1.4 mm，KiCad 3D 對 `bay.stl`）**：模組之間、模組與航電艙沒有干涉，最外緣半徑 21.5 mm（箭身內半徑 25 mm；LED 頭伸出到 24.5 mm）。要注意三點：
+- **U4、U5 的背面安裝**：PCB 焊盤的腳位順序正確（2026-12-29 確認），照 PCB 編號接線即可。模組元件面朝主板。KiCad 3D 只有排母、沒有模組本體；插上前仍要對照模組印字的 VCC / GND，插反會接錯電源。
+- **干涉檢查（2026-12-23，板厚 1.4 mm，KiCad 3D 對 `bay.stl`）**：模組之間、模組與航電艙沒有干涉，最外緣半徑 21.5 mm（箭身內半徑 25 mm；LED 頭伸出到 24.5 mm）。要注意四點：
   - 電池底邊要離主板底邊 2 mm 以上（下方卡槽會碰到），並往遠離艙門板的方向移 1.3 mm。
   - 正面零件的焊腳會從背面凸出約 1.6 mm，剛好在電池下方：剪短並貼絕緣膠帶，不可刺到電芯。
-  - 蜂鳴器頂端與上方卡槽重疊約 0.5 mm，往下移一格（2.54 mm）即可。
+  - U4 元件面朝向電池：KiCad 3D 沒有模組本體，U4 元件與電池的間隙要用實物確認，不可壓到電芯。
+  - 蜂鳴器頂端與上方卡槽重疊約 0.5 mm，往下移一格（2.54 mm）即可；現在的佈線沒有移動 BZ1，要移的話需重接 BZ1 的兩條線並重畫 PCB。
 - **Q2 往上彎**（背離 U3）：往下彎會壓到降壓模組。散熱片與汲極相通，要貼絕緣膠帶，不可碰到 U4 的焊點。
-- **板寬不一致**：PCB 外框是 27.94 × 80 mm 與 14.0 × 46 mm，規格是 26.6 與 13.6 mm；以規格為準，PCB 外框尚未修改。
+- **KiCad PCB 的層**：`F.Solder` / `B.Solder` 是主板正面與背面的線；`F.Wire` / `B.Wire` 只用來畫板間飛線與 Q2.S → 電池 B− 的粗線，板間的路徑只是示意。
 - **SW1 只規定類型**：滑動開關（3 腳、2.54 mm），承載全部電池電流（含 e-match 點火電流），選額定 ≥ 3 A 的即可；不指定型號，footprint 為代表。
 - **模組尺寸未實測**：GY-BMP280、GY-521、MicroSD 模組的排針位置與外形須以實物量測確認；Mini560 孔位取自商品圖（EN 腳未畫）。
 - **BT1 封裝尺寸沿用舊值**：實際電芯為 303040（30 × 40 mm），KiCad 封裝與 3D 模型仍是 30 × 42 mm（`LiPo_2S_30x42`），多 2 mm 不影響擺位與干涉檢查；四隻腳的位置（30 mm 邊、間距 5.08 mm）為假設，焊上前對照實物。
 - **蜂鳴器腳距**假設 7.62 mm、LED 假設 5 mm，須以實物確認。
 - **BZ1 由 GPIO 直接驅動**（3.3 V）：實測音量正常。
 - **e-match 點火與電芯 PCM**：2026-12-12 實測以真的 e-match 測試點火，航電沒有斷線或重開機，PCM 沒有跳脫；點火迴路不串限流電阻。
-- **PCB 還沒畫完**：有 13 條連線未接（DRC），另有零件外框重疊、銅線離板邊太近等警告；元件擺放與 3D 檢視可用，焊接請照原理圖與飛線接線圖。
+- **PCB 已接完**（2026-12-29，KiCad 10.0.8）：未連接 0、ERC 0；線與線、線與焊盤的間距沒有錯誤。照這份佈線的實體板還沒有焊過。DRC 剩下 107 個錯誤、38 個警告，沒有關閉任何規則：
+  - 零件外框重疊 23 個、焊腳在別的零件外框內 64 個：KiCad 把 U4、U5、BT1 當成在正面，但實際在背面；U1 下方本來就會放零件。能否放得下看干涉檢查。
+  - 銅線離板邊太近 20 個：都是跨出板邊的線，即板間飛線、電池引線（BT1 的腳畫在板外）。
+  - 絲印重疊或太靠近 38 個警告：洞洞板沒有絲印。

@@ -10,7 +10,7 @@
 - CSV 以 UTF-8（含 BOM）存檔，Excel 直接開不會亂碼；用其他程式修改後要維持這個格式。
 
 ## Links
-- 無
+- 教學：[1-5 需求、方塊圖與 BOM](../tutorial/1-5-需求、方塊圖與-BOM.md)
 
 ## Contents
 1. [File Structure](#1-file-structure)
@@ -22,7 +22,7 @@
 ## 1. File Structure
 ```text
 bom
-├─parts.csv     # 材料：電子零件、選配充電器、機構、耗材
+├─parts.csv     # 材料：電子零件、選配充電器、機構、耗材、教學練習用
 ├─tools.csv     # 工具
 └─README.md
 ```
@@ -48,7 +48,8 @@ bom
 | 選配充電器 | 4 | 可換成其他 1S 充電器，充電電流須 ≤ 300 mA；接法見 [electronics §6](../electronics/README.md#6-charging) |
 | 機構 | 3 | 航電艙與治具自行列印，見 [bay](../bay/README.md#3-3d-printing) |
 | 耗材 | 7 | 焊接與黏貼用；e-match 是火工品，另外依規定取得 |
-| 工具 | 10 | 多數社團工作室已有 |
+| 教學練習用 | 6 | 麵包板練習、接電池與模擬 e-match，不裝進火箭；只做航電不用買。降壓直接用 U3（Mini560），不需要可調模組 |
+| 工具 | 14 | 多數社團工作室已有 |
 
 **單芯線用量**：約用 2 m，建議準備 4 m（紅 1 m、黑 1 m、訊號色 2 m）。由 KiCad PCB 的焊點位置估算，還沒有用實物量過：
 
